@@ -57,9 +57,9 @@ export type Movimento = {
   motivo?: MotivoSaidaManual | null;
   observacao?: string | null;
   vendaId?: string | null;
-  /** SPEC-027: a entrada da compra aponta para ela. */
+  /** SPEC-027: a entrada da compra e a saída do cancelamento dela apontam para a compra. */
   compraId?: string | null;
-  /** Movimentação manual exige item não arquivado; o estorno de venda (SPEC-011) pode dispensar. */
+  /** Movimentação manual exige item não arquivado; os estornos (venda, SPEC-011; compra, SPEC-027) podem dispensar. */
   exigirAtivo?: boolean;
 };
 
@@ -169,7 +169,10 @@ export type DetalheDoEstoque = ProdutoEmEstoque & {
 export const MOVIMENTACOES_POR_PAGINA = 50;
 
 export function criarConsultasDoEstoque(cliente: ClienteDoNegocio, negocioId: string) {
-  /** Uma consulta agregada para todos os itens (RNF06): ciclo, primeira data e consumo da janela. */
+  /**
+   * Uma consulta agregada para todos os itens (RNF06): ciclo, primeira data e consumo da janela. A saída do
+   * cancelamento da compra (SPEC-027) é um estorno: fica fora do consumo e do ciclo (RF20).
+   */
   async function resumos(hoje: string, itemId?: string): Promise<Map<string, ResumoDoConsumo>> {
     const desde = intervaloDoDia(inicioDaJanela(hoje)).inicio;
     const linhas = await cliente.$queryRaw<
@@ -381,7 +384,7 @@ export function criarConsultasDoEstoque(cliente: ClienteDoNegocio, negocioId: st
         cliente.$queryRaw<{ itemId: string; entradas: unknown; saidas: unknown }[]>`
           SELECT "itemId",
                  COALESCE(SUM(quantidade) FILTER (WHERE tipo IN ('ENTRADA', 'ENTRADA_ESTORNO')), 0) AS entradas,
-                 COALESCE(SUM(quantidade) FILTER (WHERE tipo IN ('SAIDA_VENDA', 'SAIDA_MANUAL')), 0) AS saidas
+                 COALESCE(SUM(quantidade) FILTER (WHERE tipo IN ('SAIDA_VENDA', 'SAIDA_MANUAL', 'SAIDA_ESTORNO')), 0) AS saidas
           FROM "MovimentacaoEstoque"
           WHERE "negocioId" = ${negocioId}::uuid AND "data" >= ${fim}
           GROUP BY "itemId"`,

@@ -9,6 +9,7 @@ export const ROTULO_MOVIMENTACAO: Record<TipoMovimentacao, string> = {
   SAIDA_MANUAL: "Saída manual",
   SAIDA_VENDA: "Venda",
   ENTRADA_ESTORNO: "Estorno de venda",
+  SAIDA_ESTORNO: "Cancelamento da compra",
 };
 
 export const ROTULO_MOTIVO: Record<MotivoSaidaManual, string> = {

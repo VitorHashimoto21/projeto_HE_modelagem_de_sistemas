@@ -70,6 +70,7 @@ enum TipoMovimentacao {
   SAIDA_VENDA
   SAIDA_MANUAL
   ENTRADA_ESTORNO // RN25: devolução de estoque por cancelamento de venda
+  SAIDA_ESTORNO // SPEC-027 (OPEN-006): saída pelo cancelamento da compra; não conta como consumo (RF20)
 }
 
 // SPEC-027 (OPEN-004): à vista ou a prazo (com entrada opcional). Toda compra gera contas a pagar;
@@ -947,6 +948,7 @@ model Compra {
   movimentacoes MovimentacaoEstoque[]
   contas        ContaPagarReceber[]
   custos        HistoricoCusto[]
+  lancamentos   LancamentoFinanceiro[]
 
   @@unique([negocioId, numero])
   @@unique([negocioId, fornecedorId, documentoChave]) // INV-011
@@ -1004,10 +1006,13 @@ model LancamentoFinanceiro {
   /// SPEC-028 (etapa 4, OPEN-009): quando o lançamento foi gravado. O estorno de pagamento de conta tem a data do
   /// pagamento original, e este campo guarda quando foi feito. Vazio nos lançamentos anteriores (OPEN-010): vale a data.
   registradoEm        DateTime?            @default(now())
+  /// SPEC-027 (OPEN-006): o estorno de um pagamento de conta feito pelo cancelamento da compra aponta para ela.
+  compraId            String?              @db.Uuid
 
   negocio Negocio            @relation(fields: [negocioId], references: [id])
   venda   Venda?             @relation(fields: [vendaId], references: [id])
   conta   ContaPagarReceber? @relation(fields: [contaId], references: [id])
+  compra  Compra?            @relation(fields: [compraId], references: [id])
   usuario Usuario?           @relation("LancamentoRegistradoPor", fields: [usuarioId], references: [id])
 
   estornoDe    LancamentoFinanceiro? @relation("EstornoDeLancamento", fields: [estornoDeId], references: [id])
@@ -1016,6 +1021,7 @@ model LancamentoFinanceiro {
   @@index([negocioId])
   @@index([negocioId, data]) // SPEC-008/009: lançamentos por período
   @@index([contaId])
+  @@index([compraId])
 }
 
 // Referenciado em Negocio.contas na v1, mas nunca definido — adicionado agora.

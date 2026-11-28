@@ -5,7 +5,7 @@ import { rotuloUnidade } from "@/components/catalogo/rotulos";
 import { reais, SeloDaConta } from "@/components/financeiro/exibicao";
 import { AvisoDaPagina } from "@/components/ui/aviso";
 import { CabecalhoDePagina } from "@/components/ui/cabecalho-de-pagina";
-import { classeDoLink } from "@/components/ui/estilos";
+import { classeDoBotao, classeDoLink } from "@/components/ui/estilos";
 import { Selo, type TomDoSelo } from "@/components/ui/selo";
 import { Superficie, TituloDaSuperficie } from "@/components/ui/superficie";
 import { CorrigirCompra } from "@/components/compras/corrigir-compra";
@@ -14,7 +14,7 @@ import { ROTA_SEM_ACESSO } from "@/lib/auth/rotas";
 import { exigirPermissao } from "@/lib/auth/servidor";
 import { compras, fornecedores } from "@/lib/db";
 import { CompraNaoEncontrada } from "@/lib/db/compras";
-import { CONDICOES_DE_COMPRA, ESCOLHAS_DE_CUSTO, podeCorrigirCompra, podeVerCompras } from "@/lib/dominio/compras";
+import { CONDICOES_DE_COMPRA, ESCOLHAS_DE_CUSTO, podeCancelarCompra, podeCorrigirCompra, podeVerCompras } from "@/lib/dominio/compras";
 import { rotuloDaForma } from "@/lib/dominio/contas";
 import { hoje } from "@/lib/dominio/datas";
 import { PAGAMENTOS_DA_COMPRA, type PagamentoDaCompra } from "@/lib/dominio/lista-de-compras";
@@ -39,11 +39,12 @@ function Linha({ rotulo, children, destaque }: { rotulo: string; children: React
 
 // Detalhe da compra (SPEC-027, 5.6): Estoque — ver e Financeiro — ver (OPEN-007). Os produtos com os
 // custos, as contas com os pagamentos, as entradas no estoque, quem registrou e o cancelamento. A
-// correção do fornecedor e do nº do documento (5.7), com Financeiro — editar; nunca no modo suporte.
-export default async function DetalheDaCompra({ params }: PageProps<"/compras/[id]">) {
+// correção do fornecedor e do nº do documento (5.7), com Financeiro — editar, e o cancelamento, com
+// Estoque — excluir e Financeiro — excluir; nunca no modo suporte.
+export default async function DetalheDaCompra({ params, searchParams }: PageProps<"/compras/[id]">) {
   const membro = await exigirPermissao("estoque", "ver");
   if (!podeVerCompras(membro)) redirect(ROTA_SEM_ACESSO);
-  const { id } = await params;
+  const [{ id }, busca] = await Promise.all([params, searchParams]);
   const c = await compras(membro)
     .detalhar(id, hoje())
     .catch((e) => {
@@ -68,7 +69,31 @@ export default async function DetalheDaCompra({ params }: PageProps<"/compras/[i
           </span>
         }
         descricao={`${dataBr(c.data)}, ${c.fornecedor.nome}, ${documento}`}
+        acoes={
+          !cancelada &&
+          podeCancelarCompra(membro) && (
+            <Link href={`/compras/${c.id}/cancelar`} className={classeDoBotao("secundario", "sm")}>
+              Cancelar compra
+            </Link>
+          )
+        }
       />
+
+      {busca.cancelada && cancelada && <AvisoDaPagina tom="sucesso">Compra nº {c.numero} cancelada.</AvisoDaPagina>}
+
+      {/* 5.7: o custo que mudou de novo depois da compra não volta; o detalhe avisa para revisar no Catálogo. */}
+      {c.custosQueNaoVoltaram.length > 0 && (
+        <AvisoDaPagina tom="atencao">
+          O custo {c.custosQueNaoVoltaram.length === 1 ? "deste produto mudou" : "destes produtos mudou"} depois desta compra e não voltou ao anterior com o cancelamento. Revise o custo no Catálogo:{" "}
+          {c.custosQueNaoVoltaram.map((p, i) => (
+            <span key={p.itemId}>
+              {i > 0 && ", "}
+              {pode(membro.permissoes, "catalogo", "ver") ? <Link href={`/catalogo/${p.itemId}`}>{p.nome}</Link> : p.nome}
+            </span>
+          ))}
+          .
+        </AvisoDaPagina>
+      )}
 
       {custosNovos.length > 0 && (
         <AvisoDaPagina tom="info">

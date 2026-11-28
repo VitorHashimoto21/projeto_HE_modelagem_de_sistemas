@@ -20,7 +20,8 @@ import { mascararNome } from "@/lib/dominio/suporte";
 import { paraCentavos } from "@/lib/dominio/venda";
 import { ItemNaoEncontrado } from "./catalogo";
 import type { ClienteDoNegocio } from "./cliente-do-negocio";
-import { instanteDaOcorrencia, ItemArquivado, ItemSemEstoque, movimentar } from "./estoque";
+import { EstoqueInsuficiente, instanteDaOcorrencia, ItemArquivado, ItemSemEstoque, movimentar } from "./estoque";
+import { estornarPagamento } from "./financeiro";
 import { FornecedorNaoEncontrado } from "./fornecedores";
 
 /**
@@ -52,6 +53,20 @@ export class CompraNaoEncontrada extends Error {
     this.name = "CompraNaoEncontrada";
   }
 }
+/** Cancelar compra (5.7): a compra já está cancelada. */
+export class CompraJaCancelada extends Error {
+  constructor() {
+    super("Esta compra já foi cancelada.");
+    this.name = "CompraJaCancelada";
+  }
+}
+/** Cancelar compra (5.7, CA-12): o saldo atual do produto não cobre a quantidade da compra. */
+export class SaldoInsuficienteParaCancelar extends Error {
+  constructor(public readonly nome: string) {
+    super("O saldo do produto é menor que a quantidade da compra.");
+    this.name = "SaldoInsuficienteParaCancelar";
+  }
+}
 /** Os valores não fecham (o formulário já valida; só por segurança no servidor). */
 export class ValoresDaCompraInvalidos extends Error {
   constructor() {
@@ -68,7 +83,7 @@ const NOME_GENERICO = "Um dos produtos";
 
 /** Transação (ou cliente) do negócio. */
 type Tx = Parameters<typeof movimentar>[0] &
-  Pick<ClienteDoNegocio, "negocio" | "compra" | "itemCompra" | "historicoCusto" | "contaPagarReceber">;
+  Pick<ClienteDoNegocio, "negocio" | "compra" | "itemCompra" | "historicoCusto" | "contaPagarReceber" | "lancamentoFinanceiro">;
 
 export type LinhaDoResumo = {
   itemId: string;
@@ -96,6 +111,26 @@ export type ResumoDaCompra = Omit<ValoresDaCompra, "linhas"> & {
   freteCentavos: number;
   outrasDespesasCentavos: number;
   descontoCentavos: number;
+};
+
+/** Um produto cujo custo a compra mudou e o cancelamento não voltou, porque mudou de novo depois (5.7). */
+export type CustoQueNaoVoltou = { itemId: string; nome: string };
+
+export type CompraCancelada = { numero: number; custosQueNaoVoltaram: CustoQueNaoVoltou[] };
+
+/** O que o cancelamento vai fazer (5.7), mostrado antes de confirmar. */
+export type PreviaDoCancelamento = {
+  id: string;
+  numero: number;
+  situacao: SituacaoDaCompra;
+  /** A saída de cada produto; `cobre` é falso quando o saldo atual é menor que a quantidade da compra. */
+  saidas: { itemId: string; nome: string; unidadeMedida: string; quantidade: number; saldoAtual: number; cobre: boolean }[];
+  /** As contas da compra que ainda não estão canceladas. */
+  contas: number;
+  /** Os pagamentos dessas contas que serão estornados no caixa. */
+  pagamentos: { quantidade: number; totalCentavos: number };
+  /** Os produtos cujo custo a compra mudou: `volta` quando o custo atual ainda é o que a compra gravou. */
+  custos: { itemId: string; nome: string; atualCentavos: number; anteriorCentavos: number; volta: boolean }[];
 };
 
 export const COMPRAS_POR_PAGINA = 100;
@@ -167,6 +202,8 @@ export type DetalheDaCompra = {
   registradaPor: string;
   registradaEm: Date;
   cancelamento: { por: string | null; em: Date; motivo: string } | null;
+  /** Na compra cancelada: os produtos cujo custo não voltou ao anterior (5.7), para revisar no Catálogo. */
+  custosQueNaoVoltaram: CustoQueNaoVoltou[];
   produtos: {
     itemId: string;
     nome: string;
@@ -390,9 +427,12 @@ export function criarConsultasDeCompras(cliente: ClienteDoNegocio, negocioId: st
             },
           },
           movimentacoes: { orderBy: { registradoEm: "asc" }, select: { itemId: true, tipo: true, quantidade: true, saldoAnterior: true, saldoPosterior: true, item: { select: { nome: true } } } },
+          custos: { select: { itemId: true } },
         },
       });
       if (!c) throw new CompraNaoEncontrada();
+      // 5.7: o custo que voltou tem dois registros da compra no histórico (o do registro e o do cancelamento).
+      const registrosDeCusto = (itemId: string) => c.custos.filter((h) => h.itemId === itemId).length;
       const contas = c.contas.map((k) => {
         const valores = { totalCentavos: centavos(k.valorTotal), pagoCentavos: centavos(k.valorPago), descontoCentavos: centavos(k.valorDesconto), acrescimoCentavos: centavos(k.valorAcrescimo) };
         const vencimento = diaLocal(k.vencimento);
@@ -430,6 +470,13 @@ export function criarConsultasDeCompras(cliente: ClienteDoNegocio, negocioId: st
         registradaPor: c.registradaPor.nome,
         registradaEm: c.registradaEm,
         cancelamento: c.situacao === "CANCELADA" ? { por: c.canceladaPor?.nome ?? null, em: c.canceladaEm!, motivo: c.motivoCancelamento! } : null,
+        custosQueNaoVoltaram:
+          c.situacao === "CANCELADA"
+            ? c.itens
+                .filter((i) => centavos(i.custoNovo) !== centavos(i.custoAnterior) && registrosDeCusto(i.itemId) < 2)
+                .map((i) => ({ itemId: i.itemId, nome: i.item.nome }))
+                .sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"))
+            : [],
         produtos: c.itens
           .map((i) => ({
             itemId: i.itemId,
@@ -549,6 +596,126 @@ export function criarConsultasDeCompras(cliente: ClienteDoNegocio, negocioId: st
         gravada = { ...outra, jaExistia: true };
       }
       return { ...gravada, custosNovos: await custosNovosDa(gravada.id) };
+    },
+
+    /** A prévia do cancelamento (5.7): o estoque que sai, as contas, os pagamentos estornados e o custo. */
+    async previaDoCancelamento(id: string): Promise<PreviaDoCancelamento> {
+      if (!UUID.test(id)) throw new CompraNaoEncontrada();
+      const c = await cliente.compra.findFirst({
+        where: { id },
+        select: {
+          id: true,
+          numero: true,
+          situacao: true,
+          itens: { select: { itemId: true, quantidade: true, custoAnterior: true, custoNovo: true, item: { select: { nome: true, unidadeMedida: true, quantidadeEstoque: true, custoBase: true } } } },
+          contas: { where: { status: { not: "CANCELADA" } }, select: { lancamentos: { where: { origem: "CONTA", estornadoPor: { is: null } }, select: { valor: true } } } },
+        },
+      });
+      if (!c) throw new CompraNaoEncontrada();
+      const itens = [...c.itens].sort((a, b) => a.item.nome.localeCompare(b.item.nome, "pt-BR"));
+      const pagamentos = c.contas.flatMap((k) => k.lancamentos);
+      return {
+        id: c.id,
+        numero: c.numero,
+        situacao: c.situacao,
+        saidas: itens.map((i) => ({
+          itemId: i.itemId,
+          nome: i.item.nome,
+          unidadeMedida: i.item.unidadeMedida,
+          quantidade: num(i.quantidade)!,
+          saldoAtual: num(i.item.quantidadeEstoque)!,
+          cobre: num(i.item.quantidadeEstoque)! >= num(i.quantidade)!,
+        })),
+        contas: c.contas.length,
+        pagamentos: { quantidade: pagamentos.length, totalCentavos: pagamentos.reduce((t, l) => t + centavos(l.valor), 0) },
+        custos: itens
+          .filter((i) => centavos(i.custoNovo) !== centavos(i.custoAnterior))
+          .map((i) => ({
+            itemId: i.itemId,
+            nome: i.item.nome,
+            atualCentavos: centavos(i.item.custoBase),
+            anteriorCentavos: centavos(i.custoAnterior),
+            volta: centavos(i.item.custoBase) === centavos(i.custoNovo),
+          })),
+      };
+    },
+
+    /**
+     * Cancelar a compra inteira (5.7, OPEN-006; CA-12, INV-008), numa transação, como o cancelamento da venda:
+     * - a compra fica "Cancelada", com quem, quando e o motivo, e libera o nº do documento (INV-011);
+     * - o estoque de cada produto sai pela quantidade da compra, num estorno ligado a ela, fora do consumo
+     *   (RF20); se o saldo atual de algum produto não cobre, nada muda;
+     * - o custo que a compra mudou volta ao anterior, com um registro no histórico, só se ainda é o que a
+     *   compra gravou;
+     * - os pagamentos das contas são estornados no caixa, como o estorno de pagamento da SPEC-028 (na data
+     *   do pagamento), e as contas ficam canceladas.
+     * A linha da compra fica travada; as contas também, antes de ler os pagamentos, para nenhum pagamento
+     * entrar no meio. A compra nunca é apagada.
+     */
+    async cancelar(id: string, motivo: string, usuarioId: string, agora = new Date()): Promise<CompraCancelada> {
+      if (!UUID.test(id)) throw new CompraNaoEncontrada();
+      return cliente.$transaction(
+        async (t) => {
+          const tx = t as unknown as Tx;
+          const [c] = await tx.$queryRaw<{ numero: number; situacao: SituacaoDaCompra }[]>`
+            SELECT numero, situacao FROM "Compra" WHERE id = ${id}::uuid AND "negocioId" = ${negocioId}::uuid FOR UPDATE`;
+          if (!c) throw new CompraNaoEncontrada();
+          if (c.situacao === "CANCELADA") throw new CompraJaCancelada();
+          await tx.compra.update({
+            where: { id },
+            data: { situacao: "CANCELADA", documentoChave: null, canceladaPorId: usuarioId, canceladaEm: agora, motivoCancelamento: motivo },
+          });
+
+          // Estoque e custo, na ordem do id do produto, como no registro.
+          const linhas = await tx.itemCompra.findMany({
+            where: { compraId: id },
+            orderBy: { itemId: "asc" },
+            select: { itemId: true, quantidade: true, custoAnterior: true, custoNovo: true, item: { select: { nome: true } } },
+          });
+          const custosQueNaoVoltaram: CustoQueNaoVoltou[] = [];
+          for (const l of linhas) {
+            try {
+              await movimentar(tx, negocioId, {
+                itemId: l.itemId,
+                tipo: "SAIDA_ESTORNO",
+                quantidade: num(l.quantidade)!,
+                usuarioId,
+                data: agora,
+                compraId: id,
+                exigirAtivo: false,
+                observacao: `Cancelamento da compra nº ${c.numero}`,
+              });
+            } catch (e) {
+              if (e instanceof EstoqueInsuficiente) throw new SaldoInsuficienteParaCancelar(l.item.nome);
+              throw e;
+            }
+            const anterior = centavos(l.custoAnterior);
+            const novo = centavos(l.custoNovo);
+            if (novo === anterior) continue;
+            // O custo é lido depois da trava da linha do item (pela movimentação).
+            const item = await tx.item.findFirst({ where: { id: l.itemId }, select: { custoBase: true } });
+            if (centavos(item!.custoBase) !== novo) {
+              custosQueNaoVoltaram.push({ itemId: l.itemId, nome: l.item.nome });
+              continue;
+            }
+            await tx.item.update({ where: { id: l.itemId }, data: { custoBase: reais(anterior) } });
+            await tx.historicoCusto.create({ data: { negocioId, itemId: l.itemId, custo: reais(anterior), vigenteDesde: agora, usuarioId, compraId: id } });
+          }
+
+          // Contas e pagamentos.
+          await tx.$queryRaw`SELECT id FROM "ContaPagarReceber" WHERE "compraId" = ${id}::uuid AND "negocioId" = ${negocioId}::uuid FOR UPDATE`;
+          const pagamentos = await tx.lancamentoFinanceiro.findMany({
+            where: { origem: "CONTA", estornadoPor: { is: null }, conta: { is: { compraId: id, status: { not: "CANCELADA" } } } },
+            orderBy: { data: "asc" },
+            select: { id: true },
+          });
+          for (const p of pagamentos) await estornarPagamento(tx, negocioId, p.id, usuarioId, agora, id);
+          await tx.contaPagarReceber.updateMany({ where: { compraId: id, status: { not: "CANCELADA" } }, data: { status: "CANCELADA" } });
+
+          return { numero: c.numero, custosQueNaoVoltaram: custosQueNaoVoltaram.sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR")) };
+        },
+        { timeout: 30_000 },
+      );
     },
 
     /**

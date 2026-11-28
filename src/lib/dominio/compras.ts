@@ -16,6 +16,7 @@ export const MAX_PARCELAS_COMPRA = MAX_PARCELAS; // OPEN-004: de 1 a 12
 export const DIAS_ENTRE_PARCELAS = 30; // OPEN-004: vencimentos sugeridos a cada 30 dias
 export const MAX_DOCUMENTO = 40; // OPEN-002: como nas contas
 export const MAX_OBSERVACAO = 200;
+export const MAX_MOTIVO_CANCELAMENTO = 200; // 5.7: motivo obrigatório, até 200 caracteres
 /** Maior valor de uma coluna Decimal(10, 2): R$ 99.999.999,99. */
 export const VALOR_MAXIMO_CENTAVOS = 9_999_999_999;
 
@@ -55,6 +56,10 @@ export const MENSAGENS_COMPRA = {
   produtoIndisponivel: (produto: string) => `${produto} não está mais disponível. Remova-o da compra.`,
   documentoRepetido: (numero: number, documento: string) =>
     `Este fornecedor já tem a compra nº ${numero} com o documento ${documento}. Confira o número ou cancele a compra anterior.`,
+  semMotivo: "Informe o motivo do cancelamento.",
+  motivoLongo: `Use no máximo ${MAX_MOTIVO_CANCELAMENTO} caracteres.`,
+  semSaldoParaCancelar: (produto: string) => `Não dá para cancelar: o saldo de ${produto} é menor que a quantidade da compra.`,
+  jaCancelada: "Esta compra já foi cancelada.",
 } as const;
 
 export type LinhaDaCompra = {
@@ -94,6 +99,18 @@ export const podeVerCompras = (m: { permissoes: Matriz }) => pode(m.permissoes, 
 
 /** OPEN-007: corrigir o fornecedor e o nº do documento exige Financeiro — editar; o suporte nunca corrige (RN37). */
 export const podeCorrigirCompra = (m: { permissoes: Matriz; modoSuporte?: boolean }) => !m.modoSuporte && pode(m.permissoes, "financeiro", "editar");
+
+/** OPEN-007: cancelar exige Estoque — excluir e Financeiro — excluir; o suporte nunca cancela (RN37). */
+export const podeCancelarCompra = (m: { permissoes: Matriz; modoSuporte?: boolean }) =>
+  !m.modoSuporte && pode(m.permissoes, "estoque", "excluir") && pode(m.permissoes, "financeiro", "excluir");
+
+/** 5.7: o motivo do cancelamento, obrigatório, com até 200 caracteres. */
+export function validarCancelamentoDaCompra(campos: Record<string, string | undefined>): Validacao<{ motivo: string }> {
+  const motivo = (campos.motivo ?? "").trim();
+  if (!motivo) return { ok: false, erros: { motivo: MENSAGENS_COMPRA.semMotivo } };
+  if (motivo.length > MAX_MOTIVO_CANCELAMENTO) return { ok: false, erros: { motivo: MENSAGENS_COMPRA.motivoLongo } };
+  return { ok: true, dados: { motivo } };
+}
 
 /** INV-011: o nº do documento comparado sem diferença de espaços e de maiúsculas. */
 export const chaveDoDocumento = (numero: string) => numero.trim().replace(/\s+/g, " ").toUpperCase();

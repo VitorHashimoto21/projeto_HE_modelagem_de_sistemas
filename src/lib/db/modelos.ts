@@ -211,6 +211,7 @@ export const MODELOS = {
       usuario: { modelo: "Usuario", fk: "usuarioId" },
       estornoDe: { modelo: "LancamentoFinanceiro", fk: "estornoDeId" },
       estornadoPor: { modelo: "LancamentoFinanceiro" },
+      compra: { modelo: "Compra", fk: "compraId" },
     },
   },
   ContaPagarReceber: {
@@ -237,6 +238,7 @@ export const MODELOS = {
       movimentacoes: { modelo: "MovimentacaoEstoque" },
       contas: { modelo: "ContaPagarReceber" },
       custos: { modelo: "HistoricoCusto" },
+      lancamentos: { modelo: "LancamentoFinanceiro" },
     },
   },
   ItemCompra: {
