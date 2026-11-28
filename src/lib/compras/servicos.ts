@@ -1,8 +1,17 @@
 import type { ErrosDeCampo } from "@/lib/auth/validacao";
 import { criarItem, type DependenciasDoCatalogo, type EstadoDoItem } from "@/lib/catalogo/servicos";
-import { CompraNaoEncontrada, DocumentoDaCompraRepetido, ProdutoIndisponivel, ValoresDaCompraInvalidos, type ConsultasDeCompras, type ResumoDaCompra } from "@/lib/db/compras";
+import {
+  CompraJaCancelada,
+  CompraNaoEncontrada,
+  DocumentoDaCompraRepetido,
+  ProdutoIndisponivel,
+  SaldoInsuficienteParaCancelar,
+  ValoresDaCompraInvalidos,
+  type ConsultasDeCompras,
+  type ResumoDaCompra,
+} from "@/lib/db/compras";
 import { FornecedorNaoEncontrado } from "@/lib/db/fornecedores";
-import { MENSAGENS_COMPRA, validarCompra, validarCorrecaoDaCompra, type DadosDaCompra } from "@/lib/dominio/compras";
+import { MENSAGENS_COMPRA, validarCancelamentoDaCompra, validarCompra, validarCorrecaoDaCompra, type DadosDaCompra } from "@/lib/dominio/compras";
 
 /**
  * Fluxos da compra (SPEC-027, 5.1), independentes do Next.js: as Server Actions (com a guarda de
@@ -16,6 +25,7 @@ export const MENSAGENS_FLUXO_COMPRA = {
   corrigida: "Fornecedor e documento corrigidos, na compra e nas contas dela.",
   compraNaoEncontrada: "Compra não encontrada.",
   falhaNaCorrecao: "Não foi possível corrigir a compra agora. Nada foi alterado; tente novamente.",
+  falhaNoCancelamento: "Não foi possível cancelar a compra agora. Nada foi alterado; tente novamente.",
 } as const;
 
 export type ProdutoComCustoNovo = { itemId: string; nome: string };
@@ -106,5 +116,25 @@ export async function corrigirCompra(compraId: string, campos: Record<string, st
     if (e instanceof CompraNaoEncontrada) return { status: "erro", mensagem: MENSAGENS_FLUXO_COMPRA.compraNaoEncontrada };
     console.error("[compras] falha ao corrigir:", e instanceof Error ? e.name : "erro");
     return { status: "erro", mensagem: MENSAGENS_FLUXO_COMPRA.falhaNaCorrecao };
+  }
+}
+
+export type EstadoDoCancelamentoDaCompra = { status: "ocioso" } | { status: "erro"; mensagem?: string; erros?: ErrosDeCampo } | { status: "cancelada"; numero: number };
+
+export const CANCELAMENTO_DA_COMPRA_INICIAL: EstadoDoCancelamentoDaCompra = { status: "ocioso" };
+
+/** Cancelar a compra inteira (5.7, OPEN-006), com o motivo (campo `motivo`). */
+export async function cancelarCompra(compraId: string, campos: Record<string, string>, deps: Pick<DependenciasDaCompra, "compras" | "usuarioId" | "agora">): Promise<EstadoDoCancelamentoDaCompra> {
+  const v = validarCancelamentoDaCompra(campos);
+  if (!v.ok) return { status: "erro", erros: v.erros };
+  try {
+    const r = await deps.compras.cancelar(compraId, v.dados.motivo, deps.usuarioId, deps.agora);
+    return { status: "cancelada", numero: r.numero };
+  } catch (e) {
+    if (e instanceof SaldoInsuficienteParaCancelar) return { status: "erro", mensagem: MENSAGENS_COMPRA.semSaldoParaCancelar(e.nome) };
+    if (e instanceof CompraJaCancelada) return { status: "erro", mensagem: MENSAGENS_COMPRA.jaCancelada };
+    if (e instanceof CompraNaoEncontrada) return { status: "erro", mensagem: MENSAGENS_FLUXO_COMPRA.compraNaoEncontrada };
+    console.error("[compras] falha ao cancelar:", e instanceof Error ? e.name : "erro");
+    return { status: "erro", mensagem: MENSAGENS_FLUXO_COMPRA.falhaNoCancelamento };
   }
 }

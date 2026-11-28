@@ -6,9 +6,11 @@ import {
   custosDaLinha,
   descricaoDaConta,
   MENSAGENS_COMPRA,
+  podeCancelarCompra,
   podeCorrigirCompra,
   podeRegistrarCompra,
   ratear,
+  validarCancelamentoDaCompra,
   validarCompra,
   validarCorrecaoDaCompra,
   vencimentosSugeridos,
@@ -265,6 +267,14 @@ describe("quem pode registrar (CA-13, OPEN-007)", () => {
     expect(podeCorrigirCompra({ permissoes: com(PREDEFINICOES.COLABORADOR, (m) => (m.financeiro.editar = true)) })).toBe(true);
     expect(podeCorrigirCompra({ permissoes: MATRIZ_COMPLETA, modoSuporte: true })).toBe(false);
   });
+
+  it("cancelar exige Estoque — excluir e Financeiro — excluir; o suporte nunca cancela (etapa 3b)", () => {
+    expect(podeCancelarCompra({ permissoes: PREDEFINICOES.DONO })).toBe(true);
+    expect(podeCancelarCompra({ permissoes: com(MATRIZ_COMPLETA, (m) => (m.estoque.excluir = false)) })).toBe(false);
+    expect(podeCancelarCompra({ permissoes: com(MATRIZ_COMPLETA, (m) => (m.financeiro.excluir = false)) })).toBe(false);
+    expect(podeCancelarCompra({ permissoes: PREDEFINICOES.COLABORADOR })).toBe(false);
+    expect(podeCancelarCompra({ permissoes: MATRIZ_COMPLETA, modoSuporte: true })).toBe(false);
+  });
 });
 
 describe("validarCorrecaoDaCompra (5.7, etapa 3a)", () => {
@@ -279,5 +289,15 @@ describe("validarCorrecaoDaCompra (5.7, etapa 3a)", () => {
     expect(validarCorrecaoDaCompra({ fornecedor: "nao-e-uuid", numeroDocumento: "1" })).toEqual({ ok: false, erros: { fornecedor: MENSAGENS_COMPRA.semFornecedor } });
     expect(validarCorrecaoDaCompra({ fornecedor: FORNECEDOR, numeroDocumento: "x".repeat(41) })).toEqual({ ok: false, erros: { documento: MENSAGENS_COMPRA.documentoLongo } });
     expect(validarCorrecaoDaCompra({ fornecedor: FORNECEDOR, numeroDocumento: "x".repeat(40) })).toMatchObject({ ok: true });
+  });
+});
+
+describe("validarCancelamentoDaCompra (5.7, etapa 3b)", () => {
+  it("o motivo é obrigatório, sem os espaços das pontas, até 200 caracteres", () => {
+    expect(validarCancelamentoDaCompra({ motivo: "  Registrada em dobro " })).toEqual({ ok: true, dados: { motivo: "Registrada em dobro" } });
+    expect(validarCancelamentoDaCompra({ motivo: "x".repeat(200) })).toMatchObject({ ok: true });
+    expect(validarCancelamentoDaCompra({ motivo: "   " })).toEqual({ ok: false, erros: { motivo: MENSAGENS_COMPRA.semMotivo } });
+    expect(validarCancelamentoDaCompra({})).toEqual({ ok: false, erros: { motivo: MENSAGENS_COMPRA.semMotivo } });
+    expect(validarCancelamentoDaCompra({ motivo: "x".repeat(201) })).toEqual({ ok: false, erros: { motivo: MENSAGENS_COMPRA.motivoLongo } });
   });
 });

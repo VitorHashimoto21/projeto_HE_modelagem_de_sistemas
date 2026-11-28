@@ -206,9 +206,17 @@ export async function pagarConta(tx: Tx, negocioId: string, p: Pagamento): Promi
  * original e à mesma conta, e a conta sem o valor, o desconto e o acréscimo daquele pagamento, numa
  * transação. A linha da conta fica travada; um segundo estorno do mesmo pagamento esbarra na
  * unicidade do vínculo com o original. Nunca numa conta cancelada nem na de venda cancelada, cujo
- * valor recebido o cancelamento já devolveu (RN25).
+ * valor recebido o cancelamento já devolveu (RN25). `compraId`: o cancelamento da compra (SPEC-027,
+ * 5.7) estorna os pagamentos das contas dela e liga cada estorno à compra.
  */
-export async function estornarPagamento(tx: Tx, negocioId: string, lancamentoId: string, usuarioId: string, agora: Date): Promise<{ id: string; contaId: string; status: StatusConta; restanteCentavos: number }> {
+export async function estornarPagamento(
+  tx: Tx,
+  negocioId: string,
+  lancamentoId: string,
+  usuarioId: string,
+  agora: Date,
+  compraId: string | null = null,
+): Promise<{ id: string; contaId: string; status: StatusConta; restanteCentavos: number }> {
   if (!UUID.test(lancamentoId)) throw new LancamentoNaoEncontrado();
   const l = await tx.lancamentoFinanceiro.findFirst({
     where: { id: lancamentoId, origem: "CONTA" },
@@ -244,6 +252,7 @@ export async function estornarPagamento(tx: Tx, negocioId: string, lancamentoId:
         data: l.data,
         registradoEm: agora,
         usuarioId,
+        compraId,
       },
       select: { id: true },
     });

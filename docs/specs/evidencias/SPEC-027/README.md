@@ -337,3 +337,60 @@ Feita pela equipe em <https://he-homol.vercel.app> (DEVELOP, depois do merge do 
 
 Sem divergência com a Spec. Na última captura, o menu lateral aparece mais abaixo. Isso vem da captura da página inteira: o menu fica fixo na tela enquanto a página rola. Na tela, ele não se desloca.
 
+## Etapa 3b — cancelamento da compra (28/11/2026)
+
+Mesmo ambiente da etapa 3a: a compra nº 1 da fornecedora "Embalagens Exemplo Ltda", com a Embalagem P e a G, o custo médio de cada uma, a entrada de R$ 30,00 paga em Pix e 2 parcelas.
+
+### Testes automatizados
+
+| # | Teste | Onde | Resultado |
+|---|---|---|---|
+| CA-12 | O estoque volta ao saldo de antes (120 → 20 e 50 → 0), as três contas ficam canceladas, o custo da Embalagem P volta de R$ 1,17 para R$ 1,00 com o registro no histórico, a compra fica cancelada (com quem, quando e o motivo) e sai do total. O caixa não muda | `test/integracao/cancelamento-da-compra.test.ts` | ✅ |
+| 5.7 | Os pagamentos (um com desconto) são estornados no caixa, na data de cada pagamento, ligados à compra. As contas ficam sem o pago e o desconto | idem | ✅ |
+| 5.7 | Um pagamento já estornado no Financeiro não é estornado de novo | idem | ✅ |
+| 5.7 | O custo mudado no Catálogo depois da compra fica como está, e o detalhe avisa | idem | ✅ |
+| CA-12, INV-008 | Sem saldo para a saída: recusado com o nome do produto, e nada muda | idem | ✅ |
+| INV-008 | Já cancelada, ou dois cancelamentos ao mesmo tempo: só um acontece | idem | ✅ |
+| CA-14 | Depois do cancelamento, o mesmo nº do documento é aceito de novo | idem | ✅ |
+| 5.7 | Produto arquivado depois da compra: a saída acontece mesmo assim | idem | ✅ |
+| RF20, RF88 | A saída do cancelamento fica fora do consumo do mínimo sugerido; o inventário de uma data passada não a vê | idem | ✅ |
+| INV-010 | Compra de outro negócio, inexistente ou com id inválido: não encontrada | idem | ✅ |
+| 5.7 | A prévia: o estoque que sai, as contas, os pagamentos a estornar e o custo que volta | idem | ✅ |
+| CA-15, INV-009 | O suporte e o negócio suspenso não cancelam; nada muda | idem e `test/unit/correcoes.test.ts` (a ação fica fora da lista mesmo com o Estoque e o Financeiro em "ver e corrigir") | ✅ |
+| 5.11 | O motivo obrigatório e com até 200 caracteres; as recusas com as mensagens da tela | idem e `test/unit/compras.test.ts` | ✅ |
+| OPEN-007 | Cancelar exige *Estoque: excluir* e *Financeiro: excluir*; o suporte nunca cancela | `test/unit/compras.test.ts` | ✅ |
+
+**Suíte completa:** 764 testes unitários e 507 de integração, além de lint, tipos e do schema conferido com a migração.
+
+### Roteiro no navegador
+
+40 verificações, todas aprovadas:
+- **prévia:** "Cancelar compra" no detalhe abre a página do cancelamento. A página mostra:
+  - o estoque que sai (−50 Embalagem G e −100 Embalagem P, com o saldo atual);
+  - as três contas canceladas;
+  - o pagamento da entrada estornado (R$ 30,00);
+  - o custo que volta (Embalagem G de R$ 2,09 para R$ 2,00, Embalagem P de R$ 1,21 para R$ 1,00);
+- **motivo e confirmação:** sem o motivo, a mensagem aparece no campo, sem abrir a confirmação. Com o motivo, a confirmação pergunta antes;
+- **compra cancelada (CA-12):**
+  - o detalhe mostra "Compra nº 1 cancelada.", o selo, quem cancelou, quando e o motivo, as saídas do estorno (120 → 20 e 50 → 0) e as contas canceladas, com o pagamento estornado;
+  - o estoque e o custo voltam, e o caixa recebe de volta os R$ 30,00 da entrada;
+  - o botão some, e a página de cancelar leva de volta ao detalhe;
+- **ligações:** a lista mostra a cancelada fora do total, e o histórico da Embalagem P mostra "−100 Cancelamento da compra — Compra nº 1, 120 → 20";
+- **compra nova (nº 3):** com o mesmo NF 77, aceita depois do cancelamento (CA-14). Depois, com o custo editado e o saldo menor que a quantidade (simulados no banco):
+  - a página de cancelar mostra "Não dá para cancelar: o saldo de Embalagem P é menor que a quantidade da compra.", sem o formulário, e avisa que o custo não volta;
+  - com o saldo de volta, o cancelamento acontece, e o detalhe avisa que o custo não voltou, com o link para o Catálogo;
+- **permissão:** um membro com *Estoque: ver e excluir* e *Financeiro: ver*, sem *Financeiro: excluir*, não vê o botão, e a página de cancelar leva a Sem acesso;
+- **telas** em 1440 e 390 px, claro e escuro, sem rolagem horizontal; axe sem violações na prévia e na compra cancelada.
+
+| Captura | O que mostra |
+|---|---|
+| [`s27i_01_previa_1440_claro.png`](s27i_01_previa_1440_claro.png) | A prévia do cancelamento, com o motivo |
+| [`s27i_01_previa_1440_escuro.png`](s27i_01_previa_1440_escuro.png) | A mesma prévia no tema escuro |
+| [`s27i_01_previa_390_claro.png`](s27i_01_previa_390_claro.png) | A prévia no celular |
+| [`s27i_02_confirmacao_1440_claro.png`](s27i_02_confirmacao_1440_claro.png) | A confirmação antes de cancelar |
+| [`s27i_03_cancelada_1440_claro.png`](s27i_03_cancelada_1440_claro.png) | A compra cancelada: o selo, as contas canceladas, o pagamento estornado, as saídas e o cancelamento |
+| [`s27i_03_cancelada_390_claro.png`](s27i_03_cancelada_390_claro.png) | A compra cancelada no celular |
+| [`s27i_04_historico_do_produto_1440_claro.png`](s27i_04_historico_do_produto_1440_claro.png) | "Cancelamento da compra — Compra nº 1" no histórico da Embalagem P |
+| [`s27i_05_sem_saldo_390_claro.png`](s27i_05_sem_saldo_390_claro.png) | O cancelamento recusado por falta de saldo, com o custo que não volta |
+| [`s27i_06_custo_nao_voltou_1440_claro.png`](s27i_06_custo_nao_voltou_1440_claro.png) | O aviso do custo que não voltou, com o link para o Catálogo |
+
