@@ -308,7 +308,8 @@ export type SituacaoFiltrada = "abertas" | "atrasadas" | "quitadas" | "cancelada
 export type FiltroDasContas = { tipo: TipoConta; situacao: SituacaoFiltrada; pagina?: number; desde?: string | null; filtros?: FiltrosDasContas };
 
 /** SPEC-026 (5.4): fornecedor (conta a pagar) ou cliente (conta a receber; na de venda, o da venda). */
-export type PessoaDaConta = { id: string; nome: string; papel: "fornecedor" | "cliente"; daVenda: boolean };
+/** `anonimizado`: o cadastro não existe mais para abrir (SPEC-022 e SPEC-026); a tela mostra o nome sem o link. */
+export type PessoaDaConta = { id: string; nome: string; papel: "fornecedor" | "cliente"; daVenda: boolean; anonimizado: boolean };
 
 /** SPEC-026 (5.6, item 4): totais de todas as contas filtradas, sem as canceladas nos valores. SPEC-028 (5.6): descontos e acréscimos. */
 export type TotaisDasContas = { quantidade: number; totalCentavos: number; pagoCentavos: number; descontoCentavos: number; acrescimoCentavos: number; emAbertoCentavos: number };
@@ -369,7 +370,7 @@ export type DespesaExibida = {
   origem: OrigemDespesaFixa;
   ativo: boolean;
   /** SPEC-026 (5.4, item 4): repassado às contas que a despesa gerar. */
-  fornecedor: { id: string; nome: string } | null;
+  fornecedor: { id: string; nome: string; anonimizado: boolean } | null;
 };
 
 export const LANCAMENTOS_POR_PAGINA = 100;
@@ -391,7 +392,7 @@ export function criarConsultasFinanceiras(cliente: ClienteDoNegocio, negocioId: 
   const origemDaConta = (c: { parcelaId: string | null; despesaFixaId: string | null; compraId: string | null }): OrigemDaConta =>
     c.parcelaId ? "venda" : c.despesaFixaId ? "despesa" : c.compraId ? "compra" : "manual";
 
-  type PessoaLida = { id: string; tipo: TipoCliente; nome: string; nomeFantasia: string | null } | null;
+  type PessoaLida = { id: string; tipo: TipoCliente; nome: string; nomeFantasia: string | null; anonimizadoEm: Date | null } | null;
   type ContaLida = {
     id: string;
     tipo: TipoConta;
@@ -414,10 +415,10 @@ export function criarConsultasFinanceiras(cliente: ClienteDoNegocio, negocioId: 
   };
 
   function pessoaDaConta(c: ContaLida): PessoaDaConta | null {
-    if (c.fornecedor) return { id: c.fornecedor.id, nome: nomeVisto(c.fornecedor), papel: "fornecedor", daVenda: false };
-    if (c.cliente) return { id: c.cliente.id, nome: nomeVisto(c.cliente), papel: "cliente", daVenda: false };
+    if (c.fornecedor) return { id: c.fornecedor.id, nome: nomeVisto(c.fornecedor), papel: "fornecedor", daVenda: false, anonimizado: c.fornecedor.anonimizadoEm !== null };
+    if (c.cliente) return { id: c.cliente.id, nome: nomeVisto(c.cliente), papel: "cliente", daVenda: false, anonimizado: c.cliente.anonimizadoEm !== null };
     const daVenda = c.parcela?.pagamento.venda.cliente;
-    if (daVenda) return { id: daVenda.id, nome: nomeVisto(daVenda), papel: "cliente", daVenda: true };
+    if (daVenda) return { id: daVenda.id, nome: nomeVisto(daVenda), papel: "cliente", daVenda: true, anonimizado: daVenda.anonimizadoEm !== null };
     return null;
   }
 
@@ -462,9 +463,9 @@ export function criarConsultasFinanceiras(cliente: ClienteDoNegocio, negocioId: 
     compraId: true,
     compra: { select: { id: true, numero: true } },
     numeroDocumento: true,
-    fornecedor: { select: { id: true, tipo: true, nome: true, nomeFantasia: true } },
-    cliente: { select: { id: true, tipo: true, nome: true, nomeFantasia: true } },
-    parcela: { select: { pagamento: { select: { venda: { select: { cliente: { select: { id: true, tipo: true, nome: true, nomeFantasia: true } } } } } } } },
+    fornecedor: { select: { id: true, tipo: true, nome: true, nomeFantasia: true, anonimizadoEm: true } },
+    cliente: { select: { id: true, tipo: true, nome: true, nomeFantasia: true, anonimizadoEm: true } },
+    parcela: { select: { pagamento: { select: { venda: { select: { cliente: { select: { id: true, tipo: true, nome: true, nomeFantasia: true, anonimizadoEm: true } } } } } } } },
   } as const;
 
   const camposDaDespesa = {
@@ -475,7 +476,7 @@ export function criarConsultasFinanceiras(cliente: ClienteDoNegocio, negocioId: 
     categoria: true,
     origem: true,
     ativo: true,
-    fornecedor: { select: { id: true, tipo: true, nome: true, nomeFantasia: true } },
+    fornecedor: { select: { id: true, tipo: true, nome: true, nomeFantasia: true, anonimizadoEm: true } },
   } as const;
 
   function exibirDespesa(d: {
@@ -486,7 +487,7 @@ export function criarConsultasFinanceiras(cliente: ClienteDoNegocio, negocioId: 
     categoria: CategoriaLancamento;
     origem: OrigemDespesaFixa;
     ativo: boolean;
-    fornecedor: { id: string; tipo: TipoCliente; nome: string; nomeFantasia: string | null } | null;
+    fornecedor: { id: string; tipo: TipoCliente; nome: string; nomeFantasia: string | null; anonimizadoEm: Date | null } | null;
   }): DespesaExibida {
     return {
       id: d.id,
@@ -496,7 +497,7 @@ export function criarConsultasFinanceiras(cliente: ClienteDoNegocio, negocioId: 
       categoria: d.categoria,
       origem: d.origem,
       ativo: d.ativo,
-      fornecedor: d.fornecedor && { id: d.fornecedor.id, nome: nomeVisto(d.fornecedor) },
+      fornecedor: d.fornecedor && { id: d.fornecedor.id, nome: nomeVisto(d.fornecedor), anonimizado: d.fornecedor.anonimizadoEm !== null },
     };
   }
 
@@ -989,7 +990,7 @@ export function criarConsultasFinanceiras(cliente: ClienteDoNegocio, negocioId: 
             criadaPorId: true,
             parcela: {
               select: {
-                pagamento: { select: { venda: { select: { id: true, numero: true, status: true, cliente: { select: { id: true, tipo: true, nome: true, nomeFantasia: true } } } } } },
+                pagamento: { select: { venda: { select: { id: true, numero: true, status: true, cliente: { select: { id: true, tipo: true, nome: true, nomeFantasia: true, anonimizadoEm: true } } } } } },
               },
             },
             despesaFixa: { select: { id: true, descricao: true } },

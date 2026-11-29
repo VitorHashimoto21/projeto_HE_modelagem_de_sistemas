@@ -12,7 +12,7 @@ import { exigirPermissao } from "@/lib/auth/servidor";
 import { financeiro } from "@/lib/db";
 import { ContaNaoEncontrada } from "@/lib/db/financeiro";
 import { podeVerCompras } from "@/lib/dominio/compras";
-import { ROTULO_MOTIVO_DO_ACRESCIMO, ROTULO_MOTIVO_DO_DESCONTO, rotuloDaForma, SEM_OPCOES } from "@/lib/dominio/contas";
+import { ROTULO_MOTIVO_DO_ACRESCIMO, ROTULO_MOTIVO_DO_DESCONTO, rotaDoCadastroDaPessoa, rotuloDaForma, SEM_OPCOES } from "@/lib/dominio/contas";
 import { dataBrasileira, hoje } from "@/lib/dominio/datas";
 import { corrige } from "@/lib/dominio/correcoes";
 import { pode } from "@/lib/dominio/permissoes";
@@ -69,8 +69,8 @@ export default async function Conta({ params, searchParams }: PageProps<"/financ
   const opcoes = podeEditar ? await opcoesDoVinculo(membro) : SEM_OPCOES;
   const pessoa = c.pessoa;
   // O link para o cadastro: fornecedor com Financeiro — ver (já exigido aqui); cliente só com Vendas — ver (5.2, item 3).
-  const linkDaPessoa =
-    pessoa && !membro.modoSuporte && (pessoa.papel === "fornecedor" ? `/financeiro/fornecedores/${pessoa.id}` : pode(membro.permissoes, "vendas", "ver") ? `/vendas/clientes/${pessoa.id}` : null);
+  // O anonimizado aparece sem o link: o cadastro dele não abre mais.
+  const linkDaPessoa = rotaDoCadastroDaPessoa(pessoa, { modoSuporte: membro.modoSuporte === true, podeVerVendas: pode(membro.permissoes, "vendas", "ver") });
   // SPEC-028: a barra mostra o que já foi abatido (pago + descontos − acréscimos).
   const abatido = c.status === "CANCELADA" ? 0 : c.totalCentavos - c.restanteCentavos;
   const comAjuste = c.descontoCentavos > 0 || c.acrescimoCentavos > 0;

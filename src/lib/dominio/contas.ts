@@ -56,6 +56,19 @@ export type OpcoesDoVinculo = { fornecedores: OpcaoDePessoa[]; clientes: OpcaoDe
 
 export const SEM_OPCOES: OpcoesDoVinculo = { fornecedores: [], clientes: [], podeCriarFornecedor: false, podeCriarCliente: false };
 
+/**
+ * Link da conta para o cadastro do fornecedor ou do cliente (SPEC-026, 5.2, item 3): nunca no modo suporte, nem
+ * para quem foi anonimizado, cujo cadastro não abre mais (SPEC-022 e SPEC-026); o cliente, só com Vendas — ver.
+ */
+export function rotaDoCadastroDaPessoa(
+  pessoa: { id: string; papel: "fornecedor" | "cliente"; anonimizado: boolean } | null,
+  quem: { modoSuporte: boolean; podeVerVendas: boolean },
+): string | null {
+  if (!pessoa || pessoa.anonimizado || quem.modoSuporte) return null;
+  if (pessoa.papel === "fornecedor") return `/financeiro/fornecedores/${pessoa.id}`;
+  return quem.podeVerVendas ? `/vendas/clientes/${pessoa.id}` : null;
+}
+
 /** Origem da conta (5.6): manual, gerada por uma despesa fixa, por uma venda no cartão ou por uma compra (SPEC-027). */
 export const ORIGENS_DA_CONTA = ["manual", "despesa", "venda", "compra"] as const;
 export type OrigemDaConta = (typeof ORIGENS_DA_CONTA)[number];

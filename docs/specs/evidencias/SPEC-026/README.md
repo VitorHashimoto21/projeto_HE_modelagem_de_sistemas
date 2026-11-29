@@ -104,3 +104,31 @@ A equipe fez a homologação na `DEVELOP`, depois do merge do PR #124. A migraç
 - **Campos de data no padrão americano:** seguem o idioma do navegador, que estava em inglês. A equipe decidiu manter o campo do navegador na homologação da SPEC-025.
 
 **Resultado:** T13 aprovado. A correção da gaveta entra no mesmo PR que registra esta homologação. SPEC-026 concluída em 01/11/2026.
+
+## Correção posterior (29/11/2026): o link para o fornecedor anonimizado
+
+Encontrado na homologação da SPEC-027 (etapa 3c). Depois que o fornecedor foi anonimizado, a conta a pagar continuava mostrando "Fornecedor anonimizado" como link para o cadastro dele. O cadastro do anonimizado não abre mais (seção 5.3, item 4), e o link levava ao erro 404. O mesmo acontecia:
+- na conta a receber de um cliente anonimizado (SPEC-022), inclusive na parcela de venda;
+- no detalhe da despesa fixa de um fornecedor anonimizado.
+
+A compra e a venda já mostravam o anonimizado sem o link.
+
+**Correção:** a conta e a despesa fixa dizem se o fornecedor ou o cliente foi anonimizado. Nesse caso, a tela mostra o nome sem o link, como já fazia no modo suporte.
+
+A mensagem depois da exclusão também foi ajustada para a SPEC-027 (5.10), que passou a anonimizar o fornecedor com compras. Ela dizia "As contas continuam registradas" e agora diz "Dados do fornecedor apagados. As compras, as contas e as despesas fixas ligadas a ele continuam registradas, sem identificação.".
+
+**Verificação:**
+- **Reprodução:** o teste novo de `test/integracao/fornecedores.test.ts` falhou antes da correção, porque a conta e a despesa não traziam a marca do anonimizado. Depois, passa. O teste de unidade da regra do link está em `test/unit/fornecedores.test.ts`.
+- **Suíte completa:** 767 testes unitários e 512 de integração, além de lint e tipos.
+- **Roteiro no navegador, em build de produção:** 11 verificações, todas aprovadas.
+  - Antes da exclusão, a conta, a despesa fixa e a conta a receber ligam ao cadastro.
+  - Depois da exclusão do fornecedor e do cliente, as três telas mostram "Fornecedor anonimizado" ou "Cliente anonimizado" sem o link.
+  - A compra continua sem o link.
+  - O cadastro do anonimizado continua respondendo 404, mas nenhuma tela leva a ele.
+
+| Captura | O que mostra |
+|---|---|
+| [`s26_correcao_01_mensagem_da_exclusao_1440_claro.png`](s26_correcao_01_mensagem_da_exclusao_1440_claro.png) | A mensagem depois da exclusão, com as compras, as contas e as despesas fixas |
+| [`s26_correcao_02_conta_sem_link_1440_claro.png`](s26_correcao_02_conta_sem_link_1440_claro.png) | A conta a pagar com "Fornecedor anonimizado", sem o link |
+| [`s26_correcao_03_despesa_sem_link_1440_claro.png`](s26_correcao_03_despesa_sem_link_1440_claro.png) | A despesa fixa com o fornecedor anonimizado, sem o link |
+
