@@ -10,6 +10,7 @@ import {
   MENSAGENS_DOS_FILTROS as F,
   parametrosDosFiltros,
   quantidadeDeFiltros,
+  rotaDoCadastroDaPessoa,
   rotuloDaForma,
   SEM_FILTROS,
 } from "@/lib/dominio/contas";
@@ -137,6 +138,26 @@ describe("T02 — filtros das contas, forma e vínculo (CA-06, CA-10, CA-13)", (
     expect(validarVinculo({ numeroDocumento: "x".repeat(41) })).toMatchObject({ ok: false, erros: { numeroDocumento: M.numeroDocumentoLongo } });
     expect(validarVinculo({ pessoa: "", numeroDocumento: "" })).toEqual({ ok: true, dados: { pessoaId: null, numeroDocumento: null } });
     expect(validarDespesa({ descricao: "Aluguel", valor: "1200", diaVencimento: "5", fornecedor: UUID })).toMatchObject({ ok: true, dados: { fornecedorId: UUID } });
+  });
+});
+
+// Defeito da homologação da SPEC-027 (etapa 3c): o link do fornecedor anonimizado na conta levava ao erro 404.
+describe("link da conta para o cadastro do fornecedor ou do cliente (5.2, item 3)", () => {
+  const quem = { modoSuporte: false, podeVerVendas: true };
+  const fornecedor = { id: "f1", papel: "fornecedor" as const, anonimizado: false };
+  const cliente = { id: "c1", papel: "cliente" as const, anonimizado: false };
+
+  it("leva ao cadastro do fornecedor e, com Vendas — ver, ao do cliente", () => {
+    expect(rotaDoCadastroDaPessoa(fornecedor, quem)).toBe("/financeiro/fornecedores/f1");
+    expect(rotaDoCadastroDaPessoa(cliente, quem)).toBe("/vendas/clientes/c1");
+    expect(rotaDoCadastroDaPessoa(cliente, { ...quem, podeVerVendas: false })).toBeNull();
+    expect(rotaDoCadastroDaPessoa(null, quem)).toBeNull();
+  });
+
+  it("sem link para o anonimizado, cujo cadastro não abre mais, nem no modo suporte", () => {
+    expect(rotaDoCadastroDaPessoa({ ...fornecedor, anonimizado: true }, quem)).toBeNull();
+    expect(rotaDoCadastroDaPessoa({ ...cliente, anonimizado: true }, quem)).toBeNull();
+    expect(rotaDoCadastroDaPessoa(fornecedor, { ...quem, modoSuporte: true })).toBeNull();
   });
 });
 

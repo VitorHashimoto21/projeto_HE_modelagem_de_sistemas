@@ -50,11 +50,12 @@ export default async function DespesaFixa({ params }: PageProps<"/financeiro/des
         descricao={`${d.valorCentavos !== null ? reais(d.valorCentavos) : das !== null ? `${reais(das)} (valor oficial vigente)` : "Valor oficial"}, todo dia ${d.diaVencimento}, ${ROTULO_CATEGORIA[d.categoria].toLowerCase()}`}
       />
 
-      {/* SPEC-026 (5.4, item 4): o fornecedor que as próximas contas recebem. */}
+      {/* SPEC-026 (5.4, item 4): o fornecedor que as próximas contas recebem. Sem o link no suporte e para o
+          anonimizado, cujo cadastro não abre mais. */}
       {d.fornecedor && (
         <p className="text-sm text-muted-foreground">
           Fornecedor:{" "}
-          {membro.modoSuporte ? (
+          {membro.modoSuporte || d.fornecedor.anonimizado ? (
             d.fornecedor.nome
           ) : (
             <Link href={`/financeiro/fornecedores/${d.fornecedor.id}`} className={classeDoLink()}>
