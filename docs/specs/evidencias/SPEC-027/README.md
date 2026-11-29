@@ -1,6 +1,6 @@
 # Evidências — SPEC-027 (Compras de fornecedores integradas ao estoque e ao financeiro)
 
-A SPEC-027 é implementada em etapas (seção 14 da Spec). Cada etapa registra aqui o que foi verificado. As etapas 1a (o banco) e 1b (regras e gravação) não mudaram telas; os testes delas estão nos PRs #154 e #155.
+A SPEC-027 é implementada em etapas (seção 14 da Spec). Cada etapa registra aqui o que foi verificado. As etapas 1a (o banco) e 1b (regras e gravação) não mudaram telas; os testes delas estão nos PRs #154 e #155. A homologação final (T14) está no [fim deste arquivo](#homologação-final-t14-29112026).
 
 ## Etapa 1c — tela "Registrar compra" (26/11/2026)
 
@@ -570,3 +570,60 @@ O modo suporte e o negócio suspenso (CA-15) ficaram nos testes de integração 
 - **Casos de uso** (`DIAGRAMA_CASO_DE_USO.md`): registrar compra (que inclui a entrada no estoque, as contas a pagar e o custo), consultar e corrigir ou cancelar compras, com as permissões de cada papel.
 - **Homologação final (T14):** o roteiro para a equipe está em [`homologacao.md`](homologacao.md). Ele traz as compras reais do negócio de teste e o inventário do fim do mês.
 
+## Homologação final (T14) (29/11/2026)
+
+Feita pela equipe em <https://he-homol.vercel.app> (DEVELOP, depois do merge do PR #173), com o Dono do negócio de teste e o roteiro de [`homologacao.md`](homologacao.md). Sem notas reais de fornecedor, a equipe usou duas compras de teste com valores plausíveis, de um fornecedor de teste:
+- a nº 6, a prazo com entrada (documento T14-001);
+- a nº 7, à vista (documento T14-002).
+
+As capturas estão em [`homologacao/`](homologacao), com o nome `t14_<passo>_<descrição>`. Foram cobertos:
+- o nome do Dono e o de outro membro, no menu, nos históricos e nos lançamentos do caixa;
+- o nome do fornecedor de teste, nos títulos, nos seletores, nas listas e no registro da compra, e os dados do cadastro dele (razão social e e-mail);
+- as iniciais do Dono, no celular;
+- o CNPJ do negócio e o nome de quem gerou o PDF do inventário.
+
+**Antes e depois**, anotados pela equipe e conferidos nas capturas:
+
+| | Antes | Depois |
+|---|---|---|
+| Caixa | R$ 749,50 | R$ 675,95 |
+| Shampoo Phytoervas Iluminador 500mL: saldo | 0 | 7 unidades |
+| Shampoo Phytoervas Iluminador 500mL: custo | R$ 15,00 | R$ 17,85 |
+| Condicionador Phytoervas Iluminador 500mL: saldo | 3 | 9 unidades |
+| Condicionador Phytoervas Iluminador 500mL: custo | R$ 20,00 | R$ 22,07 |
+
+**Conferência dos números:**
+- **Compra nº 6:** 4 shampoos a R$ 17,00 (R$ 68,00) e 6 condicionadores a R$ 22,00 (R$ 132,00), com frete de R$ 10,00. O total é R$ 210,00: entrada de R$ 20,00 e 2 parcelas de R$ 95,00. O frete foi rateado pelo valor de cada produto: R$ 3,40 no shampoo e R$ 6,60 no condicionador.
+- **Custo médio:**
+  - shampoo, sem saldo antes: (R$ 68,00 + R$ 3,40) ÷ 4 = R$ 17,85;
+  - condicionador: (3 × R$ 20,00 + R$ 132,00 + R$ 6,60) ÷ 9 = R$ 22,07.
+- **Compra nº 7:** 3 shampoos a R$ 17,85, total de R$ 53,55, à vista. O custo médio continua R$ 17,85. Por isso, a confirmação não mostra o aviso da Calculadora.
+- **Caixa:** R$ 749,50 − R$ 53,55 (compra nº 7, paga com Pix) − R$ 20,00 (entrada da compra nº 6) = R$ 675,95. Registrar as compras não mexeu no caixa.
+- **Inventário:** sem vendas desses produtos no período, 0 + 4 + 3 = 7 shampoos e 3 + 6 = 9 condicionadores.
+
+| Passo | Resultado | Captura |
+|---|---|---|
+| 1.1 Registrar a compra nº 6: fornecedor, documento T14-001, os dois produtos, o frete e "A prazo" com entrada e 2 parcelas. O total é R$ 210,00 | ✅ | [`t14_1-1_primeira_compra.png`](homologacao/t14_1-1_primeira_compra.png) |
+| 1.2 O resumo mostra os saldos 0 → 4 e 3 → 9 e os três custos de cada produto, com o médio marcado: shampoo R$ 17,85, R$ 17,85 e R$ 15,00; condicionador R$ 22,07, R$ 23,10 e R$ 20,00. As contas: a entrada de R$ 20,00 em 29/11/2026 e as parcelas de R$ 95,00 em 29/12/2026 e 28/01/2027 | ✅ | A mesma captura, embaixo |
+| 1.3 "Compra nº 6 registrada.", com o aviso de revisar o preço na Calculadora para os dois produtos | ✅ | [`t14_1-3_confirmacao.png`](homologacao/t14_1-3_confirmacao.png) |
+| 1.4 No Estoque, o shampoo com 7 e o condicionador com 9 (depois das duas compras). No histórico, "Entrada — Compra nº 6" (0 → 4 e 3 → 9) e "Entrada — Compra nº 7" (4 → 7) | ✅ | [`t14_1-4_estoque.png`](homologacao/t14_1-4_estoque.png), [`t14_1-4_estoque_shampoo.png`](homologacao/t14_1-4_estoque_shampoo.png), [`t14_1-4_estoque_condicionador.png`](homologacao/t14_1-4_estoque_condicionador.png) |
+| 1.5 As contas a pagar: a entrada e as 2 parcelas da compra nº 6, com o fornecedor e o documento T14-001. A conta da compra nº 7 tem a categoria Fornecedores e a origem "Compra" | ✅ | [`t14_1-5_fornecedor_contas.png`](homologacao/t14_1-5_fornecedor_contas.png), [`t14_2-2_conta_quitada.png`](homologacao/t14_2-2_conta_quitada.png) |
+| 1.6 O caixa não muda com a compra: continua em R$ 749,50 depois da compra nº 6 e durante o registro da nº 7 | ✅ | [`t14_1-3_confirmacao.png`](homologacao/t14_1-3_confirmacao.png), [`t14_2-2_segunda_compra.png`](homologacao/t14_2-2_segunda_compra.png) |
+| 1.7 O Catálogo mostra o custo novo: R$ 17,85 no shampoo e R$ 22,07 no condicionador | ✅ | [`t14_1-7_custo_shampoo.png`](homologacao/t14_1-7_custo_shampoo.png), [`t14_1-7_custo_condicionador.png`](homologacao/t14_1-7_custo_condicionador.png) |
+| 2.1 Paga a entrada de R$ 20,00, a conta fica paga, o caixa vai a R$ 675,95, e a compra nº 6 fica "Paga em parte" | ✅ | [`t14_2-1_entrada_paga_fornecedor.png`](homologacao/t14_2-1_entrada_paga_fornecedor.png), [`t14_2-1_entrada_paga_lista.png`](homologacao/t14_2-1_entrada_paga_lista.png) |
+| 2.2 A compra nº 7, à vista (documento T14-002): "Compra nº 7 registrada.", sem o aviso da Calculadora. A conta "Compra nº 7 — à vista" vence em 29/11/2026. Paga com Pix, o caixa sai R$ 53,55 | ✅ | [`t14_2-2_segunda_compra.png`](homologacao/t14_2-2_segunda_compra.png), [`t14_2-2_confirmacao.png`](homologacao/t14_2-2_confirmacao.png), [`t14_2-2_conta_quitada.png`](homologacao/t14_2-2_conta_quitada.png), [`t14_2_caixa.png`](homologacao/t14_2_caixa.png) |
+| 3.1 Filtradas pelo fornecedor e por novembro, as compras mostram só a nº 6 e a nº 7: 2 compras, R$ 263,55. Sem filtro, são 5 compras e R$ 509,55, com as 2 canceladas fora dos totais | ✅ | [`t14_3-1_filtro.png`](homologacao/t14_3-1_filtro.png), [`t14_2-1_entrada_paga_lista.png`](homologacao/t14_2-1_entrada_paga_lista.png) |
+| 3.2 O fornecedor mostra as compras nº 6 e nº 7, o total comprado de R$ 263,55, sem as canceladas, e as 4 contas | ✅ | [`t14_1-5_fornecedor_contas.png`](homologacao/t14_1-5_fornecedor_contas.png), [`t14_2-1_entrada_paga_fornecedor.png`](homologacao/t14_2-1_entrada_paga_fornecedor.png) |
+| 3.3 O detalhe da compra nº 7 mostra o produto, a conta com o pagamento (29/11/2026, R$ 53,55, Pix), a entrada no estoque (+3, 4 → 7) e o registro (quem e quando) | ✅ | [`t14_3-3_detalhe_compra_7.png`](homologacao/t14_3-3_detalhe_compra_7.png) |
+| 4.1 O inventário (posição de 29/11/2026, ver abaixo) traz 6 produtos e R$ 1.181,08: o condicionador com 9 a R$ 22,07 (R$ 198,63) e o shampoo com 7 a R$ 17,85 (R$ 124,95) | ✅ | [`t14_4-1_inventario.png`](homologacao/t14_4-1_inventario.png) |
+| 4.2 O CSV e o PDF trazem os mesmos números da tela | ✅ | [`t14_4-2_inventario.csv`](homologacao/t14_4-2_inventario.csv), [`t14_4-2_inventario_pdf.png`](homologacao/t14_4-2_inventario_pdf.png) |
+| 4.3 Saldo de antes + compras − vendas = quantidade do inventário: 7 shampoos e 9 condicionadores | ✅ | Conferido acima |
+| 5.1 No celular (iPhone), "Registrar compra", a lista e o detalhe das compras nº 6 e nº 7 aparecem sem corte e sem rolagem para o lado | ✅ | [`t14_5-1_celular_registrar_compra.png`](homologacao/t14_5-1_celular_registrar_compra.png), [`t14_5-1_celular_lista.png`](homologacao/t14_5-1_celular_lista.png), [`t14_5-1_celular_detalhe_compra_7.png`](homologacao/t14_5-1_celular_detalhe_compra_7.png), [`t14_5-1_celular_detalhe_compra_6.png`](homologacao/t14_5-1_celular_detalhe_compra_6.png) |
+
+**Observações:**
+- **Data do inventário.** O roteiro pedia o inventário de 30/11/2026, o último dia do mês. A homologação foi feita em 29/11, e a tela não aceita datas futuras. Por isso, o inventário saiu com a posição de 29/11/2026. Os números de 30/11 só mudam se o estoque mudar nesse dia. O inventário para a contabilidade pode ser gerado de novo a partir de 30/11.
+- **Ordem dos passos.** A compra nº 7 (passo 2.2) foi registrada e paga antes do pagamento da entrada (passo 2.1). Por isso, as capturas do Estoque, do Catálogo, do fornecedor com as contas e do caixa mostram R$ 695,95 (R$ 749,50 − R$ 53,55). O saldo final, R$ 675,95, aparece depois do pagamento da entrada: no fornecedor com a entrada paga, na lista, no filtro, no inventário e no celular.
+- **Arquivos.** O CSV foi publicado como veio, porque não tem dados pessoais. O PDF não foi publicado: vai a imagem da página, com o CNPJ do negócio e o nome de quem gerou cobertos.
+- **Capturas.** Nas capturas da página inteira (as duas compras, o fornecedor com as contas e o caixa), o menu lateral aparece cortado ou deslocado, como nas homologações anteriores. Os campos de data seguem o idioma do navegador, como decidido na SPEC-025.
+
+Nada divergiu da Spec. Com a T14, todos os testes derivados (T01 a T14) estão aprovados, e **a SPEC-027 está concluída**.
