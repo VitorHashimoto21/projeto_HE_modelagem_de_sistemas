@@ -1,6 +1,6 @@
 # SPEC-027 — Compras de fornecedores integradas ao estoque e ao financeiro
 
-> **Status:** ✅ **Aprovada em 21/11/2026.** Proposta documentada em 14/11/2026; as questões em aberto foram decididas pela equipe em entrevista (seção 13):
+> **Status:** ✅ **Concluída em 29/11/2026.** Aprovada em 21/11/2026; proposta documentada em 14/11/2026; as questões em aberto foram decididas pela equipe em entrevista (seção 13):
 > - **custo do produto escolhido em cada compra**, produto por produto, com o **custo médio** já marcado; as outras escolhas são o custo desta compra e manter o atual (OPEN-001);
 > - **fornecedor e nº do documento obrigatórios**, com o nº único por fornecedor; a compra **sem nota fiscal** é marcada como tal e fica sem o nº (OPEN-002, a pedido da usuária);
 > - só **produtos físicos do Catálogo**, com "Novo produto" sem sair da compra (OPEN-003);
@@ -12,7 +12,7 @@
 > - **nova versão da Política com novo aceite** (OPEN-009);
 > - **sem relatório novo** (OPEN-010).
 >
-> A baseline foi ajustada: RF91 e RN43 novos; RF08, RF15, RF30, RF89, RF90 e RNF05 alterados. **Em implementação por etapas** (seção 14): as etapas 1a (o banco das compras) e 1b (regras e gravação) foram feitas em 22/11/2026, e a 1c (tela "Registrar compra") e a 1d ("Novo produto" sem sair da compra) em 26/11/2026, concluindo a etapa 1, homologada em 27/11/2026. A etapa 2a (lista de compras e o item "Compras" no menu) foi feita em 27/11/2026 e homologada em 28/11/2026, e a 2b (detalhe da compra), em 28/11/2026, também homologada no mesmo dia. A 2c (ligações no Estoque, nas contas e no fornecedor), em 28/11/2026, concluindo a etapa 2, homologada no mesmo dia. A etapa 3 foi dividida em três partes; a 3a (correção do fornecedor e do nº do documento) foi feita em 28/11/2026 e homologada no mesmo dia, e a 3b (cancelamento da compra), também em 28/11/2026, homologada em 29/11/2026. A 3c (LGPD das compras) foi feita e homologada em 29/11/2026, concluindo a etapa 3. A **etapa 4** (roteiro final, desempenho e documentos) foi feita em 29/11/2026. **Falta a homologação final (T14)**, com compras reais do negócio de teste e o inventário do fim do mês. As notas estão no fim da seção 9. Gerada conforme `docs/Prompt_SDD_Specs.pdf` (prompt complementar), a pedido da equipe. Origem: pendência 8 do Mapa, das melhorias de Estoque e Financeiro pedidas em 01/11/2026 a partir do uso real por uma usuária com CNPJ. É a terceira dessas Specs: usa o histórico de custo da SPEC-025 e os fornecedores da SPEC-026. A SPEC-019, concluída antes desta por decisão da equipe (01/11/2026), já garante que a compra nasce fora das correções do suporte e recusada em negócio suspenso.
+> A baseline foi ajustada: RF91 e RN43 novos; RF08, RF15, RF30, RF89, RF90 e RNF05 alterados. **Implementada por etapas** (seção 14): as etapas 1a (o banco das compras) e 1b (regras e gravação) foram feitas em 22/11/2026, e a 1c (tela "Registrar compra") e a 1d ("Novo produto" sem sair da compra) em 26/11/2026, concluindo a etapa 1, homologada em 27/11/2026. A etapa 2a (lista de compras e o item "Compras" no menu) foi feita em 27/11/2026 e homologada em 28/11/2026, e a 2b (detalhe da compra), em 28/11/2026, também homologada no mesmo dia. A 2c (ligações no Estoque, nas contas e no fornecedor), em 28/11/2026, concluindo a etapa 2, homologada no mesmo dia. A etapa 3 foi dividida em três partes; a 3a (correção do fornecedor e do nº do documento) foi feita em 28/11/2026 e homologada no mesmo dia, e a 3b (cancelamento da compra), também em 28/11/2026, homologada em 29/11/2026. A 3c (LGPD das compras) foi feita e homologada em 29/11/2026, concluindo a etapa 3. A **etapa 4** (roteiro final, desempenho e documentos) foi feita em 29/11/2026. A **homologação final (T14)** foi feita em 29/11/2026, com compras de teste no negócio de teste e o inventário do mês, sem divergência: **a Spec está concluída**. As notas estão no fim da seção 9. Gerada conforme `docs/Prompt_SDD_Specs.pdf` (prompt complementar), a pedido da equipe. Origem: pendência 8 do Mapa, das melhorias de Estoque e Financeiro pedidas em 01/11/2026 a partir do uso real por uma usuária com CNPJ. É a terceira dessas Specs: usa o histórico de custo da SPEC-025 e os fornecedores da SPEC-026. A SPEC-019, concluída antes desta por decisão da equipe (01/11/2026), já garante que a compra nasce fora das correções do suporte e recusada em negócio suspenso.
 >
 > **Mapa:** [`MAPA_DE_SPECS.md`](../MAPA_DE_SPECS.md)
 > - **Altera:**
@@ -580,6 +580,17 @@ Tudo como previsto, sem divergência.
   - O diagrama de casos de uso ganhou as compras, com as permissões.
 - **Homologação final (T14).** O roteiro para a equipe está em [`evidencias/SPEC-027/homologacao.md`](evidencias/SPEC-027/homologacao.md). Ele traz compras reais do negócio de teste e confere o estoque, as contas, o caixa, o custo e o inventário de 30/11/2026. É o último item da Definition of Done.
 
+**Homologação final (T14) (29/11/2026)** ([evidências](evidencias/SPEC-027/README.md#homologação-final-t14-29112026)): sem notas reais de fornecedor, a equipe registrou no negócio de teste duas compras de teste, de um fornecedor de teste: a nº 6, a prazo com entrada e frete, e a nº 7, à vista. Conferiu:
+- o estoque: o shampoo de 0 para 7 e o condicionador de 3 para 9, com as entradas ligadas às compras;
+- as contas a pagar: a entrada, as parcelas e a conta à vista, com o fornecedor e o documento;
+- o caixa: de R$ 749,50 para R$ 675,95, só nos pagamentos;
+- o custo médio com o frete rateado: o shampoo de R$ 15,00 para R$ 17,85 e o condicionador de R$ 20,00 para R$ 22,07;
+- a lista com o filtro, o fornecedor e o detalhe;
+- o inventário, com o CSV e o PDF;
+- as telas no celular.
+
+Tudo como previsto. O inventário saiu com a posição de 29/11/2026, e não de 30/11, porque a homologação foi em 29/11 e a tela não aceita datas futuras. **T14 aprovada; SPEC-027 concluída.**
+
 ---
 
 ## 10. Requisitos não funcionais aplicáveis
@@ -786,7 +797,7 @@ A SPEC-027 estará concluída quando:
 - [x] as questões OPEN-001 a OPEN-010 tiverem sido decididas e registradas (21/11/2026), com a baseline ajustada (RF91 e RN43 incluídos; RF08, RF15, RF30, RF89, RF90 e RNF05 alterados);
 - [x] todos os critérios de aceitação (CA-01 a CA-17) estiverem implementados;
 - [x] todos os invariantes (INV-001 a INV-011) estiverem preservados;
-- [ ] os testes derivados (T01 a T14) estiverem aprovados, com o CI verde em cada PR: T01 a T13 aprovados; falta a T14 (homologação final);
+- [x] os testes derivados (T01 a T14) estiverem aprovados, com o CI verde em cada PR (a T14, homologação final, em 29/11/2026);
 - [x] os RNFs aplicáveis (RNF01, RNF02, RNF04, RNF05, RNF06) tiverem sido verificados como descrito na seção 10;
 - [x] não existir divergência conhecida entre a implementação e esta Spec;
 - [x] toda divergência em relação à baseline tiver sido explicitamente analisada e registrada nos documentos.
