@@ -12,7 +12,7 @@
 > - **nova versão da Política com novo aceite** (OPEN-009);
 > - **sem relatório novo** (OPEN-010).
 >
-> A baseline foi ajustada: RF91 e RN43 novos; RF08, RF15, RF30, RF89, RF90 e RNF05 alterados. **Em implementação por etapas** (seção 14): as etapas 1a (o banco das compras) e 1b (regras e gravação) foram feitas em 22/11/2026, e a 1c (tela "Registrar compra") e a 1d ("Novo produto" sem sair da compra) em 26/11/2026, concluindo a etapa 1, homologada em 27/11/2026. A etapa 2a (lista de compras e o item "Compras" no menu) foi feita em 27/11/2026 e homologada em 28/11/2026, e a 2b (detalhe da compra), em 28/11/2026, também homologada no mesmo dia. A 2c (ligações no Estoque, nas contas e no fornecedor), em 28/11/2026, concluindo a etapa 2, homologada no mesmo dia. A etapa 3 foi dividida em três partes; a 3a (correção do fornecedor e do nº do documento) foi feita em 28/11/2026 e homologada no mesmo dia, e a 3b (cancelamento da compra), também em 28/11/2026. As notas estão no fim da seção 9. Gerada conforme `docs/Prompt_SDD_Specs.pdf` (prompt complementar), a pedido da equipe. Origem: pendência 8 do Mapa, das melhorias de Estoque e Financeiro pedidas em 01/11/2026 a partir do uso real por uma usuária com CNPJ. É a terceira dessas Specs: usa o histórico de custo da SPEC-025 e os fornecedores da SPEC-026. A SPEC-019, concluída antes desta por decisão da equipe (01/11/2026), já garante que a compra nasce fora das correções do suporte e recusada em negócio suspenso.
+> A baseline foi ajustada: RF91 e RN43 novos; RF08, RF15, RF30, RF89, RF90 e RNF05 alterados. **Em implementação por etapas** (seção 14): as etapas 1a (o banco das compras) e 1b (regras e gravação) foram feitas em 22/11/2026, e a 1c (tela "Registrar compra") e a 1d ("Novo produto" sem sair da compra) em 26/11/2026, concluindo a etapa 1, homologada em 27/11/2026. A etapa 2a (lista de compras e o item "Compras" no menu) foi feita em 27/11/2026 e homologada em 28/11/2026, e a 2b (detalhe da compra), em 28/11/2026, também homologada no mesmo dia. A 2c (ligações no Estoque, nas contas e no fornecedor), em 28/11/2026, concluindo a etapa 2, homologada no mesmo dia. A etapa 3 foi dividida em três partes; a 3a (correção do fornecedor e do nº do documento) foi feita em 28/11/2026 e homologada no mesmo dia, e a 3b (cancelamento da compra), também em 28/11/2026, homologada em 29/11/2026. As notas estão no fim da seção 9. Gerada conforme `docs/Prompt_SDD_Specs.pdf` (prompt complementar), a pedido da equipe. Origem: pendência 8 do Mapa, das melhorias de Estoque e Financeiro pedidas em 01/11/2026 a partir do uso real por uma usuária com CNPJ. É a terceira dessas Specs: usa o histórico de custo da SPEC-025 e os fornecedores da SPEC-026. A SPEC-019, concluída antes desta por decisão da equipe (01/11/2026), já garante que a compra nasce fora das correções do suporte e recusada em negócio suspenso.
 >
 > **Mapa:** [`MAPA_DE_SPECS.md`](../MAPA_DE_SPECS.md)
 > - **Altera:**
@@ -542,6 +542,17 @@ Tudo como previsto, sem divergência.
 - **Mensagens da tela.** A 5.11 não traz a mensagem do motivo vazio. A tela usa "Informe o motivo do cancelamento." e, para o motivo longo, "Use no máximo 200 caracteres.", como a observação. Depois de cancelar, o detalhe mostra "Compra nº N cancelada.".
 - **Banco.** A migração acrescenta o tipo de movimentação do estorno da compra e a ligação do lançamento com a compra, só nos estornos dos pagamentos das contas. As proteções da etapa 1a passam a aceitar a saída do cancelamento ligada à compra (seção 7).
 - **Suporte e negócio suspenso (CA-15, INV-009).** O cancelamento fica fora da lista fechada (RN37): no modo suporte, a ação é recusada mesmo com o Estoque e o Financeiro em "ver e corrigir", e o botão não aparece. No negócio suspenso, a ação é recusada (RN39). O banco também recusa as duas.
+
+**Homologação da etapa 3b (29/11/2026)** ([evidências](evidencias/SPEC-027/README.md#homologação-da-etapa-3b-29112026)): a equipe cancelou na homologação a compra nº 2, à vista e paga em Pix, e conferiu:
+- a prévia e a confirmação;
+- o estoque de volta (6 → 3), a conta cancelada e o pagamento estornado no caixa, na data do pagamento;
+- "Cancelamento da compra — Compra nº 2" no histórico do produto, fora do consumo do mínimo sugerido.
+
+Com duas compras novas de teste, conferiu também:
+- a recusa por falta de saldo;
+- o mesmo nº do documento aceito depois do cancelamento (CA-14).
+
+Tudo como previsto, sem divergência.
 
 ---
 

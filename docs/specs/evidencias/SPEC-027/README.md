@@ -394,3 +394,21 @@ Mesmo ambiente da etapa 3a: a compra nº 1 da fornecedora "Embalagens Exemplo Lt
 | [`s27i_05_sem_saldo_390_claro.png`](s27i_05_sem_saldo_390_claro.png) | O cancelamento recusado por falta de saldo, com o custo que não volta |
 | [`s27i_06_custo_nao_voltou_1440_claro.png`](s27i_06_custo_nao_voltou_1440_claro.png) | O aviso do custo que não voltou, com o link para o Catálogo |
 
+## Homologação da etapa 3b (29/11/2026)
+
+Feita pela equipe em <https://he-homol.vercel.app> (DEVELOP, depois do merge do PR #167 e da migração do cancelamento), com o Dono do negócio de teste. A equipe cancelou a compra nº 2, à vista, sem nota fiscal e paga em Pix. Para a recusa por falta de saldo e o nº do documento, usou duas compras novas de teste: a nº 4 e a nº 5, com o documento TESTE-1. As capturas estão em [`homologacao/`](homologacao). Foram cobertos:
+- o nome do Dono, no menu, em "Registrada", no cancelamento e nas movimentações do estoque;
+- os nomes dos fornecedores, no cabeçalho, no registro, no formulário e na lista.
+
+| Passo | Resultado | Captura |
+|---|---|---|
+| A prévia da compra nº 2 mostra: "Condicionador Phytoervas Iluminador 500mL: −3 unidade (saldo atual: 6)", "A conta da compra fica cancelada.", "O pagamento das contas (R$ 135,00) é estornado, na data de cada pagamento." e "Nada muda: a compra não mudou o custo de nenhum produto." | ✅ | [`t14e3b_01_previa_da_compra_2.png`](homologacao/t14e3b_01_previa_da_compra_2.png) |
+| Com o motivo preenchido, a confirmação "Cancelar a compra nº 2?" aparece antes de gravar | ✅ | [`t14e3b_02_confirmacao.png`](homologacao/t14e3b_02_confirmacao.png) |
+| A compra nº 2 cancelada mostra "Compra nº 2 cancelada.", o selo e a conta cancelada, com o pagamento de R$ 135,00 riscado "(estornado)". Mostra também a saída "−3 (estorno), 6 → 3" e o cancelamento, com quem, quando e o motivo. O saldo do caixa passou de R$ 614,50 para R$ 749,50. O movimento de hoje na barra continuou zerado, porque o estorno ficou na data do pagamento | ✅ | [`t14e3b_03_compra_2_cancelada.png`](homologacao/t14e3b_03_compra_2_cancelada.png) |
+| O histórico do Condicionador mostra "−3 Cancelamento da compra — Compra nº 2, 6 → 3", com o link, e as entradas das compras iguais. O produto continua "Sem mínimo": a saída do cancelamento não conta como consumo | ✅ | [`t14e3b_04_historico_do_produto.png`](homologacao/t14e3b_04_historico_do_produto.png) |
+| Na compra nº 4 (1 Shampoo, documento TESTE-1), com o saldo do produto em 0 depois que a unidade saiu, a página mostra "Não dá para cancelar: o saldo de Shampoo Phytoervas Iluminador 500mL é menor que a quantidade da compra.", sem o formulário | ✅ | [`t14e3b_05_recusa_sem_saldo.png`](homologacao/t14e3b_05_recusa_sem_saldo.png) |
+| Depois do cancelamento da compra nº 4, a compra nº 5, do mesmo fornecedor e com o mesmo documento TESTE-1, foi aceita: "Compra nº 5 registrada." | ✅ | [`t14e3b_06_mesmo_documento_aceito.png`](homologacao/t14e3b_06_mesmo_documento_aceito.png) |
+| A lista mostra as compras nº 2 e nº 4 canceladas, com o total riscado e fora dos totais (3 compras, R$ 246,00), e o aviso "2 compras canceladas ficam na lista, fora dos totais.". As compras nº 4 e nº 5 aparecem com o mesmo documento | ✅ | [`t14e3b_07_lista_de_compras.png`](homologacao/t14e3b_07_lista_de_compras.png) |
+
+Sem divergência com a Spec. Na terceira captura, o menu lateral aparece mais abaixo. Isso vem da captura da página inteira, como na homologação da 3a.
+
