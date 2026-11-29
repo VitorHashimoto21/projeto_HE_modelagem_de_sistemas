@@ -464,3 +464,32 @@ Na primeira rodada do roteiro, a confirmação da Papelaria dizia "as compras e 
 | [`s27j_05_confirmacao_so_compras_390_escuro.png`](s27j_05_confirmacao_so_compras_390_escuro.png) | A mesma confirmação no celular, no tema escuro |
 | [`s27j_07_compra_fornecedor_excluido_1440_claro.png`](s27j_07_compra_fornecedor_excluido_1440_claro.png) | A compra nº 2 depois da exclusão: "Fornecedor anonimizado", o mesmo documento e o mesmo total |
 | [`s27j_08_compra1_fornecedor_anonimizado_1440_claro.png`](s27j_08_compra1_fornecedor_anonimizado_1440_claro.png) | A compra nº 1 depois da exclusão: os produtos, as contas e os valores iguais |
+
+## Homologação da etapa 3c (29/11/2026)
+
+Feita pela equipe em <https://he-homol.vercel.app> (DEVELOP, depois do merge do PR #170), com o Dono do negócio de teste. A equipe:
+- aceitou a versão nova dos termos;
+- excluiu o fornecedor das compras nº 2 a nº 5;
+- conferiu as contas;
+- exportou os dados.
+
+As capturas estão em [`homologacao/`](homologacao). Foram cobertos:
+- o nome do Dono, no menu;
+- os nomes dos fornecedores, no título, no cadastro, na confirmação, na lista de fornecedores e nas contas;
+- o documento mascarado do outro fornecedor.
+
+| Passo | Resultado | Captura |
+|---|---|---|
+| No primeiro acesso, a tela "Atualizamos nossos termos" mostra a versão 2026-11-29 e as três mudanças: as compras de fornecedores, a exclusão de um fornecedor com compras e a exportação. O aceite cita a versão | ✅ | [`t14e3c_01_novo_aceite.png`](homologacao/t14e3c_01_novo_aceite.png) |
+| Antes da exclusão, o fornecedor tem 4 compras (nº 2 a nº 5, duas canceladas), total comprado de R$ 161,00, e 4 contas. Embaixo do botão, aparece "Com compras, contas ou despesas fixas: os dados do fornecedor são apagados, e as compras e as contas continuam registradas." | ✅ | [`t14e3c_02_fornecedor_antes.png`](homologacao/t14e3c_02_fornecedor_antes.png) |
+| A confirmação diz "… tem 4 compras e 4 contas. Os dados do fornecedor serão apagados, e as compras e as contas continuarão registradas, sem identificação e com os mesmos valores. Isso não pode ser desfeito." | ✅ | [`t14e3c_03_confirmacao_da_exclusao.png`](homologacao/t14e3c_03_confirmacao_da_exclusao.png) |
+| Depois da exclusão, o fornecedor sai da lista. A mensagem diz "Dados do fornecedor apagados. As contas continuam registradas, sem identificação.", sem citar as compras (ver abaixo) | ✅ | [`t14e3c_04_fornecedor_anonimizado.png`](homologacao/t14e3c_04_fornecedor_anonimizado.png) |
+| Nas contas a pagar (todas), as contas das compras nº 2 a nº 5 aparecem como "Fornecedor anonimizado", com os mesmos documentos (2345 e TESTE-1), valores (R$ 135,00, R$ 125,00, R$ 15,00 e R$ 36,00) e situações. As das compras nº 2 e nº 4 continuam canceladas | ✅ | [`t14e3c_05_contas_a_pagar.png`](homologacao/t14e3c_05_contas_a_pagar.png) |
+| A conta da compra nº 5 mostra "Fornecedor anonimizado", o documento TESTE-1, R$ 36,00 e a origem "Compra nº 5". Mas o nome do fornecedor aparece como link | ❌ | [`t14e3c_06_conta_da_compra_5.png`](homologacao/t14e3c_06_conta_da_compra_5.png) |
+| O link "Fornecedor anonimizado" leva ao erro 404 | ❌ | [`t14e3c_07_link_do_fornecedor_404.png`](homologacao/t14e3c_07_link_do_fornecedor_404.png) |
+| A exportação traz `compras.csv` com as 5 compras do negócio. A nº 1 é de outro fornecedor. As nº 2 a nº 5 continuam ligadas ao fornecedor anonimizado (mesmo `fornecedorId`), com os mesmos totais e documentos: a nº 2 sem nota fiscal, a nº 3 com o documento 2345 e o frete de R$ 5,00, e as nº 4 e nº 5 com o TESTE-1. As nº 2 e nº 4 aparecem canceladas, com quem cancelou, quando e o motivo. O `itens-compra.csv` traz os 7 produtos das compras, com a quantidade, o custo informado, o custo com o rateio do frete e a escolha do custo | ✅ | Os arquivos não foram publicados, porque trazem os identificadores das contas da equipe. Foram conferidos aqui |
+
+**Defeito encontrado:** o link do fornecedor anonimizado na conta a pagar levava ao erro 404, porque o cadastro do anonimizado não abre mais. O defeito vem da SPEC-026: o mesmo acontecia com o cliente anonimizado na conta a receber e com o fornecedor anonimizado na despesa fixa. A compra e a venda já mostravam o anonimizado sem o link. A correção está no PR #171: essas telas passam a mostrar o nome sem o link. No mesmo PR, a mensagem depois da exclusão passa a citar as compras: "Dados do fornecedor apagados. As compras, as contas e as despesas fixas ligadas a ele continuam registradas, sem identificação.". Ela tinha ficado de fora da etapa 3c.
+
+Fora isso, tudo como previsto. Nas capturas 2 e 5, o menu lateral aparece cortado, porque são capturas da página inteira, como nas homologações anteriores. Depois do merge do PR #171, a equipe confere na homologação que a conta da compra nº 5 mostra o fornecedor anonimizado sem o link.
+
