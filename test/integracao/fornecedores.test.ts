@@ -137,7 +137,8 @@ describe("T03 — fornecedores no banco (CA-01, CA-02, CA-05, INV-005, INV-006, 
     const a = salvo(await conta({ pessoa: id, valor: "100" }));
     salvo(await conta({ pessoa: id, valor: "50" }));
     salvo(await pagar(a, "40", HOJE));
-    salvo(await financeiro.criarDespesa({ descricao: "Aluguel", valor: "900", diaVencimento: "28", fornecedor: id }, depsFin()));
+    // Dia 31 (o último dia do mês): a conta do mês nasce em qualquer dia do mês (OPEN-004 da SPEC-009).
+    salvo(await financeiro.criarDespesa({ descricao: "Aluguel", valor: "900", diaVencimento: "31", fornecedor: id }, depsFin()));
     const d = await forn().detalhar(id, HOJE);
     expect(d.quantidadeDeContas).toBe(3); // as duas e a do mês gerada pela despesa
     expect(d.pagoCentavos).toBe(4000);
@@ -212,11 +213,12 @@ describe("T04 — vínculos nas contas e nas despesas fixas (CA-06, CA-08, CA-09
   it("a despesa fixa repassa o fornecedor às contas que gerar; trocar não muda as já geradas", async () => {
     const f1 = await novoFornecedor({ tipo: "PESSOA_JURIDICA", nome: "Imobiliária Exemplo" });
     const f2 = await novoFornecedor({ tipo: "PESSOA_JURIDICA", nome: "Outra Imobiliária" });
-    const despesa = salvo(await financeiro.criarDespesa({ descricao: "Aluguel", valor: "900", diaVencimento: "28", fornecedor: f1 }, depsFin()));
+    // Dia 31 (o último dia do mês): a conta do mês nasce em qualquer dia do mês (OPEN-004 da SPEC-009).
+    const despesa = salvo(await financeiro.criarDespesa({ descricao: "Aluguel", valor: "900", diaVencimento: "31", fornecedor: f1 }, depsFin()));
     const gerada = await base.contaPagarReceber.findFirstOrThrow({ where: { despesaFixaId: despesa } });
     expect(gerada.fornecedorId).toBe(f1);
     expect((await fin().detalharDespesa(despesa)).fornecedor).toEqual({ id: f1, nome: "Imobiliária Exemplo" });
-    salvo(await financeiro.editarDespesa(despesa, { descricao: "Aluguel", valor: "900", diaVencimento: "28", fornecedor: f2 }, depsFin()));
+    salvo(await financeiro.editarDespesa(despesa, { descricao: "Aluguel", valor: "900", diaVencimento: "31", fornecedor: f2 }, depsFin()));
     expect((await base.contaPagarReceber.findUniqueOrThrow({ where: { id: gerada.id } })).fornecedorId).toBe(f1);
     expect((await base.despesaFixa.findUniqueOrThrow({ where: { id: despesa } })).fornecedorId).toBe(f2);
     expect(await financeiro.criarDespesa({ descricao: "Luz", valor: "100", diaVencimento: "5", fornecedor: randomUUID() }, depsFin())).toEqual({
