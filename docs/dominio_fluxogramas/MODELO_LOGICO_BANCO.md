@@ -586,8 +586,6 @@ erDiagram
 ---
 
 ## 🖼️ Imagem Exportada
-> Imagem gerada a partir do bloco Mermaid acima. Ao alterar o diagrama, regere a imagem (ex.: `npx @mermaid-js/mermaid-cli -i diagrama.mmd -o ../img/modelo_logico_bd.png`).
->
-> **Atenção (29/11/2026):** a imagem abaixo é da época da SPEC-013 e ainda não mostra as entidades e os campos acrescentados depois (fornecedores, histórico de custo, histórico do plano, suporte, pedidos da plataforma, suspensão e compras). Até ela ser regerada (dívida DT-03), a referência é o bloco Mermaid acima, que o GitHub desenha na própria página.
+> Imagem gerada a partir do bloco Mermaid acima, regerada em 29/11/2026 (até a SPEC-027, com os campos da SPEC-028). Ao alterar o diagrama, regere a imagem: copie o conteúdo do bloco, sem as linhas `` ```mermaid `` e `` ``` ``, para `diagrama.mmd` e rode `npx @mermaid-js/mermaid-cli@11.4.2 -i diagrama.mmd -o ../img/modelo_logico_bd.png -b white -w 13720`. A largura de 13720 px deixa o texto legível em tamanho real. Depois, corte a faixa em branco que sobra embaixo. Se a imagem e o bloco divergirem, vale o bloco, que o GitHub desenha na própria página.
 
 ![Modelo Lógico de Banco de Dados](../img/modelo_logico_bd.png)
