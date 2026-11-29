@@ -439,6 +439,8 @@ Uma loja compra embalagens todo mês da fornecedora "Embalagens Exemplo Ltda" e 
 
 **Ajuste pela SPEC-027 (29/11/2026):** a exclusão do fornecedor também conta as **compras** (SPEC-027, 5.10). Sem compras, contas nem despesas fixas, o cadastro é apagado; com qualquer uma delas, ele é anonimizado, e as compras ficam com os mesmos valores e o nº do documento. A confirmação cita as compras.
 
+**Correção posterior (29/11/2026):** na homologação da SPEC-027 (etapa 3c), a conta a pagar de um fornecedor anonimizado mostrava o nome como link para o cadastro dele. O cadastro do anonimizado não abre mais (5.3, item 4), e o link levava ao erro 404. O mesmo acontecia com o cliente anonimizado na conta a receber e com o fornecedor anonimizado na despesa fixa. Agora essas telas mostram o nome sem o link, como a compra e a venda já faziam ([evidências](evidencias/SPEC-026/README.md#correção-posterior-29112026-o-link-para-o-fornecedor-anonimizado)).
+
 ---
 
 ## 10. Requisitos não funcionais aplicáveis

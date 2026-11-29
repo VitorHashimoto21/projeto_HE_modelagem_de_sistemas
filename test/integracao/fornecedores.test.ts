@@ -13,7 +13,7 @@ import type { Visao } from "@/lib/db/clientes";
 import { criarConsultasDeVendas } from "@/lib/db/vendas";
 import { SEM_FILTROS, type FiltrosDasContas } from "@/lib/dominio/contas";
 import { hoje as hojeLocal, intervaloDoDia } from "@/lib/dominio/datas";
-import { FORNECEDOR_ANONIMO } from "@/lib/dominio/lgpd";
+import { CLIENTE_ANONIMO, FORNECEDOR_ANONIMO } from "@/lib/dominio/lgpd";
 import * as clientes from "@/lib/clientes/servicos";
 import * as financeiro from "@/lib/financeiro/servicos";
 import { MENSAGENS_FLUXO_FINANCEIRO as F } from "@/lib/financeiro/servicos";
@@ -154,7 +154,7 @@ describe("T04 — vínculos nas contas e nas despesas fixas (CA-06, CA-08, CA-09
     const c = await novoCliente("Ana Souza");
     const pagarId = salvo(await conta({ pessoa: f, numeroDocumento: "NF 1234" }));
     const receberId = salvo(await conta({ tipo: "RECEBER", categoria: "VENDAS", pessoa: c }));
-    expect((await fin().detalharConta(pagarId, HOJE)).pessoa).toEqual({ id: f, nome: "Embalagens Exemplo", papel: "fornecedor", daVenda: false });
+    expect((await fin().detalharConta(pagarId, HOJE)).pessoa).toEqual({ id: f, nome: "Embalagens Exemplo", papel: "fornecedor", daVenda: false, anonimizado: false });
     expect((await fin().detalharConta(pagarId, HOJE)).numeroDocumento).toBe("NF 1234");
     expect((await fin().detalharConta(receberId, HOJE)).pessoa).toMatchObject({ id: c, nome: "Ana Souza", papel: "cliente" });
     // Fornecedor ou cliente que não existe, é de outro negócio ou foi anonimizado: recusado no campo.
@@ -217,7 +217,7 @@ describe("T04 — vínculos nas contas e nas despesas fixas (CA-06, CA-08, CA-09
     const despesa = salvo(await financeiro.criarDespesa({ descricao: "Aluguel", valor: "900", diaVencimento: "31", fornecedor: f1 }, depsFin()));
     const gerada = await base.contaPagarReceber.findFirstOrThrow({ where: { despesaFixaId: despesa } });
     expect(gerada.fornecedorId).toBe(f1);
-    expect((await fin().detalharDespesa(despesa)).fornecedor).toEqual({ id: f1, nome: "Imobiliária Exemplo" });
+    expect((await fin().detalharDespesa(despesa)).fornecedor).toEqual({ id: f1, nome: "Imobiliária Exemplo", anonimizado: false });
     salvo(await financeiro.editarDespesa(despesa, { descricao: "Aluguel", valor: "900", diaVencimento: "31", fornecedor: f2 }, depsFin()));
     expect((await base.contaPagarReceber.findUniqueOrThrow({ where: { id: gerada.id } })).fornecedorId).toBe(f1);
     expect((await base.despesaFixa.findUniqueOrThrow({ where: { id: despesa } })).fornecedorId).toBe(f2);
@@ -225,6 +225,29 @@ describe("T04 — vínculos nas contas e nas despesas fixas (CA-06, CA-08, CA-09
       status: "erro",
       erros: { fornecedor: F.fornecedorNaoEncontrado },
     });
+  });
+  // Defeito da homologação da SPEC-027 (etapa 3c): a conta de um fornecedor anonimizado ligava ao cadastro dele,
+  // que não existe mais, e o link levava ao erro 404. O mesmo valia para o cliente anonimizado e para a despesa fixa.
+  it("fornecedor ou cliente anonimizado: a conta e a despesa fixa dizem que ele foi anonimizado, e o cadastro não abre", async () => {
+    const f = await novoFornecedor({ tipo: "PESSOA_JURIDICA", nome: "Embalagens Exemplo Ltda" });
+    const c = await novoCliente("Ana Souza");
+    const pagarId = salvo(await conta({ pessoa: f, numeroDocumento: "NF 1234" }));
+    const receberId = salvo(await conta({ tipo: "RECEBER", categoria: "VENDAS", pessoa: c }));
+    const despesa = salvo(await financeiro.criarDespesa({ descricao: "Aluguel", valor: "900", diaVencimento: "31", fornecedor: f }, depsFin()));
+    await venderNoCartao(c, 100);
+    const daVenda = await base.contaPagarReceber.findFirstOrThrow({ where: { parcelaId: { not: null } } });
+    expect((await fin().detalharConta(pagarId, HOJE)).pessoa).toMatchObject({ anonimizado: false });
+
+    expect(await fornecedores.excluirFornecedor(f, { fornecedores: forn() })).toBe("anonimizado");
+    expect(await criarConsultasDeClientes(cliente(), negocioA, "completa").excluir(c)).toBe("anonimizado");
+
+    expect((await fin().detalharConta(pagarId, HOJE)).pessoa).toEqual({ id: f, nome: FORNECEDOR_ANONIMO, papel: "fornecedor", daVenda: false, anonimizado: true });
+    expect((await fin().detalharConta(receberId, HOJE)).pessoa).toEqual({ id: c, nome: CLIENTE_ANONIMO, papel: "cliente", daVenda: false, anonimizado: true });
+    expect((await fin().detalharConta(daVenda.id, HOJE)).pessoa).toEqual({ id: c, nome: CLIENTE_ANONIMO, papel: "cliente", daVenda: true, anonimizado: true });
+    expect((await fin().detalharDespesa(despesa)).fornecedor).toEqual({ id: f, nome: FORNECEDOR_ANONIMO, anonimizado: true });
+    // O cadastro do anonimizado não abre (a página responde 404): por isso a tela não pode ligar a ele.
+    await expect(forn().detalhar(f, HOJE)).rejects.toThrow();
+    await expect(criarConsultasDeClientes(cliente(), negocioA, "completa").detalhar(c)).rejects.toThrow();
   });
 });
 

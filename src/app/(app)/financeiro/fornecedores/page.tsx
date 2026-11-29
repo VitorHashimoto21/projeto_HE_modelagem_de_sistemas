@@ -21,7 +21,8 @@ const texto = (v: unknown) => (typeof v === "string" ? v.trim().slice(0, 100) : 
 
 const EXCLUSAO: Record<string, string> = {
   apagado: "Fornecedor excluído.",
-  anonimizado: "Dados do fornecedor apagados. As contas continuam registradas, sem identificação.",
+  // SPEC-027 (5.10): as compras também ficam, como as contas e as despesas fixas.
+  anonimizado: "Dados do fornecedor apagados. As compras, as contas e as despesas fixas ligadas a ele continuam registradas, sem identificação.",
 };
 
 // Fornecedores do negócio (SPEC-026, 5.1; OPEN-001): seção do Financeiro, com Financeiro — ver. O
