@@ -42,6 +42,11 @@ flowchart LR
         UC17("Ver Semaforo e Ponto de Equilibrio")
         UC18("Cancelar ou Trocar Venda")
         UC19("Consultar Projecao de Caixa")
+        UC20("Registrar Compra de Fornecedor")
+        UC20a("Gerar Contas a Pagar da Compra")
+        UC20b("Atualizar Custo do Produto")
+        UC21("Consultar Compras")
+        UC22("Corrigir ou Cancelar Compra")
     end
 
     Dono --- UC0
@@ -65,6 +70,9 @@ flowchart LR
     Dono --- UC17
     Dono --- UC18
     Dono --- UC19
+    Dono --- UC20
+    Dono --- UC21
+    Dono --- UC22
 
     Gerente --- UC1
     Gerente --- UC2
@@ -83,6 +91,9 @@ flowchart LR
     Gerente --- UC17
     Gerente --- UC18
     Gerente --- UC19
+    Gerente --- UC20
+    Gerente --- UC21
+    Gerente --- UC22
 
     Colaborador --- UC1
     Colaborador --- UC2
@@ -94,6 +105,7 @@ flowchart LR
     Colaborador -.->|extend via permissao customizada| UC10
     Colaborador -.->|extend via permissao customizada| UC12a
     Colaborador -.->|extend via permissao customizada| UC18
+    Colaborador -.->|extend via permissao customizada| UC20
 
     UC6 -.->|include| UC6a
     UC11 -.->|include| UC11a
@@ -102,6 +114,9 @@ flowchart LR
     UC11a -.->|extend se Credito| UC11b
     UC10 -.->|extend| UC10a
     UC10a -.->|include| UC10b
+    UC20 -.->|include| UC7
+    UC20 -.->|include| UC20a
+    UC20 -.->|include| UC20b
 ```
 
 ## Legenda
@@ -118,4 +133,6 @@ flowchart LR
 |---|---|
 | **Dono** | Todos os casos de uso principais, incluindo Cadastrar Negócio (consulta CNPJ), Convidar Colaborador, Definir Permissões e Gerenciar Plano do Negócio (exclusivos do Dono). |
 | **Gerente** | Todos, exceto Cadastrar Negócio, Convidar Colaborador, Definir Permissões e Gerenciar Plano do Negócio. |
-| **Colaborador** | Autenticar-se, Alternar entre Negócios, Registrar Entrada/Saída de Estoque, Consultar Alertas de Estoque Baixo, Registrar Venda, Consultar Dashboard (restrito a vendas do dia e alertas de estoque — RF63; sem semáforo). Acesso a Calcular Preço de Venda, Registrar Despesa Operacional e Cancelar ou Trocar Venda apenas via permissão customizada (RF06). |
+| **Colaborador** | Autenticar-se, Alternar entre Negócios, Registrar Entrada/Saída de Estoque, Consultar Alertas de Estoque Baixo, Registrar Venda, Consultar Dashboard (restrito a vendas do dia e alertas de estoque — RF63; sem semáforo). Acesso a Calcular Preço de Venda, Registrar Despesa Operacional, Cancelar ou Trocar Venda e às compras apenas via permissão customizada (RF06). |
+
+**Compras de fornecedores (SPEC-027):** registrar exige *Estoque: criar* e *Financeiro: criar*; ver as compras, *Estoque: ver* e *Financeiro: ver*; corrigir o fornecedor e o documento, *Financeiro: editar*; cancelar, *Estoque: excluir* e *Financeiro: excluir*. Por padrão, o Dono e o Gerente fazem tudo, e o Colaborador não vê as compras. O suporte do HE vê as compras com o fornecedor mascarado e nunca registra, corrige nem cancela (RN37).

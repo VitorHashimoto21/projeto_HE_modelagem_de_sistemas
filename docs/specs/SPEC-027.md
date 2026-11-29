@@ -12,7 +12,7 @@
 > - **nova versão da Política com novo aceite** (OPEN-009);
 > - **sem relatório novo** (OPEN-010).
 >
-> A baseline foi ajustada: RF91 e RN43 novos; RF08, RF15, RF30, RF89, RF90 e RNF05 alterados. **Em implementação por etapas** (seção 14): as etapas 1a (o banco das compras) e 1b (regras e gravação) foram feitas em 22/11/2026, e a 1c (tela "Registrar compra") e a 1d ("Novo produto" sem sair da compra) em 26/11/2026, concluindo a etapa 1, homologada em 27/11/2026. A etapa 2a (lista de compras e o item "Compras" no menu) foi feita em 27/11/2026 e homologada em 28/11/2026, e a 2b (detalhe da compra), em 28/11/2026, também homologada no mesmo dia. A 2c (ligações no Estoque, nas contas e no fornecedor), em 28/11/2026, concluindo a etapa 2, homologada no mesmo dia. A etapa 3 foi dividida em três partes; a 3a (correção do fornecedor e do nº do documento) foi feita em 28/11/2026 e homologada no mesmo dia, e a 3b (cancelamento da compra), também em 28/11/2026, homologada em 29/11/2026. As notas estão no fim da seção 9. Gerada conforme `docs/Prompt_SDD_Specs.pdf` (prompt complementar), a pedido da equipe. Origem: pendência 8 do Mapa, das melhorias de Estoque e Financeiro pedidas em 01/11/2026 a partir do uso real por uma usuária com CNPJ. É a terceira dessas Specs: usa o histórico de custo da SPEC-025 e os fornecedores da SPEC-026. A SPEC-019, concluída antes desta por decisão da equipe (01/11/2026), já garante que a compra nasce fora das correções do suporte e recusada em negócio suspenso.
+> A baseline foi ajustada: RF91 e RN43 novos; RF08, RF15, RF30, RF89, RF90 e RNF05 alterados. **Em implementação por etapas** (seção 14): as etapas 1a (o banco das compras) e 1b (regras e gravação) foram feitas em 22/11/2026, e a 1c (tela "Registrar compra") e a 1d ("Novo produto" sem sair da compra) em 26/11/2026, concluindo a etapa 1, homologada em 27/11/2026. A etapa 2a (lista de compras e o item "Compras" no menu) foi feita em 27/11/2026 e homologada em 28/11/2026, e a 2b (detalhe da compra), em 28/11/2026, também homologada no mesmo dia. A 2c (ligações no Estoque, nas contas e no fornecedor), em 28/11/2026, concluindo a etapa 2, homologada no mesmo dia. A etapa 3 foi dividida em três partes; a 3a (correção do fornecedor e do nº do documento) foi feita em 28/11/2026 e homologada no mesmo dia, e a 3b (cancelamento da compra), também em 28/11/2026, homologada em 29/11/2026. A 3c (LGPD das compras) foi feita e homologada em 29/11/2026, concluindo a etapa 3. A **etapa 4** (roteiro final, desempenho e documentos) foi feita em 29/11/2026. **Falta a homologação final (T14)**, com compras reais do negócio de teste e o inventário do fim do mês. As notas estão no fim da seção 9. Gerada conforme `docs/Prompt_SDD_Specs.pdf` (prompt complementar), a pedido da equipe. Origem: pendência 8 do Mapa, das melhorias de Estoque e Financeiro pedidas em 01/11/2026 a partir do uso real por uma usuária com CNPJ. É a terceira dessas Specs: usa o histórico de custo da SPEC-025 e os fornecedores da SPEC-026. A SPEC-019, concluída antes desta por decisão da equipe (01/11/2026), já garante que a compra nasce fora das correções do suporte e recusada em negócio suspenso.
 >
 > **Mapa:** [`MAPA_DE_SPECS.md`](../MAPA_DE_SPECS.md)
 > - **Altera:**
@@ -570,6 +570,16 @@ Tudo como previsto, sem divergência.
 
 **Homologação da etapa 3c (29/11/2026)** ([evidências](evidencias/SPEC-027/README.md#homologação-da-etapa-3c-29112026)): a equipe aceitou a versão 2026-11-29 dos termos e excluiu o fornecedor das compras nº 2 a nº 5, que ficou anonimizado. As compras e as contas continuaram com os mesmos valores, documentos e situações, e a exportação trouxe `compras.csv` e `itens-compra.csv` como previsto. A homologação encontrou um defeito que vem da SPEC-026: na conta a pagar, "Fornecedor anonimizado" aparecia como link para o cadastro, que não abre mais, e o link levava ao erro 404. Também encontrou a mensagem depois da exclusão sem as compras. Os dois foram corrigidos no PR #171 (nota na seção 9 da SPEC-026). Depois do merge, a equipe conferiu na homologação que a conta mostra o fornecedor anonimizado sem o link. **Etapa 3c homologada.**
 
+**Etapa 4 (29/11/2026)** — roteiro final, desempenho e documentos ([evidências](evidencias/SPEC-027/README.md#etapa-4--roteiro-final-e-documentos-29112026)):
+- **Sem código novo.** As suítes completas passam: 767 testes unitários e 512 de integração.
+- **Roteiro final (T12 e T13).** Em build de produção, um roteiro de ponta a ponta percorre a compra a prazo, a à vista com o "Novo fornecedor" e o pagamento, a com entrada, frete, desconto e "Manter o atual", o documento repetido e a compra sem nota. Também percorre as ligações e o inventário, a lista com os filtros, a correção, o cancelamento, a exportação e o Colaborador sem acesso. Foram 104 verificações, todas aprovadas. As telas de registrar, resumo, detalhe, lista e cancelar foram conferidas em 390, 768 e 1440 px, claro e escuro: sem rolagem horizontal e sem violações no axe (CA-17).
+- **Desempenho (RNF06).** Num banco à parte com 5.000 compras de 50 fornecedores, a lista com os totais levou de 9 a 60 ms (meta: 1 s), e registrar uma compra com 100 produtos levou de 707 a 993 ms (meta: 2 s).
+- **Documentos (seção 8).**
+  - O modelo lógico ganhou as tabelas da compra e as ligações. Ganhou também os campos da SPEC-028, que ainda faltavam. A imagem exportada continua na dívida DT-03.
+  - O modelo de domínio ganhou o `Fornecedor`, a `Compra` e o `ItemCompra`. O `Fornecedor`, da SPEC-026, ainda não estava no modelo e entrou com a compra.
+  - O diagrama de casos de uso ganhou as compras, com as permissões.
+- **Homologação final (T14).** O roteiro para a equipe está em [`evidencias/SPEC-027/homologacao.md`](evidencias/SPEC-027/homologacao.md). Ele traz compras reais do negócio de teste e confere o estoque, as contas, o caixa, o custo e o inventário de 30/11/2026. É o último item da Definition of Done.
+
 ---
 
 ## 10. Requisitos não funcionais aplicáveis
@@ -774,12 +784,12 @@ A Política diz que o fornecedor é apagado "se não tiver contas nem despesas f
 A SPEC-027 estará concluída quando:
 
 - [x] as questões OPEN-001 a OPEN-010 tiverem sido decididas e registradas (21/11/2026), com a baseline ajustada (RF91 e RN43 incluídos; RF08, RF15, RF30, RF89, RF90 e RNF05 alterados);
-- [ ] todos os critérios de aceitação (CA-01 a CA-17) estiverem implementados;
-- [ ] todos os invariantes (INV-001 a INV-011) estiverem preservados;
-- [ ] os testes derivados (T01 a T14) estiverem aprovados, com o CI verde em cada PR;
-- [ ] os RNFs aplicáveis (RNF01, RNF02, RNF04, RNF05, RNF06) tiverem sido verificados como descrito na seção 10;
-- [ ] não existir divergência conhecida entre a implementação e esta Spec;
-- [ ] toda divergência em relação à baseline tiver sido explicitamente analisada e registrada nos documentos.
+- [x] todos os critérios de aceitação (CA-01 a CA-17) estiverem implementados;
+- [x] todos os invariantes (INV-001 a INV-011) estiverem preservados;
+- [ ] os testes derivados (T01 a T14) estiverem aprovados, com o CI verde em cada PR: T01 a T13 aprovados; falta a T14 (homologação final);
+- [x] os RNFs aplicáveis (RNF01, RNF02, RNF04, RNF05, RNF06) tiverem sido verificados como descrito na seção 10;
+- [x] não existir divergência conhecida entre a implementação e esta Spec;
+- [x] toda divergência em relação à baseline tiver sido explicitamente analisada e registrada nos documentos.
 
 **Implementação por etapas:** a Spec é grande para um PR só (referência: até cerca de 400 linhas por revisão). Divisão prevista: (1) schema, domínio e registrar compra, em três partes: 1a (o banco: schema, migração e proteções), 1b (regras e gravação), 1c (tela "Registrar compra" com o resumo e o atalho no Estoque) e 1d ("Novo produto" sem sair da compra, OPEN-003); (2) lista, detalhe e ligações, em três partes: 2a (lista e o item "Compras" no menu), 2b (detalhe) e 2c (ligações no Estoque, nas contas e no fornecedor); (3) correção, cancelamento, suporte e LGPD; (4) roteiro, evidências e homologação.
 
