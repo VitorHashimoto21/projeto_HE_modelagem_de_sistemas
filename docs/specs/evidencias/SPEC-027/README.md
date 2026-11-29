@@ -412,3 +412,55 @@ Feita pela equipe em <https://he-homol.vercel.app> (DEVELOP, depois do merge do 
 
 Sem divergência com a Spec. Na terceira captura, o menu lateral aparece mais abaixo. Isso vem da captura da página inteira, como na homologação da 3a.
 
+## Etapa 3c — LGPD das compras (29/11/2026)
+
+Mesmo ambiente da etapa 3a: a compra nº 1 da "Embalagens Exemplo Ltda" (com a Embalagem P e a G, a entrada paga e 2 parcelas) e a compra nº 2 da "Papelaria Exemplo", gravada direto no banco sem produtos e sem contas. As contas do ambiente tinham aceitado a versão 2026-11-07 da Política e dos Termos.
+
+### Testes automatizados
+
+| # | Teste | Onde | Resultado |
+|---|---|---|---|
+| CA-16 | A exportação do Dono traz as compras e os produtos de cada compra, no `dados.json` e em `compras.csv` e `itens-compra.csv`, com o fornecedor, o nº do documento e o total. As entradas no estoque e as contas trazem a ligação com a compra. O LEIA-ME explica os arquivos novos | `test/integracao/lgpd-das-compras.test.ts` | ✅ |
+| 5.10 | No negócio de outro Dono, a exportação traz só as compras que a pessoa registrou (`outros-negocios-compras-registradas.csv`); a compra do Dono de lá fica fora | idem | ✅ |
+| CA-16, RN42 | Excluir um fornecedor com compras o anonimiza. A compra, os produtos e as contas ficam iguais, com o nº do documento | idem | ✅ |
+| CA-16 | Com compras e sem contas (gravadas direto no banco), também anonimiza. Antes da 3c, a exclusão quebrava com o erro do banco, porque a compra prende o fornecedor | idem | ✅ |
+| 5.10, RN27 | Excluir a conta da única Dona anonimiza os fornecedores; a compra, os produtos e as contas ficam iguais, sem o nome do fornecedor nem o de quem registrou | idem | ✅ |
+| 5.3 (SPEC-026) | O número de compras entra nos vínculos do fornecedor, para o texto da confirmação | idem e `test/integracao/fornecedores.test.ts` | ✅ |
+| 5.10 | Os arquivos das compras na montagem do .zip, com os nomes do LEIA-ME | `test/unit/lgpd.test.ts` | ✅ |
+| OPEN-009 | A Política e os Termos estão na versão vigente do aceite (2026-11-29) | `test/unit/acesso.test.ts` | ✅ |
+
+Os testes novos foram rodados antes com o código da 3b: falharam 3 dos 4 de integração (sem as compras na exportação e nos vínculos, e o erro do banco na exclusão). O da exclusão da conta já passava.
+
+**Suíte completa:** 765 testes unitários e 511 de integração, além de lint, tipos e do schema conferido com a migração.
+
+### Roteiro no navegador
+
+55 verificações, todas aprovadas:
+- **novo aceite (OPEN-009):** o Dono entra e cai em "Atualizamos nossos termos", com a versão 2026-11-29 e três itens: as compras de fornecedores, a exclusão de um fornecedor com compras e a exportação. O aceite cita a versão e fica gravado; depois, o Dono vai ao Painel;
+- **Política e Termos:**
+  - a Política está na versão 2026-11-29, com "O que mudou nesta versão", e a 2026-11-07 passa a ser a anterior;
+  - a seção 6 traz a regra nova ("o cadastro é apagado se ele não tiver compras, contas nem despesas fixas") e as compras entre os registros mantidos por 5 anos;
+  - a seção 7 diz que a exportação traz as compras e os produtos de cada compra;
+  - os Termos, na mesma versão, trazem a regra nova na seção 4;
+- **fornecedor com compras e contas:** a Embalagens mostra "Com compras, contas ou despesas fixas…" embaixo do botão. A confirmação diz "Embalagens Exemplo Ltda tem 1 compra e 3 contas. Os dados do fornecedor serão apagados, e as compras e as contas continuarão registradas…";
+- **fornecedor só com compras (CA-16):**
+  - a confirmação da Papelaria diz "Papelaria Exemplo tem 1 compra.", sem citar contas;
+  - excluída, ela sai da lista e fica anonimizada no banco, sem ser apagada;
+  - a compra nº 2 fica igual (nº, documento, total, situação e fornecedor). O detalhe mostra "Fornecedor anonimizado", o NF 80 e R$ 40,00, sem o link do cadastro;
+- **exportação (CA-16):** o .zip traz `compras.csv`, com as 2 compras (a nº 2 ligada ao fornecedor anonimizado), e `itens-compra.csv`, com os 2 produtos da compra nº 1. O `fornecedores.csv` mostra o excluído sem os dados, e o LEIA-ME explica os arquivos novos;
+- **depois, a Embalagens excluída:** a compra nº 1, os produtos e as 3 contas ficam iguais. O detalhe mostra "Fornecedor anonimizado", o NF 77 e os produtos;
+- **telas** em 1440 e 390 px, claro e escuro, sem rolagem horizontal; axe sem violações na tela do novo aceite, na Política e no detalhe da compra com o fornecedor anonimizado.
+
+Na primeira rodada do roteiro, a confirmação da Papelaria dizia "as compras e as contas continuarão registradas", e ela não tem contas. O texto passou a citar só o que existe.
+
+| Captura | O que mostra |
+|---|---|
+| [`s27j_01_novo_aceite_1440_claro.png`](s27j_01_novo_aceite_1440_claro.png) | O novo aceite da versão 2026-11-29, com o que mudou |
+| [`s27j_01_novo_aceite_390_escuro.png`](s27j_01_novo_aceite_390_escuro.png) | O novo aceite no celular, no tema escuro |
+| [`s27j_02_politica_1440_claro.png`](s27j_02_politica_1440_claro.png) | O início da Política: a versão 2026-11-29 e o que mudou |
+| [`s27j_03_politica_exclusao_1440_claro.png`](s27j_03_politica_exclusao_1440_claro.png) | A seção 6 da Política, com a exclusão do fornecedor com compras |
+| [`s27j_04_confirmacao_com_contas_1440_claro.png`](s27j_04_confirmacao_com_contas_1440_claro.png) | A confirmação de exclusão de um fornecedor com compra e contas |
+| [`s27j_05_confirmacao_so_compras_1440_claro.png`](s27j_05_confirmacao_so_compras_1440_claro.png) | A confirmação de exclusão de um fornecedor só com compra |
+| [`s27j_05_confirmacao_so_compras_390_escuro.png`](s27j_05_confirmacao_so_compras_390_escuro.png) | A mesma confirmação no celular, no tema escuro |
+| [`s27j_07_compra_fornecedor_excluido_1440_claro.png`](s27j_07_compra_fornecedor_excluido_1440_claro.png) | A compra nº 2 depois da exclusão: "Fornecedor anonimizado", o mesmo documento e o mesmo total |
+| [`s27j_08_compra1_fornecedor_anonimizado_1440_claro.png`](s27j_08_compra1_fornecedor_anonimizado_1440_claro.png) | A compra nº 1 depois da exclusão: os produtos, as contas e os valores iguais |

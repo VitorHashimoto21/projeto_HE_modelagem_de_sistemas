@@ -144,7 +144,7 @@ describe("T03 — fornecedores no banco (CA-01, CA-02, CA-05, INV-005, INV-006, 
     expect(d.pagoCentavos).toBe(4000);
     expect(d.emAbertoCentavos).toBe(6000 + 5000 + 90000);
     expect(d.despesas.map((x) => x.descricao)).toEqual(["Aluguel"]);
-    expect(await forn().vinculos(id)).toEqual({ contas: 3, despesas: 1 });
+    expect(await forn().vinculos(id)).toEqual({ contas: 3, despesas: 1, compras: 0 });
   });
 });
 

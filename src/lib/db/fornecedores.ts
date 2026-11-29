@@ -218,16 +218,21 @@ export function criarConsultasDeFornecedores(cliente: ClienteDoNegocio, negocioI
     },
 
     /**
-     * Exclusão (OPEN-004, 5.3): sem contas nem despesas fixas, apaga; com elas, anonimiza — as contas
-     * e as despesas continuam ligadas a ele, com os mesmos valores. A linha fica travada até o fim.
+     * Exclusão (OPEN-004, 5.3): sem compras, contas nem despesas fixas, apaga; com elas, anonimiza — as
+     * compras (SPEC-027, 5.10), as contas e as despesas continuam ligadas a ele, com os mesmos valores. A
+     * linha fica travada até o fim.
      */
     async excluir(id: string): Promise<"apagado" | "anonimizado"> {
       return cliente.$transaction(async (tx) => {
         const travado = await tx.$queryRaw<{ id: string }[]>`
           SELECT "id" FROM "Fornecedor" WHERE "id" = ${id}::uuid AND "negocioId" = ${negocioId}::uuid AND "anonimizadoEm" IS NULL FOR UPDATE`;
         if (!travado.length) throw new FornecedorNaoEncontrado();
-        const [contas, despesas] = await Promise.all([tx.contaPagarReceber.count({ where: { fornecedorId: id } }), tx.despesaFixa.count({ where: { fornecedorId: id } })]);
-        if (contas + despesas === 0) {
+        const [contas, despesas, compras] = await Promise.all([
+          tx.contaPagarReceber.count({ where: { fornecedorId: id } }),
+          tx.despesaFixa.count({ where: { fornecedorId: id } }),
+          tx.compra.count({ where: { fornecedorId: id } }),
+        ]);
+        if (contas + despesas + compras === 0) {
           await tx.fornecedor.delete({ where: { id } });
           return "apagado";
         }
@@ -236,10 +241,14 @@ export function criarConsultasDeFornecedores(cliente: ClienteDoNegocio, negocioI
       });
     },
 
-    /** Quantas contas e despesas fixas tem (para o texto da confirmação de exclusão, 5.3). */
+    /** Quantas compras, contas e despesas fixas tem (para o texto da confirmação de exclusão, 5.3). */
     async vinculos(id: string) {
-      const [contas, despesas] = await Promise.all([cliente.contaPagarReceber.count({ where: { fornecedorId: id } }), cliente.despesaFixa.count({ where: { fornecedorId: id } })]);
-      return { contas, despesas };
+      const [contas, despesas, compras] = await Promise.all([
+        cliente.contaPagarReceber.count({ where: { fornecedorId: id } }),
+        cliente.despesaFixa.count({ where: { fornecedorId: id } }),
+        cliente.compra.count({ where: { fornecedorId: id } }),
+      ]);
+      return { contas, despesas, compras };
     },
   };
 }

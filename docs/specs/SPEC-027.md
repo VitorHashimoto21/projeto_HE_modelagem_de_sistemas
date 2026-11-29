@@ -554,6 +554,20 @@ Com duas compras novas de teste, conferiu também:
 
 Tudo como previsto, sem divergência.
 
+**Etapa 3c (29/11/2026)** — a LGPD das compras (5.10, OPEN-009, CA-16) ([evidências](evidencias/SPEC-027/README.md#etapa-3c--lgpd-das-compras-29112026)):
+- **Exportação.** Nos negócios em que a pessoa é Dona, a exportação traz duas tabelas novas: as compras e os produtos de cada compra (`compras.csv` e `itens-compra.csv`). As entradas no estoque, as contas, os estornos e o histórico de custo já traziam a ligação com a compra. Nos negócios de outros Donos, a exportação traz as compras que a pessoa registrou (`outros-negocios-compras-registradas.csv`). A 5.10 fala das compras do negócio; as registradas em outro negócio seguem a regra que a SPEC-014 já usa para as vendas (OPEN-004 da SPEC-014), sem questão nova.
+- **Exclusão do fornecedor (RN42).** A exclusão passa a contar as compras, além das contas e das despesas fixas. Com qualquer uma delas, o fornecedor é anonimizado, e a compra fica com os mesmos valores e o nº do documento. Toda compra gera contas do mesmo fornecedor, então o fornecedor com compras já tinha contas e já era anonimizado. Contar as compras protege o caso sem contas (dados antigos ou gravados direto no banco): nele, a exclusão quebrava com o erro do banco, porque a compra prende o fornecedor. A RN42 não muda.
+- **Confirmação.** O texto embaixo do botão e a confirmação citam as compras: "Embalagens Exemplo Ltda tem 1 compra e 3 contas. Os dados do fornecedor serão apagados, e as compras e as contas continuarão registradas, sem identificação e com os mesmos valores.". Com compras e sem contas, a confirmação cita só as compras.
+- **Exclusão da conta (RN27).** A exclusão de conta do único Dono já anonimizava os fornecedores (SPEC-026). As compras continuam, sem identificação, com os mesmos valores. Hoje nenhuma rotina apaga os dados do negócio encerrado; só a data de eliminação fica registrada (SPEC-014). As compras ficam com os outros registros fiscais.
+- **Nova versão, com novo aceite (OPEN-009).** A Política de Privacidade e os Termos de Uso passam à versão 2026-11-29. A Política muda nas seções:
+  - 3: as compras entre os dados operacionais e no cadastro de fornecedores;
+  - 5: as compras mostram o nome do fornecedor a quem vê o Estoque e o Financeiro, a mesma regra do nome nas contas;
+  - 6: a regra da exclusão do fornecedor, e as compras entre os registros mantidos por 5 anos;
+  - 7: a exportação.
+
+  Os Termos mudam na seção 4. A tela "Atualizamos nossos termos" resume as três mudanças. Os textos continuam como rascunho, com a revisão do grupo pendente (pendência 2 do Mapa).
+- **Suporte e negócio suspenso (CA-15, INV-009).** A 3c não cria ação nova. Excluir fornecedor já é recusado no modo suporte e no negócio suspenso (SPEC-026 e SPEC-019). Exportar os dados e excluir a conta continuam no negócio suspenso (SPEC-019).
+
 ---
 
 ## 10. Requisitos não funcionais aplicáveis

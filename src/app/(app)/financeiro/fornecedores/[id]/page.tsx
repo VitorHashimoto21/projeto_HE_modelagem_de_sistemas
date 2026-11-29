@@ -188,11 +188,11 @@ export default async function DetalheDoFornecedor({ params, searchParams }: Page
 
           {podeExcluir && (
             <div className="px-1 text-sm">
-              <ExcluirFornecedor fornecedorId={f.id} nome={nome} contas={vinculos.contas} despesas={vinculos.despesas} />
+              <ExcluirFornecedor fornecedorId={f.id} nome={nome} contas={vinculos.contas} despesas={vinculos.despesas} compras={vinculos.compras} />
               <p className="mt-1 text-muted-foreground">
-                {vinculos.contas + vinculos.despesas === 0
-                  ? "Sem contas nem despesas fixas: o cadastro é apagado."
-                  : "Com contas ou despesas fixas: os dados do fornecedor são apagados e as contas continuam registradas."}
+                {vinculos.contas + vinculos.despesas + vinculos.compras === 0
+                  ? "Sem compras, contas nem despesas fixas: o cadastro é apagado."
+                  : "Com compras, contas ou despesas fixas: os dados do fornecedor são apagados, e as compras e as contas continuam registradas."}
               </p>
             </div>
           )}
