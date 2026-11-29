@@ -494,3 +494,79 @@ As capturas estão em [`homologacao/`](homologacao). Foram cobertos:
 
 Fora isso, tudo como previsto. Nas capturas 2 e 5, o menu lateral aparece cortado, porque são capturas da página inteira, como nas homologações anteriores. Com a correção conferida, **a etapa 3c está homologada**.
 
+## Etapa 4 — roteiro final e documentos (29/11/2026)
+
+A última etapa da implementação. Não muda o código: traz o roteiro final de ponta a ponta (T12 e T13), a medição de desempenho (RNF06), os documentos de modelagem e o roteiro da homologação final (T14).
+
+### Testes automatizados
+
+As suítes completas, na DEVELOP com as etapas 1 a 3c e a correção do PR #171: **767 testes unitários e 512 de integração**, além de lint, tipos e do schema conferido com a migração. Os testes T01 a T11 das etapas anteriores estão nas seções acima.
+
+**Desempenho (RNF06):** a medição foi feita num banco à parte, com 5.000 compras de 50 fornecedores em 12 meses (uma conta para cada compra, 1 em cada 10 cancelada) e 100 produtos. Cada caso rodou 4 vezes, nas páginas 1 a 4.
+- **Lista com os totais:** de 9 a 60 ms, para uma meta de até 1 s. Valeu sem filtro, com o fornecedor e um período de 3 meses, com a busca pelo nº do documento e pelo nome do fornecedor, e só com as canceladas.
+- **Registrar uma compra com 100 produtos** (a prazo, com entrada e 3 parcelas): de 707 a 993 ms, para uma meta de até 2 s.
+- **Revisar a mesma compra:** de 4 a 14 ms.
+
+### Roteiro final no navegador (T12 e T13)
+
+Feito em build de produção, com a semente da etapa 1c: a "Embalagens Exemplo Ltda", a Embalagem P (20 em estoque a R$ 1,00) e a Embalagem G (sem estoque, a R$ 2,00). Foram **104 verificações**, todas aprovadas:
+
+1. **Validações (CA-06):** sem produtos, "Revisar" fica desabilitado. Sem o fornecedor e sem o nº do documento, as mensagens aparecem nos campos, e nada é gravado.
+2. **Compra nº 1, a prazo, o exemplo da seção 1 (CA-01, CA-04):**
+   - o resumo mostra o saldo 20 → 120 e os três custos (R$ 1,00, R$ 1,20 e R$ 1,17), com o médio marcado, e uma conta de R$ 220,00;
+   - confirmada, o estoque vai a 120 e 50, o custo da P a R$ 1,17, e nasce uma conta de R$ 220,00 com a categoria Fornecedores e o nº 1234, sem mudar o caixa;
+   - o aviso leva à Calculadora do produto, e "Ver a compra" abre o detalhe, que também leva à Calculadora.
+3. **Compra nº 2, à vista (CA-02):** o fornecedor "Papelaria Exemplo" é cadastrado pelo "Novo fornecedor" sem sair da compra e já vem escolhido. Nasce a conta "Compra nº 2 — à vista", de R$ 150,00, vencendo hoje. Paga no Financeiro com Pix, o caixa sai R$ 150,00, e a conta fica quitada.
+4. **Compra nº 3, com entrada, frete e desconto (CA-03, CA-04, CA-05):**
+   - R$ 200,00 em produtos, frete de R$ 20,00 e desconto de R$ 10,00: o total é R$ 210,00;
+   - o rateio põe R$ 6,00 na P e R$ 4,00 na G (custos de R$ 1,26 e R$ 2,10);
+   - a entrada de R$ 10,00 e as 2 parcelas de R$ 100,00 viram três contas;
+   - com "Manter o atual", os custos não mudam, e nada vai para o histórico de custo.
+5. **Documento repetido e compra sem nota (CA-14):** " 1234 " do mesmo fornecedor é recusado com a mensagem da 5.11. A compra nº 4 é gravada sem nota fiscal.
+6. **Ligações (CA-09, CA-04):**
+   - o histórico da Embalagem P mostra as entradas das compras nº 1 e nº 3, com o link;
+   - o filtro de origem "Compra" encontra as contas das compras;
+   - o fornecedor mostra as compras e o total comprado (R$ 431,00);
+   - o inventário de hoje traz a P com o custo novo (R$ 1,17).
+7. **Lista (CA-10):** o total das 4 compras é R$ 581,00. Com o fornecedor "Papelaria Exemplo" e o período de hoje, aparece só a compra nº 2, com R$ 150,00.
+8. **Correção (CA-11):** o nº da compra nº 2 vira "NF 81" na compra e na conta já quitada, com os mesmos valores e a mesma situação.
+9. **Cancelamento da compra nº 3 (CA-12):**
+   - a prévia mostra as 3 contas canceladas e o caixa sem mudança;
+   - depois do motivo e da confirmação, o estoque volta (P 221 → 121, G 165 → 125), as contas ficam canceladas, e o caixa não muda;
+   - o total da lista cai para R$ 371,00;
+   - uma compra nova do mesmo fornecedor aceita o nº 1300 da compra cancelada (CA-14).
+10. **Exportação (CA-16):** o .zip traz `compras.csv`, com as 5 compras, e `itens-compra.csv`.
+11. **Colaborador padrão (CA-13):** não vê o item "Compras" no menu; a lista e "Registrar compra" levam a Sem acesso.
+
+**Telas (T13, CA-17):** registrar compra, resumo, detalhe, lista e cancelar, em 390, 768 e 1440 px, claro e escuro. Nas 30 combinações, não há rolagem horizontal, e o axe não encontrou violações.
+
+O modo suporte e o negócio suspenso (CA-15) ficaram nos testes de integração das etapas 2a, 2b, 3a e 3b (T10), com a leitura mascarada e as ações recusadas. A recusa do cancelamento sem saldo (CA-12) ficou no roteiro e nos testes da etapa 3b (T07).
+
+| Captura | O que mostra |
+|---|---|
+| [`s27l_01_registrar_1440_claro.png`](s27l_01_registrar_1440_claro.png) | Registrar compra preenchida (o exemplo da seção 1) |
+| [`s27l_01_registrar_390_escuro.png`](s27l_01_registrar_390_escuro.png) | A mesma tela no celular, no tema escuro |
+| [`s27l_02_resumo_1440_escuro.png`](s27l_02_resumo_1440_escuro.png) | O resumo, com os três custos e o médio marcado |
+| [`s27l_02_resumo_768_escuro.png`](s27l_02_resumo_768_escuro.png) | O resumo em 768 px |
+| [`s27l_03_detalhe_1440_claro.png`](s27l_03_detalhe_1440_claro.png) | O detalhe da compra nº 1 |
+| [`s27l_03_detalhe_390_claro.png`](s27l_03_detalhe_390_claro.png) | O detalhe no celular |
+| [`s27l_04_lista_1440_claro.png`](s27l_04_lista_1440_claro.png) | A lista das 4 compras, com o total |
+| [`s27l_04_lista_768_escuro.png`](s27l_04_lista_768_escuro.png) | A lista em 768 px, no tema escuro |
+| [`s27l_05_cancelar_390_escuro.png`](s27l_05_cancelar_390_escuro.png) | A prévia do cancelamento no celular |
+
+### Documentos
+
+- **Modelo lógico** (`docs/dominio_fluxogramas/MODELO_LOGICO_BANCO.md`):
+  - as tabelas `COMPRA` e `ITEM_COMPRA`, com as ligações à movimentação, à conta, ao histórico de custo e ao lançamento;
+  - o tipo `SAIDA_ESTORNO` e o `proximo_numero_compra` do negócio;
+  - os campos da SPEC-028 (desconto, acréscimo e `registrado_em`), que ainda não estavam nele;
+  - cinco decisões de modelagem novas.
+
+  A imagem exportada continua desatualizada (dívida DT-03). O diagrama Mermaid foi conferido: ele renderiza sem erro.
+- **Modelo de domínio** (`MODELO_DOMINIO_E_JORNADAS.md`):
+  - as classes `Fornecedor`, `Compra` e `ItemCompra`, com as relações e as regras. O `Fornecedor`, da SPEC-026, ainda não estava no modelo e entrou junto com a compra;
+  - a saída `SaidaEstorno` da movimentação;
+  - na jornada do Dono, registrar, corrigir e cancelar a compra.
+- **Casos de uso** (`DIAGRAMA_CASO_DE_USO.md`): registrar compra (que inclui a entrada no estoque, as contas a pagar e o custo), consultar e corrigir ou cancelar compras, com as permissões de cada papel.
+- **Homologação final (T14):** o roteiro para a equipe está em [`homologacao.md`](homologacao.md). Ele traz as compras reais do negócio de teste e o inventário do fim do mês.
+

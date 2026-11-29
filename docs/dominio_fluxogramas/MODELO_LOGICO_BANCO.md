@@ -1,6 +1,6 @@
 # Modelo Lógico de Banco de Dados (DER) — HE (HealthEnterprise)
 
-> **Atualizado em 07/11/2026** (SPEC-019, etapa 4b) com o que entrou até a SPEC-019: fornecedores, histórico de custo, histórico do plano, acesso e registro do suporte, pedidos da plataforma, suspensão do negócio e os campos novos de usuário, negócio, item e financeiro. O `prisma/schema.prisma` continua sendo a fonte da verdade.
+> **Atualizado em 29/11/2026** (SPEC-027, etapa 4) com as compras de fornecedores (`COMPRA` e `ITEM_COMPRA`), as ligações delas com o estoque, as contas, o caixa e o histórico de custo, e os campos da SPEC-028 (desconto, acréscimo e o momento do registro no caixa). A atualização anterior, de 07/11/2026 (SPEC-019, etapa 4b), trouxe fornecedores, histórico de custo, histórico do plano, suporte, pedidos da plataforma e suspensão. O `prisma/schema.prisma` continua sendo a fonte da verdade.
 
 Este documento especifica a estrutura relacional do banco de dados (Modelo Lógico) do sistema **HealthEnterprise (HE)**, derivado do Modelo de Domínio Conceitual e preparado para a implementação no Prisma ORM (PostgreSQL).
 
@@ -70,6 +70,16 @@ erDiagram
     NEGOCIO ||--o{ PEDIDO_PLATAFORMA : "recebe"
     USUARIO ||--o{ PEDIDO_PLATAFORMA : "pede_ou_decide"
 
+    NEGOCIO ||--o{ COMPRA : "registra"
+    FORNECEDOR ||--o{ COMPRA : "vende"
+    USUARIO ||--o{ COMPRA : "registra_ou_cancela"
+    COMPRA ||--|{ ITEM_COMPRA : "contem"
+    ITEM ||--o{ ITEM_COMPRA : "comprado_em"
+    COMPRA |o--o{ MOVIMENTACAO_ESTOQUE : "entra_e_estorna"
+    COMPRA |o--|{ CONTA_PAGAR_RECEBER : "gera_contas_a_pagar"
+    COMPRA |o--o{ HISTORICO_CUSTO : "muda_o_custo"
+    COMPRA |o--o{ LANCAMENTO_FINANCEIRO : "estorna_no_cancelamento"
+
     NEGOCIO {
         uuid id PK
         string nome
@@ -93,6 +103,7 @@ erDiagram
         int dias_cobertura_estoque
         boolean emite_nota_de_produto "padrao falso (SPEC-021)"
         int proximo_numero_venda
+        int proximo_numero_compra "SPEC-027"
         datetime encerrado_em
         date eliminar_apos "encerramento + 5 anos (SPEC-014)"
         datetime suspenso_em "SPEC-019: so leitura"
@@ -188,6 +199,7 @@ erDiagram
         decimal custo
         datetime vigente_desde
         uuid usuario_id FK "quem alterou (SPEC-025)"
+        uuid compra_id FK "o custo mudou pela compra (SPEC-027)"
     }
 
     FORNECEDOR {
@@ -235,8 +247,9 @@ erDiagram
         uuid negocio_id FK
         uuid item_id FK
         uuid venda_id FK "opcional"
+        uuid compra_id FK "opcional (SPEC-027)"
         uuid usuario_id FK
-        enum tipo "ENTRADA | SAIDA_VENDA | SAIDA_MANUAL | ENTRADA_ESTORNO"
+        enum tipo "ENTRADA | SAIDA_VENDA | SAIDA_MANUAL | ENTRADA_ESTORNO | SAIDA_ESTORNO"
         decimal quantidade
         decimal saldo_anterior
         decimal saldo_posterior
@@ -395,8 +408,15 @@ erDiagram
         boolean estorno
         uuid estorno_de_id FK "opcional"
         enum forma_pagamento "SPEC-026"
+        decimal desconto "SPEC-028"
+        decimal acrescimo "SPEC-028"
+        enum motivo_desconto "TAXA_MAQUININHA | DESCONTO_COMBINADO | OUTRO"
+        enum motivo_acrescimo "JUROS_MULTA | OUTRO"
+        string observacao_pagamento "obrigatoria com Outro"
+        uuid compra_id FK "estorno do cancelamento da compra (SPEC-027)"
         uuid usuario_id FK "quem registrou"
         datetime data
+        datetime registrado_em "quando foi gravado (SPEC-028)"
     }
 
     CONTA_PAGAR_RECEBER {
@@ -410,12 +430,54 @@ erDiagram
         string descricao
         decimal valor_total
         decimal valor_pago
+        decimal valor_desconto "SPEC-028"
+        decimal valor_acrescimo "SPEC-028"
         datetime vencimento
         enum status "ABERTA | PARCIAL | QUITADA | CANCELADA"
+        uuid compra_id FK "so PAGAR, gerada pela compra (SPEC-027)"
         uuid fornecedor_id FK "so PAGAR (SPEC-026)"
         uuid cliente_id FK "so RECEBER (SPEC-026)"
         string numero_documento
         uuid criada_por_id FK
+    }
+
+    COMPRA {
+        uuid id PK
+        uuid negocio_id FK
+        int numero "UK com negocio, sequencial"
+        uuid fornecedor_id FK "obrigatorio"
+        string numero_documento "vazio so sem nota fiscal"
+        string documento_chave "UK com negocio e fornecedor; nulo na cancelada"
+        boolean sem_nota_fiscal
+        date data "hoje ou ate 90 dias atras"
+        string observacao "ate 200"
+        decimal valor_produtos
+        decimal frete
+        decimal outras_despesas
+        decimal desconto
+        decimal total
+        enum condicao "A_VISTA | A_PRAZO"
+        decimal valor_entrada "so a prazo"
+        enum situacao "REGISTRADA | CANCELADA"
+        uuid registrada_por_id FK
+        datetime registrada_em
+        uuid cancelada_por_id FK
+        datetime cancelada_em
+        string motivo_cancelamento "ate 200"
+    }
+
+    ITEM_COMPRA {
+        uuid id PK
+        uuid negocio_id FK
+        uuid compra_id FK
+        uuid item_id FK "produto fisico ativo; UK com compra"
+        decimal quantidade "3 casas"
+        decimal custo_unitario "informado"
+        decimal total_linha
+        decimal custo_com_rateio "frete, outras despesas e desconto"
+        enum escolha_custo "MEDIO | COMPRA | ATUAL"
+        decimal custo_anterior
+        decimal custo_novo
     }
 
     HISTORICO_PLANO {
@@ -514,6 +576,11 @@ erDiagram
 | `ACESSO_SUPORTE.tipo` | A liberação do Dono e o acesso de emergência usam a mesma tabela e o mesmo contexto. `CHECK` por tipo: a emergência nasce de um pedido aprovado, sem correção e com até 4 h; a liberação com correção, até 12 h (SPEC-019). |
 | `REGISTRO_SUPORTE` só inclusão, com `dados` | Auditoria de tudo o que o suporte e a plataforma fazem, por 5 anos (RN32, INV-011): gatilho `he_somente_insercao`. As correções guardam o antes e o depois em `dados`; o desfazer aponta a correção (`correcao_id`, uma vez só). |
 | `PEDIDO_PLATAFORMA` | Pedidos que exigem duas contas de Administrador (troca de plano e emergência): `CHECK` quem pede ≠ quem decide, prazo de 12 h e um pendente por tipo e negócio (INV-006). |
+| `COMPRA` e `ITEM_COMPRA` (SPEC-027) | A compra grava de uma vez a entrada no estoque, as contas a pagar (sempre, inclusive a à vista e a entrada) e o custo escolhido por produto (médio, desta compra ou o atual). Nada no caixa até o pagamento de cada conta. Número sequencial por negócio (`NEGOCIO.proximo_numero_compra`), como a venda. A compra nunca é apagada nem muda de negócio, e os produtos dela nunca mudam (gatilhos). O produto da compra é físico e ativo (gatilho). |
+| `COMPRA.documento_chave` com índice único `(negocio_id, fornecedor_id, documento_chave)` | O nº do documento não se repete por fornecedor entre as compras não canceladas (INV-011). A chave é o nº sem diferença de espaços e de maiúsculas e fica nula na cancelada e na sem nota; o Postgres aceita vários nulos. Coluna-chave em vez de índice parcial, porque o Prisma não representa índice parcial (como o nome e o código do item). |
+| `compra_id` em `MOVIMENTACAO_ESTOQUE`, `CONTA_PAGAR_RECEBER`, `HISTORICO_CUSTO` e `LANCAMENTO_FINANCEIRO` | Cada efeito da compra aponta para ela (RNF05): as entradas, as contas a pagar, os registros de custo e, no cancelamento, a saída `SAIDA_ESTORNO` e os estornos dos pagamentos. `CHECK`s: só a entrada e a saída do cancelamento apontam a compra, e a saída do cancelamento sempre aponta; a conta da compra é a pagar, sem parcela de venda nem despesa fixa; o lançamento só aponta a compra no estorno de pagamento de conta. A conta da compra não é editada nem cancelada sozinha pelo Financeiro. |
+| Cancelamento da compra (SPEC-027, OPEN-006) | Marca a compra como cancelada, com quem, quando e o motivo; tira os produtos do estoque (`SAIDA_ESTORNO`, fora do consumo do mínimo sugerido); cancela as contas e estorna os pagamentos na data de cada pagamento; devolve o custo anterior quando ele ainda é o que a compra gravou. Tudo numa transação, com a linha da compra travada. |
+| Desconto e acréscimo no pagamento (SPEC-028) | O lançamento guarda o valor que entrou ou saiu do caixa, e o desconto e o acréscimo com o motivo. A conta soma os descontos e acréscimos (`valor_desconto`, `valor_acrescimo`) e abate valor + desconto − acréscimo. `registrado_em` guarda quando o lançamento foi gravado; o estorno de pagamento fica na data do pagamento original. |
 | `NEGOCIO.suspenso_em` + gatilho `he_negocio_suspenso` | Negócio suspenso fica somente leitura: o gatilho recusa a gravação nas tabelas dos módulos e no próprio negócio (menos o plano e a suspensão). Ficam livres a equipe, os convites, o histórico de planos, o suporte e os pedidos (SPEC-019, INV-008). `CHECK`: negócio encerrado não fica suspenso. |
 
 ---
@@ -521,6 +588,6 @@ erDiagram
 ## 🖼️ Imagem Exportada
 > Imagem gerada a partir do bloco Mermaid acima. Ao alterar o diagrama, regere a imagem (ex.: `npx @mermaid-js/mermaid-cli -i diagrama.mmd -o ../img/modelo_logico_bd.png`).
 >
-> **Atenção (07/11/2026):** a imagem abaixo é da época da SPEC-013 e ainda não mostra as entidades e os campos acrescentados depois (fornecedores, histórico de custo, histórico do plano, suporte, pedidos da plataforma e suspensão). Até ela ser regerada, a referência é o bloco Mermaid acima, que o GitHub desenha na própria página.
+> **Atenção (29/11/2026):** a imagem abaixo é da época da SPEC-013 e ainda não mostra as entidades e os campos acrescentados depois (fornecedores, histórico de custo, histórico do plano, suporte, pedidos da plataforma, suspensão e compras). Até ela ser regerada (dívida DT-03), a referência é o bloco Mermaid acima, que o GitHub desenha na própria página.
 
 ![Modelo Lógico de Banco de Dados](../img/modelo_logico_bd.png)

@@ -116,7 +116,7 @@ classDiagram
     }
 
     class MovimentacaoEstoque {
-        +tipo  Entrada | SaidaVenda | SaidaManual | EntradaEstorno
+        +tipo  Entrada | SaidaVenda | SaidaManual | EntradaEstorno | SaidaEstorno
         +quantidade
         +saldoAnterior
         +saldoPosterior
@@ -147,6 +147,39 @@ classDiagram
         +telefone
         +endereco  CEP, logradouro, numero, complemento, bairro, municipio, UF
         +completoParaNota()  calculado
+    }
+
+    class Fornecedor {
+        +tipo  PessoaFisica | Empresa
+        +nome  nome ou razao social
+        +documento  CPF ou CNPJ, opcional
+        +contatoEEndereco  os mesmos campos do Cliente
+        +completoParaNota()  calculado
+    }
+
+    class Compra {
+        +numero  sequencial no negocio
+        +data  hoje ou ate 90 dias atras
+        +numeroDocumento  ou semNotaFiscal
+        +valorProdutos
+        +frete
+        +outrasDespesas
+        +desconto
+        +total
+        +condicao  AVista | APrazo
+        +valorEntrada  so a prazo, opcional
+        +situacao  Registrada | Cancelada
+        +motivoCancelamento
+        +canceladaEm
+    }
+
+    class ItemCompra {
+        +quantidade
+        +custoUnitario  informado
+        +custoComRateio  com frete, outras despesas e desconto
+        +escolhaCusto  Medio | Compra | Atual
+        +custoAnterior
+        +custoNovo
     }
 
     class Venda {
@@ -233,6 +266,16 @@ classDiagram
     Venda "1" --> "N" LancamentoFinanceiro : dispara
     Parcela "1" --> "1" ContaPagarReceber : origina
     ContaPagarReceber "1" --> "N" LancamentoFinanceiro : quitada por
+
+    Negocio "1" --> "N" Fornecedor : compra de
+    Fornecedor "0..1" --> "N" ContaPagarReceber : recebe o pagamento de
+    Fornecedor "0..1" --> "N" DespesaFixa : fornece
+    Negocio "1" --> "N" Compra : registra
+    Compra "N" --> "1" Fornecedor : feita com
+    Compra "1" --> "1..N" ItemCompra : contem
+    ItemCompra "N" --> "1" ProdutoFisico : refere-se a
+    Compra "0..1" --> "N" MovimentacaoEstoque : entra e estorna
+    Compra "0..1" --> "1..N" ContaPagarReceber : gera contas a pagar
 ```
 
 ### Notas de regras de negócio ligadas ao modelo
@@ -262,6 +305,9 @@ classDiagram
 | `Convite` | O convidado pode ainda não ter conta; ao aceitar, vira `MembroNegocio` com o papel do convite. Convites pendentes contam no limite do plano gratuito (RF72, RF47). |
 | `Negocio` (Autônomo) | Autônomo sem CNPJ informa o próprio Imposto% usado na Calculadora (RF59, RF38). |
 | `MembroNegocio` | Isola o acesso: um `Usuario` só enxerga dados dos `Negocio`s onde tem `MembroNegocio` (RN01). |
+| `Fornecedor` | Os mesmos dados e as mesmas regras do `Cliente`, com as permissões do Financeiro (RF89, RN42, SPEC-026). Fica ligado às contas a pagar, às despesas fixas e às compras. Excluir apaga o fornecedor sem compras, contas nem despesas fixas e anonimiza o que tem algum deles, sem mudar os registros (SPEC-027, 5.10). |
+| `Compra` | Grava de uma vez as entradas no estoque, as contas a pagar e o custo escolhido de cada produto; nada é gravado se uma parte falhar. Toda compra gera contas a pagar, inclusive a à vista e a entrada; o caixa só muda quando cada conta é paga (RF91, RN43, SPEC-027). O nº do documento não se repete no mesmo fornecedor entre as compras não canceladas; a compra sem nota fiscal não tem nº. Nunca é apagada: o cancelamento tira os produtos do estoque (`SaidaEstorno`, fora do consumo do mínimo sugerido), cancela as contas, estorna os pagamentos e devolve o custo anterior quando ele não mudou depois. O fornecedor e o nº do documento podem ser corrigidos a qualquer momento, na compra e nas contas dela. |
+| `ItemCompra` | Só produto físico ativo, sem repetir o produto na mesma compra. O frete, as outras despesas e o desconto são rateados pelo valor das linhas. O custo do produto passa ao médio (marcado), ao desta compra ou fica o atual, escolhido produto por produto, e a mudança fica no histórico de custo; o preço não muda sozinho (SPEC-027, OPEN-001 e OPEN-005). |
 
 ---
 
@@ -300,6 +346,12 @@ flowchart TD
     E1 --> E2[Entrada de Estoque]
     E1 --> E3[Saida Manual - motivo obrigatorio]
     E1 --> E4[Alerta de Estoque Baixo]
+    E --> E9[Registrar Compra - fornecedor, documento, produtos, custo e contas a pagar]
+    E9 --> E10[Revisar - entradas, contas e os tres custos, com o medio marcado]
+    E10 --> E11[Confirmar - estoque, contas a pagar e custo de uma vez; caixa so no pagamento]
+    C --> CP[Compras - lista com filtros e total, detalhe]
+    CP --> CP1[Corrigir fornecedor e documento - na compra e nas contas]
+    CP --> CP2[Cancelar Compra - motivo obrigatorio; estoque, contas, pagamentos e custo voltam]
 
     C --> F[Calculadora de Precificacao]
     F --> F1[Selecionar Item]
