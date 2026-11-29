@@ -1,13 +1,15 @@
 # Termos de Uso — Health Enterprise
 
-> **RASCUNHO — versão 2026-11-07 — revisão do grupo pendente (SPEC-002, OPEN-003; acesso de suporte: SPEC-018; cadastro de clientes: SPEC-022; cadastro de fornecedores: SPEC-026; correções, emergência, suspensão e troca de plano pela plataforma: SPEC-019).**
+> **RASCUNHO — versão 2026-11-29 — revisão do grupo pendente (SPEC-002, OPEN-003; acesso de suporte: SPEC-018; cadastro de clientes: SPEC-022; cadastro de fornecedores: SPEC-026; correções, emergência, suspensão e troca de plano pela plataforma: SPEC-019; compras de fornecedores: SPEC-027).**
 > Itens entre `[colchetes]` precisam ser preenchidos pelo grupo. Antes da produção, recomenda-se revisão jurídica.
 
-**Versão:** 2026-11-07 · **Vigência:** a partir da publicação
+**Versão:** 2026-11-29 · **Vigência:** a partir da publicação
 
-**O que mudou nesta versão:** a seção 4-A passa a tratar das **correções** que o Dono pode autorizar e do **acesso de emergência**, com duas pessoas da equipe e aviso imediato ao Dono. A nova seção 4-B trata da **suspensão do negócio**, e a seção 6, da **troca de plano pela plataforma**. A seção 7 passa a apontar a suspensão.
+**O que mudou nesta versão:** a seção 4 passa a tratar das **compras de fornecedores**: um fornecedor com compras, ao ser excluído, tem os dados apagados, e as compras continuam registradas, sem identificação, como as contas.
 
-**Versão anterior (2026-11-01):** a seção 4 passa a tratar também do **cadastro de fornecedores**, com os mesmos cuidados do cadastro de clientes; a seção 4-A diz que o suporte vê esses dados mascarados.
+**Versão anterior (2026-11-07):** a seção 4-A passa a tratar das **correções** que o Dono pode autorizar e do **acesso de emergência**, com duas pessoas da equipe e aviso imediato ao Dono. A nova seção 4-B trata da **suspensão do negócio**, e a seção 6, da **troca de plano pela plataforma**. A seção 7 passa a apontar a suspensão.
+
+**Versão de 2026-11-01:** a seção 4 passa a tratar também do **cadastro de fornecedores**, com os mesmos cuidados do cadastro de clientes; a seção 4-A diz que o suporte vê esses dados mascarados.
 
 **Versão de 2026-10-23:** a seção 4 trata do cadastro completo de clientes (CPF ou CNPJ, endereço e contato), da consulta de CEP e CNPJ em base pública e da exclusão de um cliente; a seção 4-A passa a dizer que o suporte vê esses dados mascarados.
 
@@ -37,7 +39,7 @@ O HE é um sistema web de gestão para microempreendedores e autônomos, com con
 - Ao completar o endereço pelo CEP ou os dados de uma empresa pelo CNPJ, o HE consulta uma base pública (BrasilAPI) enviando só o CEP ou o CNPJ. O CPF nunca é enviado a serviço externo. Confira os dados preenchidos: eles vêm da base pública e podem estar desatualizados.
 - Você define quem da equipe vê o cadastro completo dos clientes pelas permissões de Vendas; quem não pode editar vendas vê esses dados em parte.
 - Quando um cliente pedir, você pode excluí-lo: sem compras nem contas a receber, o cadastro é apagado; com elas, os dados pessoais dele são apagados e os registros continuam, sem identificação.
-- O mesmo vale para os **fornecedores**: se registrar dados de um fornecedor pessoa física, você é o controlador desses dados. Quem não pode editar no Financeiro vê esses dados em parte, e um fornecedor pode ser excluído (sem contas nem despesas fixas, o cadastro é apagado; com elas, os dados dele são apagados e as contas continuam registradas, sem identificação).
+- O mesmo vale para os **fornecedores**: se registrar dados de um fornecedor pessoa física, você é o controlador desses dados. Quem não pode editar no Financeiro vê esses dados em parte, e um fornecedor pode ser excluído (sem compras, contas nem despesas fixas, o cadastro é apagado; com elas, os dados dele são apagados e as compras e as contas continuam registradas, sem identificação).
 - Você pode exportar os seus dados e excluir a sua conta a qualquer momento, nos termos da Política de Privacidade.
 
 ## 4-A. Acesso de suporte

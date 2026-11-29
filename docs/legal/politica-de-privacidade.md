@@ -1,11 +1,17 @@
 # Política de Privacidade — Health Enterprise
 
-> **RASCUNHO — versão 2026-11-07 — revisão do grupo pendente (SPEC-002, OPEN-003; acesso de suporte: SPEC-018; cadastro de clientes: SPEC-022; cadastro de fornecedores: SPEC-026; correções, emergência, suspensão e troca de plano pela plataforma: SPEC-019).**
+> **RASCUNHO — versão 2026-11-29 — revisão do grupo pendente (SPEC-002, OPEN-003; acesso de suporte: SPEC-018; cadastro de clientes: SPEC-022; cadastro de fornecedores: SPEC-026; correções, emergência, suspensão e troca de plano pela plataforma: SPEC-019; compras de fornecedores: SPEC-027).**
 > Escrito a partir do que o sistema faz segundo a baseline (RF, RN, RNF04, RN27). Itens entre `[colchetes]` precisam ser preenchidos pelo grupo. Antes da produção, recomenda-se revisão jurídica.
 
-**Versão:** 2026-11-07 · **Vigência:** a partir da publicação
+**Versão:** 2026-11-29 · **Vigência:** a partir da publicação
 
-**O que mudou nesta versão:** o suporte do HE ganha quatro capacidades, todas com registro que o Dono vê:
+**O que mudou nesta versão:** o negócio passa a registrar as **compras de fornecedores**, com os produtos, as quantidades, os custos e as contas a pagar de cada compra. Cada compra fica ligada ao fornecedor. Por isso:
+- **ao excluir um fornecedor** que tem compras, os dados dele são apagados e as compras continuam registradas, sem identificação e com os mesmos valores e o mesmo nº do documento, como já acontece com as contas;
+- **a exportação dos seus dados** passa a trazer as compras e os produtos de cada compra.
+
+A política agora diz também que as compras mostram o nome do fornecedor a quem vê o Estoque e o Financeiro (seções 3, 5, 6 e 7).
+
+**Versão anterior (2026-11-07):** o suporte do HE ganha quatro capacidades, todas com registro que o Dono vê:
 - **correções:** o Dono pode liberar o suporte para **corrigir** alguns módulos, só nas ações de uma lista fechada, com o antes e o depois registrados, e pode **desfazer** cada correção em até 30 dias;
 - **acesso de emergência:** sem a liberação do Dono, só em três casos (ordem judicial ou requisição de autoridade, incidente de segurança ou Dono sem acesso), com a aprovação de **duas pessoas** da equipe, somente leitura, por até 4 horas, e com **aviso imediato** ao Dono, que pode encerrar o acesso;
 - **suspensão do negócio:** o HE pode suspender um negócio por motivos de uma lista fechada; ele fica **somente leitura**, sem apagar nada, e a exportação e a exclusão da conta continuam;
@@ -13,7 +19,7 @@
 
 As contas da equipe de suporte passam a usar um **2º fator obrigatório**. A exportação dos seus dados passa a trazer esses registros e os pedidos da plataforma (seções 2, 3, 5, 6, 7 e 8).
 
-**Versão anterior (2026-11-01):** o negócio passa a ter um **cadastro de fornecedores**, com os mesmos dados do cadastro de clientes (nome ou razão social, CPF ou CNPJ, inscrições, contato e endereço), para ligar as contas a pagar a quem se paga. Um fornecedor pessoa física tem dados pessoais guardados pelo negócio, como os clientes. A política agora diz quem da equipe vê esses dados completos, que o suporte os vê mascarados e como excluir um fornecedor (seções 2, 3, 5, 6 e 7).
+**Versão de 2026-11-01:** o negócio passa a ter um **cadastro de fornecedores**, com os mesmos dados do cadastro de clientes (nome ou razão social, CPF ou CNPJ, inscrições, contato e endereço), para ligar as contas a pagar a quem se paga. Um fornecedor pessoa física tem dados pessoais guardados pelo negócio, como os clientes. A política agora diz quem da equipe vê esses dados completos, que o suporte os vê mascarados e como excluir um fornecedor (seções 2, 3, 5, 6 e 7).
 
 **Versão de 2026-10-23:** o **cadastro de clientes** do negócio passa a guardar, além do nome, CPF ou CNPJ, endereço, e-mail e telefone, para identificar a venda e preparar a nota fiscal. O endereço pode ser completado pelo CEP e os dados de uma empresa pelo CNPJ, em base pública, sem envio de CPF. A política agora diz quem da equipe vê esses dados completos e como excluir um cliente a pedido dele (seções 2, 3, 4, 5, 6 e 7).
 
@@ -43,9 +49,9 @@ O HE é um sistema de gestão (ERP simplificado e calculadora de precificação)
 | Senha | Cadastro | Autenticação. É guardada **somente com hash seguro** pelo provedor de autenticação; nem a equipe do HE tem acesso a ela | Execução de contrato (art. 7º, V) |
 | Data e versão do aceite desta política e dos termos | Cadastro | Comprovar o consentimento e saber qual versão foi aceita | Cumprimento de obrigação legal (art. 7º, II) |
 | Dados do negócio: CNPJ, razão social, CNAE, regime tributário | Informados por você ou consultados na base pública de CNPJ da Receita Federal (BrasilAPI) | Enquadramento fiscal e cálculo de preço | Execução de contrato (art. 7º, V) |
-| Dados operacionais: produtos, estoque, vendas, pagamentos, contas, despesas | Registrados por você e pela sua equipe | Prestar as funções do sistema (estoque, vendas, financeiro, calculadora, dashboard) | Execução de contrato (art. 7º, V) — como operador |
+| Dados operacionais: produtos, estoque, vendas, compras, pagamentos, contas, despesas | Registrados por você e pela sua equipe | Prestar as funções do sistema (estoque, vendas, financeiro, calculadora, dashboard) | Execução de contrato (art. 7º, V) — como operador |
 | Cadastro de clientes do seu negócio: nome ou razão social, nome fantasia, CPF ou CNPJ, inscrições estadual e municipal, nome de quem compra, e-mail, telefone e endereço (todos opcionais, menos o nome) | Registrados por você e pela sua equipe, na tela de Clientes ou na venda. O endereço pode ser completado pelo CEP, e os dados de uma empresa (razão social, nome fantasia, endereço, telefone e e-mail) pelo CNPJ, na base pública da Receita Federal | Identificar a venda, mostrar as compras do cliente e preparar a nota fiscal | Definida por você, como controlador (seção 2) |
-| Cadastro de fornecedores do seu negócio: nome ou razão social, nome fantasia, CPF ou CNPJ, inscrições estadual e municipal, nome do contato, e-mail, telefone e endereço (todos opcionais, menos o nome), e o fornecedor ligado a cada conta a pagar e despesa fixa | Registrados por você e pela sua equipe, no Financeiro. O endereço pode ser completado pelo CEP, e os dados de uma empresa pelo CNPJ, na base pública da Receita Federal | Saber a quem cada conta é paga, encontrar as contas de um fornecedor e preparar uma futura nota fiscal | Definida por você, como controlador (seção 2) |
+| Cadastro de fornecedores do seu negócio: nome ou razão social, nome fantasia, CPF ou CNPJ, inscrições estadual e municipal, nome do contato, e-mail, telefone e endereço (todos opcionais, menos o nome), e o fornecedor ligado a cada compra, conta a pagar e despesa fixa | Registrados por você e pela sua equipe, no Financeiro. O endereço pode ser completado pelo CEP, e os dados de uma empresa pelo CNPJ, na base pública da Receita Federal | Saber de quem cada compra foi feita e a quem cada conta é paga, encontrar as compras e as contas de um fornecedor e preparar uma futura nota fiscal | Definida por você, como controlador (seção 2) |
 | Registro de quem fez cada alteração de estoque, preço e cancelamento de venda | Gerado pelo sistema | Auditoria e segurança (RNF05) | Legítimo interesse (art. 7º, IX) e execução de contrato |
 | Registro do suporte: liberações, cada tela aberta, as correções (com o antes e o depois de cada campo), os desfazimentos, os pedidos e acessos de emergência (motivo, referência, justificativa, quem pediu, quem aprovou e o resultado), as suspensões e reativações e as trocas de plano pela plataforma | Gerado pelo sistema a cada ação do suporte, da equipe do HE e do Dono | Transparência e auditoria do suporte; o Dono acompanha tudo | Legítimo interesse (art. 7º, IX) e execução de contrato |
 | Contas da equipe de suporte do HE: o nome de cada autenticador do 2º fator e o momento do último código | Cadastrados pela própria equipe. O segredo do autenticador fica **só no provedor de autenticação** | Proteger as contas com acesso de suporte | Legítimo interesse (art. 7º, IX) e segurança (art. 46) |
@@ -74,7 +80,7 @@ Os dados de cada negócio são isolados: só os membros convidados para aquele n
 
 **Dados dos clientes:** só quem pode **editar vendas** (o Dono e, por padrão, o Gerente) vê o cadastro completo dos clientes. Quem só **vê** as vendas (por padrão, o Colaborador) vê o nome completo, mas o CPF ou CNPJ, o e-mail e o telefone aparecem em parte e, do endereço, só o município e a UF. A lista de clientes mostra o documento em parte para todos. Essa máscara é feita no servidor: o dado completo nem chega ao aparelho de quem não pode vê-lo. Quem vê o **Financeiro** também vê o **nome** do cliente ligado a uma conta a receber, sem os demais dados.
 
-**Dados dos fornecedores:** seguem a mesma regra, com as permissões do Financeiro: só quem pode **editar no Financeiro** vê o cadastro completo; quem só **vê** o Financeiro vê o nome, mas o CPF ou CNPJ, o e-mail e o telefone em parte e, do endereço, só o município e a UF.
+**Dados dos fornecedores:** seguem a mesma regra, com as permissões do Financeiro: só quem pode **editar no Financeiro** vê o cadastro completo; quem só **vê** o Financeiro vê o nome, mas o CPF ou CNPJ, o e-mail e o telefone em parte e, do endereço, só o município e a UF. As **compras** mostram o nome do fornecedor de cada uma a quem vê o Estoque e o Financeiro.
 
 **Exceção — o acesso de suporte, liberado pelo Dono:**
 
@@ -113,9 +119,9 @@ Os dados de cada negócio são isolados: só os membros convidados para aquele n
 - **Enquanto a conta existir**, mantemos os dados para prestar o serviço.
 - **Ao excluir a conta**, o acesso é bloqueado e os dados pessoais são **anonimizados** (nome, e-mail e senha; todos os dados dos clientes e dos fornecedores — nome, documento, inscrições, contato e endereço — dos negócios em que você é o único Dono).
 - **Ao excluir um cliente**, o cadastro é apagado se ele não tiver compras nem contas a receber. Se tiver, os dados pessoais dele são apagados e as vendas e as contas continuam registradas, sem identificação e com os mesmos valores.
-- **Ao excluir um fornecedor**, o cadastro é apagado se ele não tiver contas nem despesas fixas. Se tiver, os dados dele são apagados e as contas continuam registradas, sem identificação e com os mesmos valores.
+- **Ao excluir um fornecedor**, o cadastro é apagado se ele não tiver compras, contas nem despesas fixas. Se tiver, os dados dele são apagados e as compras e as contas continuam registradas, sem identificação e com os mesmos valores e o mesmo nº do documento.
 - **Registro do suporte e pedidos da plataforma** (seção 5): guardados por **5 anos**, sem alteração; ao excluir a conta, os nomes ficam anonimizados como os demais dados pessoais.
-- **Registros fiscais e financeiros** desses negócios (vendas, lançamentos, contas, movimentações) são mantidos **por 5 anos, sem identificação pessoal**, para cumprimento de obrigações legais (RN27).
+- **Registros fiscais e financeiros** desses negócios (vendas, compras, lançamentos, contas, movimentações) são mantidos **por 5 anos, sem identificação pessoal**, para cumprimento de obrigações legais (RN27).
 - Cópias de segurança são mantidas por até `[90]` dias.
 
 ## 7. Seus direitos
@@ -123,7 +129,7 @@ Os dados de cada negócio são isolados: só os membros convidados para aquele n
 Você pode, a qualquer momento (art. 18 da LGPD):
 
 - **Confirmar e acessar** os seus dados;
-- **Exportar** os seus dados — o sistema gera um arquivo `.zip` com os dados em JSON (completo) e CSV (por tabela). Nos negócios em que você é o Dono, ele traz também o registro do suporte (inclusive as correções, os desfazimentos, as emergências e as suspensões) e os pedidos da plataforma;
+- **Exportar** os seus dados — o sistema gera um arquivo `.zip` com os dados em JSON (completo) e CSV (por tabela). Nos negócios em que você é o Dono, ele traz os dados do negócio, inclusive as compras e os produtos de cada compra, o registro do suporte (com as correções, os desfazimentos, as emergências e as suspensões) e os pedidos da plataforma;
 - **Corrigir** dados incompletos ou desatualizados;
 - **Excluir** a conta, com anonimização dos dados pessoais, nos termos da seção 6;
 - **Revogar o consentimento**, o que implica excluir a conta, já que o consentimento é condição para usar o serviço;
@@ -131,7 +137,7 @@ Você pode, a qualquer momento (art. 18 da LGPD):
 
 Para pedidos que não estejam disponíveis no próprio sistema, escreva para `[e-mail de contato para privacidade]`. Você também pode reclamar à Autoridade Nacional de Proteção de Dados (ANPD).
 
-**Os clientes do seu negócio** exercem esses direitos junto a você, que é o controlador dos dados deles. O sistema ajuda a atender: na tela de Clientes, você corrige o cadastro, e **"Excluir cliente"** apaga os dados pessoais dele (seção 6). A exportação da conta também traz o cadastro completo dos clientes. Os **fornecedores** do seu negócio também exercem esses direitos junto a você: na tela de Fornecedores, você corrige o cadastro, e **"Excluir fornecedor"** apaga os dados dele; a exportação da conta traz o cadastro dos fornecedores.
+**Os clientes do seu negócio** exercem esses direitos junto a você, que é o controlador dos dados deles. O sistema ajuda a atender: na tela de Clientes, você corrige o cadastro, e **"Excluir cliente"** apaga os dados pessoais dele (seção 6). A exportação da conta também traz o cadastro completo dos clientes. Os **fornecedores** do seu negócio também exercem esses direitos junto a você: na tela de Fornecedores, você corrige o cadastro, e **"Excluir fornecedor"** apaga os dados dele; a exportação da conta traz o cadastro dos fornecedores e as compras feitas de cada um.
 
 ## 8. Segurança
 

@@ -105,6 +105,9 @@ Arquivos .csv (abrem no Excel ou no LibreOffice; ponto e vírgula, vírgula deci
                                e as trocas de plano pela plataforma
   pedidos-plataforma.csv       pedidos da equipe do HE (troca de plano e emergência), com quem
                                pediu, quem decidiu e o desfecho
+  compras.csv, itens-compra.csv
+                               compras de fornecedores e os produtos de cada compra (o
+                               fornecedor pela coluna "fornecedorId")
   eventos-da-conta.csv         eventos da sua conta fora de negócio (só nas contas da equipe
                                do HE: papel de Administrador e 2º fator)
 

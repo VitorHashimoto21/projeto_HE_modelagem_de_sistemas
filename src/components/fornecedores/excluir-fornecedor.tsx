@@ -12,20 +12,25 @@ import { acaoExcluirFornecedor } from "@/lib/fornecedores/acoes";
 const DialogoDeConfirmacao = dynamic(() => import("@/components/ui/confirmacao").then((m) => m.DialogoDeConfirmacao), { ssr: false });
 
 /**
- * Exclusão do fornecedor (SPEC-026, 5.3; OPEN-004): sem contas nem despesas fixas, apaga; com elas,
- * anonimiza. O texto da confirmação diz qual dos dois vai acontecer; o servidor decide de novo ao gravar.
+ * Exclusão do fornecedor (SPEC-026, 5.3; OPEN-004): sem compras (SPEC-027, 5.10), contas nem despesas
+ * fixas, apaga; com elas, anonimiza. O texto da confirmação diz qual dos dois vai acontecer; o servidor
+ * decide de novo ao gravar.
  */
-export function ExcluirFornecedor({ fornecedorId, nome, contas, despesas }: { fornecedorId: string; nome: string; contas: number; despesas: number }) {
+export function ExcluirFornecedor({ fornecedorId, nome, contas, despesas, compras }: { fornecedorId: string; nome: string; contas: number; despesas: number; compras: number }) {
   const [estado, executar, enviando] = useActionState(acaoExcluirFornecedor, undefined);
   const confirmacao = useConfirmacaoDoEnvio();
   const ligados = [
+    compras > 0 && `${compras} ${compras === 1 ? "compra" : "compras"}`,
     contas > 0 && `${contas} ${contas === 1 ? "conta" : "contas"}`,
     despesas > 0 && `${despesas} ${despesas === 1 ? "despesa fixa" : "despesas fixas"}`,
-  ].filter(Boolean);
+  ].filter((x): x is string => Boolean(x));
+  const lista = ligados.length > 1 ? `${ligados.slice(0, -1).join(", ")} e ${ligados.at(-1)}` : ligados[0];
+  const registros =
+    compras === 0 ? "as contas continuarão registradas" : contas === 0 ? "as compras continuarão registradas" : "as compras e as contas continuarão registradas";
   const descricao =
     ligados.length === 0
       ? `Excluir ${nome}? O cadastro será apagado.`
-      : `${nome} tem ${ligados.join(" e ")}. Os dados do fornecedor serão apagados, e as contas continuarão registradas, sem identificação e com os mesmos valores. Isso não pode ser desfeito.`;
+      : `${nome} tem ${lista}. Os dados do fornecedor serão apagados, e ${registros}, sem identificação e com os mesmos valores. Isso não pode ser desfeito.`;
   return (
     <form action={executar} onSubmit={confirmacao.aoEnviar} className="space-y-3">
       {estado?.status === "erro" && <Aviso tipo="erro">{estado.mensagem}</Aviso>}

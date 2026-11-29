@@ -76,6 +76,31 @@ describe("SPEC-019 — exportação com os eventos novos", () => {
   });
 });
 
+// SPEC-027 (5.10, T11): as compras e os produtos de cada compra, com os nomes de arquivo do LEIA-ME.
+describe("SPEC-027 — exportação com as compras", () => {
+  it("as compras saem em compras.csv e os produtos em itens-compra.csv; as registradas em outros negócios, à parte", () => {
+    const comCompras: DadosDoTitular = {
+      ...dados,
+      negociosComoDono: [
+        {
+          ...dados.negociosComoDono[0],
+          tabelas: {
+            ...dados.negociosComoDono[0].tabelas,
+            compras: [{ id: "c1", numero: 1, fornecedorId: "f1", numeroDocumento: "1234", total: "220.00" }],
+            itensCompra: [{ id: "ic1", compraId: "c1", itemId: "i1", quantidade: "100.000", custoUnitario: "1.20" }],
+          },
+        },
+      ],
+      registrosEmOutrosNegocios: [{ ...dados.registrosEmOutrosNegocios[0], tabelas: { comprasRegistradas: [{ id: "c9", numero: 3, numeroDocumento: "80" }] } }],
+    };
+    const a = arquivosDaExportacao(comCompras);
+    expect(a["compras.csv"]).toContain("Studio;c1;1;f1;1234;220,00");
+    expect(a["itens-compra.csv"]).toContain("Studio;ic1;c1;i1;100,000;1,20");
+    expect(a["outros-negocios-compras-registradas.csv"]).toContain("Clínica;c9;3;80");
+    for (const arquivo of ["compras.csv", "itens-compra.csv"]) expect(a["LEIA-ME.txt"]).toContain(arquivo);
+  });
+});
+
 describe("T02 — .zip válido", () => {
   it("o .zip abre e traz os arquivos com o mesmo conteúdo", () => {
     const a = arquivosDaExportacao(dados);

@@ -98,7 +98,7 @@ export function criarConsultasDaLgpd(cliente: PrismaClient) {
       const negociosComoDono = await Promise.all(
         donos.map(async (negocioId) => {
           const f = { where: { negocioId } };
-          const [negocio, membros, convites, itens, subcategorias, materiais, movimentacoes, historicoPrecos, historicoCustos, vendas, itensVenda, pagamentos, parcelas, clientes, fornecedores, lancamentos, contas, despesasFixas, historicoPlano, acessosSuporte, registrosSuporte, pedidosPlataforma] =
+          const [negocio, membros, convites, itens, subcategorias, materiais, movimentacoes, historicoPrecos, historicoCustos, vendas, itensVenda, pagamentos, parcelas, clientes, fornecedores, lancamentos, contas, despesasFixas, historicoPlano, acessosSuporte, registrosSuporte, pedidosPlataforma, compras, itensCompra] =
             await Promise.all([
               cliente.negocio.findUniqueOrThrow({ where: { id: negocioId } }),
               cliente.membroNegocio.findMany({ ...f, select: { id: true, papel: true, permissoesCustom: true, suspensoEm: true, usuarioId: true, usuario: { select: { nome: true, email: true } } } }),
@@ -146,6 +146,10 @@ export function criarConsultasDaLgpd(cliente: PrismaClient) {
                   decididoPor: { select: { nome: true } },
                 },
               }),
+              // SPEC-027 (5.10): as compras de fornecedores e os produtos de cada compra; as entradas, as contas e o
+              // histórico de custo trazem a referência (compraId).
+              cliente.compra.findMany(f),
+              cliente.itemCompra.findMany(f),
             ]);
           const tabelas: Tabelas = {
             membros: membros.map(({ usuario, ...m }) => linha({ ...m, nome: usuario.nome, email: usuario.email })),
@@ -169,6 +173,8 @@ export function criarConsultasDaLgpd(cliente: PrismaClient) {
             acessosSuporte: linhas(acessosSuporte),
             registrosSuporte: registrosSuporte.map(({ usuario, ...r }) => linha({ ...r, autor: usuario.nome })),
             pedidosPlataforma: pedidosPlataforma.map(({ solicitadoPor, decididoPor, ...p }) => linha({ ...p, solicitadoPor: solicitadoPor.nome, decididoPor: decididoPor?.nome ?? null })),
+            compras: linhas(compras),
+            itensCompra: linhas(itensCompra),
           };
           return { negocio: linha(negocio), tabelas };
         }),
@@ -176,13 +182,18 @@ export function criarConsultasDaLgpd(cliente: PrismaClient) {
 
       const registrosEmOutrosNegocios = await Promise.all(
         outros.map(async (negocioId) => {
-          const [negocio, vendas, movimentacoes, lancamentos] = await Promise.all([
+          const [negocio, vendas, movimentacoes, lancamentos, compras] = await Promise.all([
             cliente.negocio.findUniqueOrThrow({ where: { id: negocioId }, select: { id: true, nome: true } }),
             cliente.venda.findMany({ where: { negocioId, registradaPorId: usuarioId } }),
             cliente.movimentacaoEstoque.findMany({ where: { negocioId, usuarioId } }),
             cliente.lancamentoFinanceiro.findMany({ where: { negocioId, usuarioId } }),
+            // SPEC-027 (5.10): as compras que ele registrou, como as vendas.
+            cliente.compra.findMany({ where: { negocioId, registradaPorId: usuarioId } }),
           ]);
-          return { negocio: linha(negocio), tabelas: { vendasRegistradas: linhas(vendas), movimentacoesEstoque: linhas(movimentacoes), lancamentosFinanceiros: linhas(lancamentos) } };
+          return {
+            negocio: linha(negocio),
+            tabelas: { vendasRegistradas: linhas(vendas), movimentacoesEstoque: linhas(movimentacoes), lancamentosFinanceiros: linhas(lancamentos), comprasRegistradas: linhas(compras) },
+          };
         }),
       );
 

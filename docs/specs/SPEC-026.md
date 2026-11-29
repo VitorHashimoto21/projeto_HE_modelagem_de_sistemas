@@ -437,6 +437,8 @@ Uma loja compra embalagens todo mês da fornecedora "Embalagens Exemplo Ltda" e 
 
 **Correção posterior (28/11/2026):** na homologação da lista de compras (SPEC-027, etapa 2a), apareceu um defeito que também existia nos filtros das contas. Depois de "Limpar filtros", ou de trocar "A pagar" por "A receber", os seletores (fornecedor ou cliente, forma, categoria e origem) mantinham a escolha anterior, sem que a lista estivesse filtrada por ela. Agora o formulário dos filtros recomeça sempre que os filtros do endereço mudam ([evidências](evidencias/SPEC-027/README.md#homologação-da-etapa-2a-28112026)).
 
+**Ajuste pela SPEC-027 (29/11/2026):** a exclusão do fornecedor também conta as **compras** (SPEC-027, 5.10). Sem compras, contas nem despesas fixas, o cadastro é apagado; com qualquer uma delas, ele é anonimizado, e as compras ficam com os mesmos valores e o nº do documento. A confirmação cita as compras.
+
 ---
 
 ## 10. Requisitos não funcionais aplicáveis
