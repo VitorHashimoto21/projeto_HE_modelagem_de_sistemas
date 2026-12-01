@@ -468,7 +468,7 @@ Decididas pela equipe na entrevista de 30/11/2026 a 01/12/2026:
 | **OPEN-011** — Cancelar venda com conta não recebida | **Cancelar a conta** (recomendada): a conta aberta fica cancelada, e o reembolso vale só para o que já foi recebido. Descartado: perguntar no cancelamento se o dinheiro já entrou. |
 | **OPEN-012** — Vendas já registradas | **Ficam como estão** (recomendada): o que entrou no caixa continua lá, sem conta nova; a regra vale para as vendas registradas depois. Descartado: gerar as contas recebidas das vendas antigas. |
 
-**Decisões derivadas do pedido e da baseline (sem questão nova):**
+**Decisões derivadas do pedido e da baseline (sem questão nova).** A equipe conferiu e concordou com todas em 01/12/2026, antes do merge da Spec, inclusive o limite de 12 meses da data de recebimento, o "Recebido agora" fora dos cartões, a mudança de vencimento só nas contas de venda e o aviso no cancelamento:
 - **Transferência** entra como forma da venda, como previsto na pendência 11 do Mapa (14/11/2026). Ela tem a data de recebimento e o "Recebido agora", como o Pix.
 - **"Recebido agora" só em Dinheiro, Pix e Transferência.** Os cartões seguem a maquininha (OPEN-002). Marcado, o recebimento tem a data da venda.
 - **Limite da data de recebimento** (na venda e na mudança): do dia da venda a 12 meses depois, o mesmo horizonte do crédito em 12x.
