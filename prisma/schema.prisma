@@ -107,6 +107,7 @@ enum FormaPagamento {
   DEBITO
   CREDITO
   CREDITO_TROCA // RN26: crédito da venda original cancelada; não gera lançamento
+  TRANSFERENCIA // SPEC-029 (RF24): conta a receber na data de recebimento escolhida, como o PIX
 }
 
 // SPEC-026 (OPEN-008): forma do pagamento ou recebimento de uma conta. Nula nos pagamentos
@@ -897,12 +898,12 @@ model Parcela {
   pagamentoId String   @db.Uuid
   numero      Int
   valor       Decimal  @db.Decimal(10, 2)
-  vencimento  DateTime // RF28: mensal, a partir da data da venda; RN11: centavos de diferença na 1ª parcela
+  vencimento  DateTime // RF28: crédito mensal a partir da data da venda (RN11: centavos na 1ª); SPEC-029: débito no dia seguinte, as outras formas na data de recebimento
   // Sem status próprio: a situação de pagamento é o status da ContaPagarReceber (RN22)
 
   negocio   Negocio            @relation(fields: [negocioId], references: [id])
   pagamento Pagamento          @relation(fields: [pagamentoId], references: [id])
-  conta     ContaPagarReceber? // RN10: cada parcela origina uma conta a receber
+  conta     ContaPagarReceber? // RN10, RN45: cada parcela origina uma conta a receber
 
   @@index([negocioId])
   @@index([pagamentoId])
@@ -1030,7 +1031,7 @@ model LancamentoFinanceiro {
 model ContaPagarReceber {
   id              String              @id @default(uuid()) @db.Uuid
   negocioId       String              @db.Uuid
-  parcelaId       String?             @unique @db.Uuid // preenchido quando originada de uma Parcela de cartão (RN10)
+  parcelaId       String?             @unique @db.Uuid // conta de venda: originada de uma Parcela (RN10; SPEC-029: toda forma, RN45)
   despesaFixaId   String?             @db.Uuid // RF67: conta gerada a partir de despesa fixa (ou DAS)
   competencia     DateTime? // RF67: 1º dia do mês de referência
   tipo            TipoConta

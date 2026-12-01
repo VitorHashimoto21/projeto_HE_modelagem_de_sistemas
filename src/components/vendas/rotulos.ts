@@ -8,6 +8,7 @@ export const ROTULO_FORMA: Record<FormaPagamento, string> = {
   DEBITO: "Débito",
   CREDITO: "Crédito",
   CREDITO_TROCA: "Crédito de troca",
+  TRANSFERENCIA: "Transferência",
 };
 
 export const ROTULO_CONTA: Record<StatusConta, string> = {

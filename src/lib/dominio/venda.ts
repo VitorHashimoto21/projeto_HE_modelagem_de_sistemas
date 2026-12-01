@@ -3,11 +3,40 @@
  * calculado em centavos inteiros; quantidades, em milésimos (até 3 casas).
  */
 
-export const FORMAS_DE_PAGAMENTO = { DINHEIRO: "Dinheiro", PIX: "PIX", DEBITO: "Débito", CREDITO: "Crédito" } as const;
+import { somarDias } from "@/lib/dominio/estoque";
+
+/** Formas de pagamento da venda, na ordem da tela; Transferência pela SPEC-029 (RF24). */
+export const FORMAS_DE_PAGAMENTO = { DINHEIRO: "Dinheiro", PIX: "PIX", TRANSFERENCIA: "Transferência", DEBITO: "Débito", CREDITO: "Crédito" } as const;
 export type FormaDePagamento = keyof typeof FORMAS_DE_PAGAMENTO;
 
-/** Formas que entram no caixa na hora (RN09); o crédito vira contas a receber (RN10). */
-export const ehImediato = (f: FormaDePagamento) => f !== "CREDITO";
+/**
+ * SPEC-029 (RN09, RN10, RN45): toda forma gera conta a receber. Os cartões seguem a maquininha (o débito
+ * vence no dia seguinte, o crédito todo mês) e são recebidos sozinhos no vencimento. As outras formas
+ * vencem na data de recebimento escolhida e só são recebidas por uma pessoa: no Financeiro ou, no registro
+ * da venda, com "Recebido agora".
+ */
+export const ehCartao = (f: FormaDePagamento) => f === "DEBITO" || f === "CREDITO";
+
+/** "Recebido agora" marcado por padrão (OPEN-010): só no Dinheiro. */
+export const recebidoAgoraPorPadrao = (f: FormaDePagamento) => f === "DINHEIRO";
+
+/** Último dia aceito para o recebimento (SPEC-029, 5.1): 12 meses depois da venda, o horizonte do crédito em 12x. */
+export const limiteDoRecebimento = (diaDaVenda: string) => vencimentoDaParcela(diaDaVenda, 12);
+
+/** O recebimento fica entre o dia da venda e 12 meses depois (dias locais AAAA-MM-DD). */
+export const recebimentoValido = (diaDaVenda: string, recebimento: string) =>
+  /^\d{4}-\d{2}-\d{2}$/.test(recebimento) && !Number.isNaN(Date.parse(`${recebimento}T00:00:00Z`)) && recebimento >= diaDaVenda && recebimento <= limiteDoRecebimento(diaDaVenda);
+
+/**
+ * Vencimentos das contas de um pagamento (SPEC-029, 5.2), um por parcela: no crédito, mensais (OPEN-003 da
+ * SPEC-008); no débito, o dia seguinte; nas outras formas, a data de recebimento (o dia da venda quando
+ * "Recebido agora").
+ */
+export function vencimentosDoPagamento(p: { forma: FormaDePagamento; parcelas: number; recebimentoEm?: string | null; recebidoAgora?: boolean }, diaDaVenda: string): string[] {
+  if (p.forma === "CREDITO") return Array.from({ length: p.parcelas }, (_, i) => vencimentoDaParcela(diaDaVenda, i + 1));
+  if (p.forma === "DEBITO") return [somarDias(diaDaVenda, 1)];
+  return [p.recebidoAgora ? diaDaVenda : (p.recebimentoEm ?? diaDaVenda)];
+}
 
 export const MAX_PARCELAS = 12;
 export const DIAS_RETROATIVOS = 7; // OPEN-002

@@ -67,14 +67,17 @@ async function venda(data: Date, valor: number, extra: { status?: "CONCLUIDA" | 
 }
 
 /** Venda pela frente de caixa (SPEC-008): pagamentos, parcelas e lançamentos de verdade. */
+// SPEC-029: a venda de apoio parte de pagamentos já recebidos ("Recebido agora" fora dos cartões).
+const recebidas = (pagamentos: { forma: string; valor: number; parcelas?: number }[]) =>
+  pagamentos.map((p) => (p.forma === "DEBITO" || p.forma === "CREDITO" ? p : { recebidoAgora: true, ...p }));
 async function vender(pagamentos: { forma: string; valor: number; parcelas?: number }[]) {
   const total = pagamentos.reduce((s, p) => s + p.valor, 0);
   const item = await base.item.create({
     data: { negocioId: negocioA, tipo: "SERVICO", nome: `Serviço ${randomUUID()}`, nomeChave: randomUUID(), categoria: "BELEZA", unidadeMedida: "un", custoBase: 1, precoAtual: total },
   });
   const r = await vendas.registrarVenda(
-    { carrinho: JSON.stringify({ id: randomUUID(), linhas: [{ itemId: item.id, quantidade: 1 }], pagamentos }) },
-    { vendas: criarConsultasDeVendas(cliente(), negocioA), usuarioId: usuario, hoje: HOJE, agora: new Date() },
+    { carrinho: JSON.stringify({ id: randomUUID(), linhas: [{ itemId: item.id, quantidade: 1 }], pagamentos: recebidas(pagamentos) }) },
+    { vendas: criarConsultasDeVendas(cliente(), negocioA), usuarioId: usuario, hoje: HOJE, agora: new Date(), podeReceber: true },
   );
   if (r.status !== "registrada") throw new Error(JSON.stringify(r));
 }
@@ -236,6 +239,7 @@ describe("consultas da SPEC-016 (T05)", () => {
       ["Dinheiro", 3000],
       ["Crédito", 30000],
       ["Débito", 0],
+      ["Transferência", 0], // SPEC-029 (RF24)
     ]);
     expect(await deps(negocioB).dashboard.formasDoMes(HOJE)).toEqual([]);
   });

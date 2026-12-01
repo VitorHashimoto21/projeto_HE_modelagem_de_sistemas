@@ -7,23 +7,23 @@ import {
   acertoDoCancelamento,
   custoUnitarioComMateriais,
   dividirEmParcelas,
-  ehImediato,
   FORMAS_DE_PAGAMENTO,
   FORMAS_DE_REEMBOLSO,
   materiaisPadraoDaLinha,
   paraCentavos,
   subtotalEmCentavos,
-  vencimentoDaParcela,
+  vencimentosDoPagamento,
   type FormaDeReembolso,
 } from "@/lib/dominio/venda";
 import type { DadosDoCarrinho } from "@/lib/vendas/validacao";
 import type { ClienteDoNegocio } from "./cliente-do-negocio";
 import { EstoqueInsuficiente, instanteDaOcorrencia, movimentar } from "./estoque";
+import { pagarConta } from "./financeiro";
 
 /**
  * Vendas do negócio ativo (SPEC-008). A venda inteira é uma transação (INV-001): número,
- * venda, itens, baixas de estoque (primitiva da SPEC-007), pagamentos, lançamentos e
- * parcelas com contas a receber. Preço e custo vêm sempre do banco (INV-002, INV-007), salvo os
+ * venda, itens, baixas de estoque (primitiva da SPEC-007), pagamentos e parcelas com contas a
+ * receber (SPEC-029: de toda forma; o caixa só recebe pelo recebimento das contas, RN45). Preço e custo vêm sempre do banco (INV-002, INV-007), salvo os
  * ajustes da SPEC-017: preço da linha (com Vendas — editar e motivo) e materiais usados.
  * O cancelamento e a troca (SPEC-011) desfazem esses efeitos numa única transação.
  */
@@ -371,55 +371,50 @@ export function criarConsultasDeVendas(cliente: ClienteDoNegocio, negocioId: str
       await tx.pagamento.create({ data: { negocioId, vendaId: venda.id, forma: "CREDITO_TROCA", valor: reais(troca.creditoTrocaCentavos), parcelas: 1 } });
     }
 
-    // Pagamentos (RN09, RN10, RN11).
+    // Pagamentos (SPEC-029: RN09, RN10, RN11, RN45): toda forma gera conta a receber, uma por parcela; o
+    // caixa só muda pelo recebimento da conta. Com "Recebido agora" (Dinheiro, PIX e Transferência; a
+    // permissão é conferida no serviço), a conta é recebida aqui mesmo, na data da venda, por quem vendeu.
     for (const p of c.pagamentos) {
       const pagamento = await tx.pagamento.create({
         data: { negocioId, vendaId: venda.id, forma: p.forma, valor: reais(p.valorCentavos), parcelas: p.parcelas },
         select: { id: true },
       });
-      if (ehImediato(p.forma)) {
-        // A forma vai na descrição para distinguir os lançamentos de um pagamento misto no
-        // extrato (como já acontece no reembolso).
-        await tx.lancamentoFinanceiro.create({
-          data: {
-            negocioId,
-            vendaId: venda.id,
-            origem: "VENDA",
-            tipo: "ENTRADA",
-            categoria: "VENDAS",
-            descricao: `Venda nº ${venda.numero} — ${FORMAS_DE_PAGAMENTO[p.forma]}`,
-            valor: reais(p.valorCentavos),
-            data,
-            usuarioId,
-          },
-        });
-        continue;
-      }
-      const valores = dividirEmParcelas(p.valorCentavos, p.parcelas);
+      const valores = p.forma === "CREDITO" ? dividirEmParcelas(p.valorCentavos, p.parcelas) : [p.valorCentavos];
+      const vencimentos = vencimentosDoPagamento(p, c.dia);
       for (let k = 1; k <= valores.length; k++) {
-        const vencimento = meioDia(vencimentoDaParcela(c.dia, k));
+        const vencimento = meioDia(vencimentos[k - 1]);
         const parcela = await tx.parcela.create({
           data: { negocioId, pagamentoId: pagamento.id, numero: k, valor: reais(valores[k - 1]), vencimento },
           select: { id: true },
         });
-        await tx.contaPagarReceber.create({
+        const conta = await tx.contaPagarReceber.create({
           data: {
             negocioId,
             parcelaId: parcela.id,
             tipo: "RECEBER",
             categoria: "VENDAS",
-            descricao: `Venda nº ${venda.numero} — parcela ${k}/${valores.length}`,
+            descricao: p.forma === "CREDITO" ? `Venda nº ${venda.numero} — parcela ${k}/${valores.length}` : `Venda nº ${venda.numero} — ${FORMAS_DE_PAGAMENTO[p.forma]}`,
             valorTotal: reais(valores[k - 1]),
             vencimento,
             status: "ABERTA",
           },
+          select: { id: true },
         });
+        if (p.recebidoAgora && p.forma !== "CREDITO" && p.forma !== "DEBITO") {
+          await pagarConta(tx, negocioId, { contaId: conta.id, valorCentavos: valores[k - 1], data, usuarioId, forma: p.forma });
+        }
       }
     }
     return venda;
   }
 
   return {
+    /** SPEC-029 (5.1, item 3): taxa média da maquininha (RF51), em %, para o texto dos cartões; zero se não informada. */
+    async taxaDaMaquininha(): Promise<number> {
+      const negocio = await cliente.negocio.findFirst({ select: { taxaCartaoMedia: true } });
+      return negocio ? Number(String(negocio.taxaCartaoMedia)) : 0;
+    },
+
     /** SPEC-021: opção "Emito nota fiscal de produtos" (condição do aviso de cliente incompleto, SPEC-022 5.4). */
     async emiteNotaDeProduto(): Promise<boolean> {
       const negocio = await cliente.negocio.findFirst({ select: { emiteNotaDeProduto: true } });

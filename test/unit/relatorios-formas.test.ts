@@ -14,6 +14,7 @@ describe("somarFormas", () => {
       { nome: "Dinheiro", valorCentavos: 1500 },
       { nome: "Crédito", valorCentavos: 3000 },
       { nome: "Débito", valorCentavos: 0 },
+      { nome: "Transferência", valorCentavos: 0 }, // SPEC-029 (RF24)
     ]);
   });
 });

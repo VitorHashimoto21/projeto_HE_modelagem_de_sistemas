@@ -44,6 +44,11 @@ export default async function DetalheDaVenda({ params, searchParams }: PageProps
   const podeVender = pode(membro.permissoes, "vendas", "criar");
   const podeCancelar = pode(membro.permissoes, "vendas", "excluir") && v.status === "CONCLUIDA";
   const cancelada = v.status === "CANCELADA";
+  // SPEC-029 (5.1, item 5): o que ficou a receber das contas da venda (sem as canceladas).
+  const aReceber = v.pagamentos
+    .flatMap((p) => p.parcelas)
+    .filter((pa) => pa.status === "ABERTA" || pa.status === "PARCIAL")
+    .reduce((s, pa) => s + Math.round(pa.valor * 100) - Math.round(pa.valorPago * 100), 0);
 
   return (
     <div className="space-y-6">
@@ -70,7 +75,10 @@ export default async function DetalheDaVenda({ params, searchParams }: PageProps
             )
           }
         >
-          <p className="font-semibold">{busca.jaRegistrada ? `Esta venda já tinha sido registrada (nº ${v.numero}).` : `Venda nº ${v.numero} registrada.`}</p>
+          <p className="font-semibold">
+            {busca.jaRegistrada ? `Esta venda já tinha sido registrada (nº ${v.numero}).` : `Venda nº ${v.numero} registrada.`}
+            {aReceber > 0 && ` A receber: ${brl(aReceber / 100)}.`}
+          </p>
         </AvisoDaPagina>
       )}
       {busca.cancelada && v.cancelamento && (
@@ -138,7 +146,8 @@ export default async function DetalheDaVenda({ params, searchParams }: PageProps
                       {p.parcelas.map((pa) => (
                         <li key={pa.numero} className="flex flex-wrap items-center justify-between gap-2">
                           <span>
-                            Parcela {pa.numero}/{p.parcelas.length}, vence {dataBrasileira(pa.vencimento)}
+                            {/* SPEC-029: as formas que não são crédito têm uma conta só, com a data de recebimento. */}
+                            {p.forma === "CREDITO" ? `Parcela ${pa.numero}/${p.parcelas.length}, vence ${dataBrasileira(pa.vencimento)}` : `Recebimento em ${dataBrasileira(pa.vencimento)}`}
                           </span>
                           <span className="inline-flex items-center gap-2 tabular-nums">
                             {brl(pa.valor)}

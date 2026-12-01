@@ -224,6 +224,7 @@ describe("relatórios", () => {
       ["Dinheiro", 0],
       ["Crédito", 10000],
       ["Débito", 5000],
+      ["Transferência", 0], // SPEC-029 (RF24)
     ]);
     expect(comTaxa).toMatchObject({ taxaCartao: 3.5, taxaCentavos: 525 }); // 3,5% de R$ 150
     // Sem a taxa (quem não vê o Financeiro): só o gráfico.

@@ -2,7 +2,18 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { somarDias } from "@/lib/dominio/estoque";
 import { PREDEFINICOES, pode } from "@/lib/dominio/permissoes";
-import { dividirEmParcelas, subtotalEmCentavos, totalEmCentavos, troco, vencimentoDaParcela } from "@/lib/dominio/venda";
+import {
+  dividirEmParcelas,
+  ehCartao,
+  limiteDoRecebimento,
+  recebidoAgoraPorPadrao,
+  recebimentoValido,
+  subtotalEmCentavos,
+  totalEmCentavos,
+  troco,
+  vencimentoDaParcela,
+  vencimentosDoPagamento,
+} from "@/lib/dominio/venda";
 import { menuDoMembro } from "@/lib/equipe/menu";
 import { MENSAGENS_VENDA as M, validarCarrinho } from "@/lib/vendas/validacao";
 
@@ -54,7 +65,7 @@ describe("T02 — validação do carrinho (CA-05)", () => {
     const r = validarCarrinho({ ...valido, linhas: [{ itemId: ITEM, quantidade: "0,5" }, { itemId: ITEM, quantidade: 1.25, precoVisto: 18 }] }, HOJE);
     expect(r).toEqual({
       ok: true,
-      dados: { id: ID, dia: HOJE, clienteId: null, linhas: [{ itemId: ITEM, quantidade: 1.75, precoVistoCentavos: 1800 }], pagamentos: [{ forma: "PIX", valorCentavos: 3600, parcelas: 1 }] },
+      dados: { id: ID, dia: HOJE, clienteId: null, linhas: [{ itemId: ITEM, quantidade: 1.75, precoVistoCentavos: 1800 }], pagamentos: [{ forma: "PIX", valorCentavos: 3600, parcelas: 1, recebimentoEm: HOJE, recebidoAgora: false }] },
     });
   });
 
@@ -98,5 +109,67 @@ describe("T13 — permissões da venda (SPEC-005)", () => {
     expect(menuDoMembro("COLABORADOR", c).map((i) => i.rotulo)).toEqual(expect.arrayContaining(["Nova venda", "Vendas"]));
     const soVer = { ...c, vendas: { ver: true, criar: false, editar: false, excluir: false } };
     expect(menuDoMembro("COLABORADOR", soVer).map((i) => i.rotulo)).not.toContain("Nova venda");
+  });
+});
+
+// SPEC-029 (seção 12, T01): contas de toda forma, data de recebimento e "Recebido agora".
+describe("SPEC-029 — T01: vencimentos e validação dos pagamentos", () => {
+  const base = { id: ID, linhas: [{ itemId: ITEM, quantidade: "1" }] };
+
+  it("vencimento de cada forma: crédito mensal, débito no dia seguinte, as outras na data de recebimento", () => {
+    expect(vencimentosDoPagamento({ forma: "CREDITO", parcelas: 3 }, "2026-12-01")).toEqual(["2027-01-01", "2027-02-01", "2027-03-01"]);
+    expect(vencimentosDoPagamento({ forma: "DEBITO", parcelas: 1 }, "2026-12-31")).toEqual(["2027-01-01"]);
+    expect(vencimentosDoPagamento({ forma: "PIX", parcelas: 1, recebimentoEm: "2026-12-10" }, "2026-12-01")).toEqual(["2026-12-10"]);
+    expect(vencimentosDoPagamento({ forma: "TRANSFERENCIA", parcelas: 1, recebimentoEm: null }, "2026-12-01")).toEqual(["2026-12-01"]);
+    // Com "Recebido agora", a data da venda, mesmo que outra data tenha vindo.
+    expect(vencimentosDoPagamento({ forma: "DINHEIRO", parcelas: 1, recebimentoEm: "2026-12-10", recebidoAgora: true }, "2026-12-01")).toEqual(["2026-12-01"]);
+  });
+
+  it("só os cartões são recebidos sozinhos; o Dinheiro vem com \"Recebido agora\" (OPEN-002, OPEN-010)", () => {
+    expect(ehCartao("DEBITO") && ehCartao("CREDITO")).toBe(true);
+    expect(ehCartao("PIX") || ehCartao("DINHEIRO") || ehCartao("TRANSFERENCIA")).toBe(false);
+    expect(recebidoAgoraPorPadrao("DINHEIRO")).toBe(true);
+    expect(recebidoAgoraPorPadrao("PIX") || recebidoAgoraPorPadrao("TRANSFERENCIA")).toBe(false);
+  });
+
+  it("data de recebimento do dia da venda a 12 meses depois (5.1)", () => {
+    expect(limiteDoRecebimento("2026-12-01")).toBe("2027-12-01");
+    expect(recebimentoValido("2026-12-01", "2026-12-01")).toBe(true);
+    expect(recebimentoValido("2026-12-01", "2027-12-01")).toBe(true);
+    expect(recebimentoValido("2026-12-01", "2027-12-02")).toBe(false);
+    expect(recebimentoValido("2026-12-01", "2026-11-30")).toBe(false);
+    expect(recebimentoValido("2026-12-01", "2026-13-01")).toBe(false);
+  });
+
+  it("aceita Transferência, a data combinada e o \"Recebido agora\"; a mesma forma pode se repetir (CA-04, CA-07)", () => {
+    const r = validarCarrinho(
+      {
+        ...base,
+        pagamentos: [
+          { forma: "PIX", valor: "50", recebidoAgora: true },
+          { forma: "PIX", valor: "50", recebimentoEm: "2026-10-19" },
+          { forma: "TRANSFERENCIA", valor: "10" },
+          { forma: "DEBITO", valor: "10" },
+        ],
+      },
+      HOJE,
+    );
+    expect(r.ok && r.dados.pagamentos).toEqual([
+      { forma: "PIX", valorCentavos: 5000, parcelas: 1, recebimentoEm: HOJE, recebidoAgora: true },
+      { forma: "PIX", valorCentavos: 5000, parcelas: 1, recebimentoEm: "2026-10-19", recebidoAgora: false },
+      { forma: "TRANSFERENCIA", valorCentavos: 1000, parcelas: 1, recebimentoEm: HOJE, recebidoAgora: false },
+      { forma: "DEBITO", valorCentavos: 1000, parcelas: 1, recebimentoEm: null, recebidoAgora: false },
+    ]);
+  });
+
+  it.each<[string, Record<string, unknown>, string]>([
+    ["recebimento antes da venda", { forma: "PIX", valor: 10, recebimentoEm: "2026-10-08" }, M.recebimentoInvalido],
+    ["recebimento depois de 12 meses", { forma: "PIX", valor: 10, recebimentoEm: "2027-10-10" }, M.recebimentoInvalido],
+    ["recebimento inválido", { forma: "DINHEIRO", valor: 10, recebimentoEm: "amanhã" }, M.recebimentoInvalido],
+    ["\"Recebido agora\" no débito", { forma: "DEBITO", valor: 10, recebidoAgora: true }, M.recebidoAgoraNoCartao],
+    ["\"Recebido agora\" no crédito", { forma: "CREDITO", valor: 10, parcelas: 2, recebidoAgora: true }, M.recebidoAgoraNoCartao],
+  ])("recusa: %s", (_, pagamento, mensagem) => {
+    const r = validarCarrinho({ ...base, pagamentos: [pagamento] }, HOJE);
+    expect(r).toEqual({ ok: false, erros: { pagamentos: mensagem } });
   });
 });

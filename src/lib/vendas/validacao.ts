@@ -3,12 +3,14 @@ import { casasDecimais, lerNumero } from "@/lib/dominio/catalogo";
 import { diasEntre } from "@/lib/dominio/estoque";
 import {
   DIAS_RETROATIVOS,
+  ehCartao,
   FORMAS_DE_PAGAMENTO,
   FORMAS_DE_REEMBOLSO,
   MAX_MOTIVO_AJUSTE,
   MAX_PARCELAS,
   MOTIVOS_CANCELAMENTO,
   paraCentavos,
+  recebimentoValido,
   type FormaDePagamento,
   type FormaDeReembolso,
   type MotivoDeCancelamento,
@@ -46,6 +48,10 @@ export const MENSAGENS_VENDA = {
   motivoAjusteObrigatorio: "Informe o motivo do ajuste de preço",
   motivoAjusteLongo: `Use no máximo ${MAX_MOTIVO_AJUSTE} caracteres`,
   ajusteNaTroca: "Na troca, os itens usam o preço e os materiais do catálogo.",
+  // SPEC-029 (5.10)
+  recebimentoInvalido: "Use uma data entre o dia da venda e 12 meses depois",
+  recebidoAgoraNoCartao: "Os cartões são recebidos sozinhos no vencimento.",
+  recebidoAgoraSemPermissao: 'Só quem registra recebimentos no Financeiro pode marcar "Recebido agora".',
 } as const;
 
 /** Ajustes da linha (SPEC-017): materiais = total usado na linha (OPEN-002); preço com motivo. */
@@ -57,7 +63,11 @@ export type LinhaDoCarrinho = {
   materiais?: { materialId: string; quantidade: number }[] | null;
   ajustePreco?: AjusteDePreco | null;
 };
-export type PagamentoDoCarrinho = { forma: FormaDePagamento; valorCentavos: number; parcelas: number };
+/**
+ * SPEC-029 (5.1): em Dinheiro, PIX e Transferência, a data de recebimento (padrão: o dia da venda) e
+ * "Recebido agora" (só com Financeiro — criar, conferido no servidor). Nos cartões, os dois ficam vazios.
+ */
+export type PagamentoDoCarrinho = { forma: FormaDePagamento; valorCentavos: number; parcelas: number; recebimentoEm?: string | null; recebidoAgora?: boolean };
 export type DadosDoCarrinho = {
   /** Identificador do carrinho = id da venda (proteção contra envio duplicado, INV-009). */
   id: string;
@@ -153,7 +163,23 @@ export function validarCarrinho(entrada: unknown, hoje: string, opcoes: { troca?
       erros.pagamentos = MENSAGENS_VENDA.parcelasInvalidas;
       continue;
     }
-    pagamentos.push({ forma, valorCentavos: paraCentavos(valor), parcelas });
+    // SPEC-029: a data de recebimento e o "Recebido agora" só nas formas que não são cartão.
+    const recebidoAgora = p.recebidoAgora === true;
+    const bruta = typeof p.recebimentoEm === "string" && p.recebimentoEm ? p.recebimentoEm : null;
+    if (ehCartao(forma)) {
+      if (recebidoAgora) {
+        erros.pagamentos = MENSAGENS_VENDA.recebidoAgoraNoCartao;
+        continue;
+      }
+      pagamentos.push({ forma, valorCentavos: paraCentavos(valor), parcelas, recebimentoEm: null, recebidoAgora: false });
+      continue;
+    }
+    const recebimentoEm = recebidoAgora ? dia : (bruta ?? dia);
+    if (!erros.dia && !recebimentoValido(dia, recebimentoEm)) {
+      erros.pagamentos = MENSAGENS_VENDA.recebimentoInvalido;
+      continue;
+    }
+    pagamentos.push({ forma, valorCentavos: paraCentavos(valor), parcelas, recebimentoEm, recebidoAgora });
   }
 
   if (Object.keys(erros).length) return { ok: false, erros };
