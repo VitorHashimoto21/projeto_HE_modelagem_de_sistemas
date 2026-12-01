@@ -69,10 +69,10 @@ export function criarConsultasDoDashboard(cliente: ClienteDoNegocio, negocioId: 
     },
 
     /** Quanto entrou por forma de pagamento nas vendas concluídas do mês (SPEC-016, 5.5); crédito de troca fica fora. */
-    async formasDoMes(hoje: string): Promise<{ forma: "PIX" | "DINHEIRO" | "DEBITO" | "CREDITO"; valorCentavos: number }[]> {
+    async formasDoMes(hoje: string): Promise<{ forma: "PIX" | "DINHEIRO" | "DEBITO" | "CREDITO" | "TRANSFERENCIA"; valorCentavos: number }[]> {
       const { inicio } = intervaloDaCompetencia(competenciaDoDia(hoje));
       const ate = intervaloDoDia(hoje).fim;
-      const linhas = await cliente.$queryRaw<{ forma: "PIX" | "DINHEIRO" | "DEBITO" | "CREDITO"; total: unknown }[]>`
+      const linhas = await cliente.$queryRaw<{ forma: "PIX" | "DINHEIRO" | "DEBITO" | "CREDITO" | "TRANSFERENCIA"; total: unknown }[]>`
         SELECT p.forma, SUM(p.valor) AS total
         FROM "Pagamento" p JOIN "Venda" v ON v.id = p."vendaId"
         WHERE v."negocioId" = ${negocioId}::uuid AND v.status = 'CONCLUIDA' AND v."data" >= ${inicio} AND v."data" < ${ate}

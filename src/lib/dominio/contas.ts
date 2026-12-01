@@ -72,7 +72,7 @@ export function rotaDoCadastroDaPessoa(
 /** Origem da conta (5.6): manual, gerada por uma despesa fixa, por uma venda no cartão ou por uma compra (SPEC-027). */
 export const ORIGENS_DA_CONTA = ["manual", "despesa", "venda", "compra"] as const;
 export type OrigemDaConta = (typeof ORIGENS_DA_CONTA)[number];
-export const ROTULO_ORIGEM: Record<OrigemDaConta, string> = { manual: "Manual", despesa: "Despesa fixa", venda: "Venda no cartão", compra: "Compra" };
+export const ROTULO_ORIGEM: Record<OrigemDaConta, string> = { manual: "Manual", despesa: "Despesa fixa", venda: "Venda", compra: "Compra" };
 
 export const MENSAGENS_DOS_FILTROS = {
   dataInvalida: "Data inválida.",

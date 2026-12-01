@@ -24,6 +24,8 @@ const deps = (m: ContextoDoMembro): servicos.DependenciasDaVenda => {
     agora,
     // SPEC-017 (OPEN-005): ajustar o preço da linha exige também Vendas — editar (conferido no servidor).
     podeAjustarPreco: pode(m.permissoes, "vendas", "editar"),
+    // SPEC-029 (OPEN-009): "Recebido agora" exige Financeiro — criar (conferido no servidor).
+    podeReceber: pode(m.permissoes, "financeiro", "criar"),
   };
 };
 

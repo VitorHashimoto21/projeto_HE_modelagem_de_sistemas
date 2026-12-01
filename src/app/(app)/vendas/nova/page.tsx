@@ -19,7 +19,15 @@ export const metadata: Metadata = { title: "Nova venda" };
 export default async function NovaVenda() {
   const membro = await exigirPermissao("vendas", "criar");
   const c = vendas(membro);
-  const [itens, clientes, foraPorNcm, emiteNota] = await Promise.all([c.itensVendaveis(), c.clientes(), c.foraDaVendaPorFaltaDeNcm(), c.emiteNotaDeProduto()]);
+  // SPEC-016 (N5): a taxa média só aparece para quem vê o Financeiro.
+  const veFinanceiro = pode(membro.permissoes, "financeiro", "ver");
+  const [itens, clientes, foraPorNcm, emiteNota, taxa] = await Promise.all([
+    c.itensVendaveis(),
+    c.clientes(),
+    c.foraDaVendaPorFaltaDeNcm(),
+    c.emiteNotaDeProduto(),
+    veFinanceiro ? c.taxaDaMaquininha() : Promise.resolve(0),
+  ]);
   const podeAjustarPreco = pode(membro.permissoes, "vendas", "editar");
 
   return (
@@ -48,6 +56,9 @@ export default async function NovaVenda() {
         emiteNotaDeProduto={emiteNota}
         podeEditarClientes={pode(membro.permissoes, "vendas", "editar")}
         podeAjustarPreco={podeAjustarPreco}
+        // SPEC-029 (OPEN-009, OPEN-010): "Recebido agora" só para quem registra recebimentos.
+        podeReceber={pode(membro.permissoes, "financeiro", "criar")}
+        taxaDaMaquininha={taxa}
         itens={itens.map((i) => ({
           id: i.id,
           nome: i.nome,

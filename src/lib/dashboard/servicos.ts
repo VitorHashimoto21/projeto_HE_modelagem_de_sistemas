@@ -122,7 +122,7 @@ export async function carregarFaixa(deps: DependenciasDoDashboard): Promise<Dado
 
 export type FormasDoMes = { itens: { nome: string; valorCentavos: number }[]; taxaCartao: number; taxaCentavos: number };
 
-const NOMES_DAS_FORMAS = { PIX: "PIX", DINHEIRO: "Dinheiro", CREDITO: "Crédito", DEBITO: "Débito" } as const;
+const NOMES_DAS_FORMAS = { PIX: "PIX", DINHEIRO: "Dinheiro", CREDITO: "Crédito", DEBITO: "Débito", TRANSFERENCIA: "Transferência" } as const;
 
 /** Formas de pagamento do mês, na ordem fixa das cores, e quanto a maquininha leva (taxa média dos parâmetros). */
 export async function carregarFormas(deps: DependenciasDoDashboard): Promise<FormasDoMes> {

@@ -25,7 +25,14 @@ export default async function TrocarVenda({ params }: PageProps<"/vendas/[id]/tr
     throw e;
   });
   if (p.status === "CANCELADA") redirect(`/vendas/${p.id}`);
-  const [itens, clientes, foraPorNcm, emiteNota] = await Promise.all([c.itensVendaveis(), c.clientes(), c.foraDaVendaPorFaltaDeNcm(), c.emiteNotaDeProduto()]);
+  const veFinanceiro = pode(membro.permissoes, "financeiro", "ver");
+  const [itens, clientes, foraPorNcm, emiteNota, taxa] = await Promise.all([
+    c.itensVendaveis(),
+    c.clientes(),
+    c.foraDaVendaPorFaltaDeNcm(),
+    c.emiteNotaDeProduto(),
+    veFinanceiro ? c.taxaDaMaquininha() : Promise.resolve(0),
+  ]);
   // O estoque da venda original volta antes da baixa da troca: o aviso da tela já considera isso.
   const devolve = new Map(p.devolucoes.map((d) => [d.itemId, d.quantidade]));
   const comDevolucao = (itemId: string, saldo: number) => saldo + (devolve.get(itemId) ?? 0);
@@ -45,6 +52,8 @@ export default async function TrocarVenda({ params }: PageProps<"/vendas/[id]/tr
         emiteNotaDeProduto={emiteNota}
         podeEditarClientes={pode(membro.permissoes, "vendas", "editar")}
         troca={{ vendaId: p.id, numero: p.numero, limiteCentavos: p.valorTotalCentavos, recebidoCentavos: p.recebidoCentavos }}
+        podeReceber={pode(membro.permissoes, "financeiro", "criar")}
+        taxaDaMaquininha={taxa}
         itens={itens.map((i) => ({
           id: i.id,
           nome: i.nome,

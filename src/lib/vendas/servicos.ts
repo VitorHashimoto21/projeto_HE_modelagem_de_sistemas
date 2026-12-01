@@ -67,7 +67,16 @@ export type DependenciasDaVenda = {
   agora: Date;
   /** SPEC-017 (OPEN-005): Vendas — editar permite ajustar o preço da linha. */
   podeAjustarPreco?: boolean;
+  /** SPEC-029 (OPEN-009, OPEN-010): Financeiro — criar permite marcar "Recebido agora". */
+  podeReceber?: boolean;
 };
+
+/**
+ * SPEC-029 (INV-003): "Recebido agora" sem Financeiro — criar recusa a venda inteira, para nada ser gravado
+ * diferente do que a pessoa viu. A tela nem mostra a opção; só um envio forjado chega aqui.
+ */
+const recebeSemPermissao = (pagamentos: { recebidoAgora?: boolean }[], deps: DependenciasDaVenda) =>
+  !deps.podeReceber && pagamentos.some((p) => p.recebidoAgora);
 
 /** Registrar a venda (5.2). O carrinho chega como JSON no campo "carrinho". */
 export async function registrarVenda(campos: Record<string, string>, deps: DependenciasDaVenda): Promise<EstadoDaVenda> {
@@ -79,6 +88,7 @@ export async function registrarVenda(campos: Record<string, string>, deps: Depen
   }
   const v = validarCarrinho(bruto, deps.hoje);
   if (!v.ok) return { status: "erro", erros: v.erros, mensagem: v.erros.carrinho };
+  if (recebeSemPermissao(v.dados.pagamentos, deps)) return { status: "erro", mensagem: MENSAGENS_VENDA.recebidoAgoraSemPermissao };
   try {
     const r = await deps.vendas.registrar(v.dados, deps.usuarioId, deps.agora, { podeAjustarPreco: deps.podeAjustarPreco ?? false });
     return { status: "registrada", vendaId: r.id, numero: r.numero, jaExistia: r.jaExistia };
@@ -146,6 +156,7 @@ export async function trocarVenda(vendaId: string, campos: Record<string, string
     const erros = { ...(v.ok ? {} : v.erros), ...(c.ok ? {} : c.erros) };
     return { status: "erro", erros, mensagem: c.ok ? undefined : (c.erros.carrinho ?? Object.values(c.erros)[0]) };
   }
+  if (recebeSemPermissao(c.dados.pagamentos, deps)) return { status: "erro", mensagem: MENSAGENS_VENDA.recebidoAgoraSemPermissao };
   try {
     const r = await deps.vendas.cancelar(vendaId, { ...v.dados, troca: c.dados }, deps.usuarioId, deps.agora);
     return { status: "cancelada", ...r };

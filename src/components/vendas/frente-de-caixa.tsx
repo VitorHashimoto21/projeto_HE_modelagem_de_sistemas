@@ -14,12 +14,15 @@ import {
   acertoDoCancelamento,
   DIAS_RETROATIVOS,
   dividirEmParcelas,
+  ehCartao,
   FORMAS_DE_PAGAMENTO,
   FORMAS_DE_REEMBOLSO,
   MOTIVOS_CANCELAMENTO,
+  limiteDoRecebimento,
   MAX_PARCELAS,
   paraCentavos,
   reaisDeCentavos,
+  recebidoAgoraPorPadrao,
   subtotalEmCentavos,
   troco,
   type FormaDePagamento,
@@ -45,8 +48,11 @@ export type ItemDaFrente = {
 };
 /** SPEC-017: materiais usados na linha (total, OPEN-002) e preço cobrado com motivo; null = padrão do catálogo. */
 type Linha = { itemId: string; quantidade: string; materiais?: Record<string, string> | null; ajuste?: { preco: string; motivo: string } | null };
-/** `auto`: com um só pagamento, o valor acompanha o total até a pessoa editar o campo. */
-type Pagamento = { chave: number; forma: FormaDePagamento; valor: string; parcelas: number; auto?: boolean };
+/**
+ * `auto`: com um só pagamento, o valor acompanha o total até a pessoa editar o campo. SPEC-029 (5.1): fora
+ * dos cartões, a data de recebimento ("" = o dia da venda) e o "Recebido agora".
+ */
+type Pagamento = { chave: number; forma: FormaDePagamento; valor: string; parcelas: number; auto?: boolean; recebimentoEm: string; recebidoAgora: boolean };
 
 /** Modo troca (SPEC-011, OPEN-004): a venda original, o limite e o que já foi recebido. */
 export type TrocaDaFrente = { vendaId: string; numero: number; limiteCentavos: number; recebidoCentavos: number };
@@ -74,6 +80,8 @@ export function FrenteDeCaixa({
   emiteNotaDeProduto = false,
   podeEditarClientes = false,
   clienteInicial = null,
+  podeReceber = false,
+  taxaDaMaquininha = 0,
 }: {
   itens: ItemDaFrente[];
   clientes: ClienteDaVenda[];
@@ -87,7 +95,20 @@ export function FrenteDeCaixa({
   podeEditarClientes?: boolean;
   /** Na troca, o cliente da venda original (SPEC-022, 5.10, item 4); ainda pode ser trocado. */
   clienteInicial?: string | null;
+  /** SPEC-029 (OPEN-009, OPEN-010): Financeiro — criar mostra o "Recebido agora". */
+  podeReceber?: boolean;
+  /** SPEC-029 (5.1, item 3): taxa média da maquininha (só para quem vê o Financeiro; zero esconde o texto). */
+  taxaDaMaquininha?: number;
 }) {
+  const novoPagamento = (chave: number, forma: FormaDePagamento, auto?: boolean): Pagamento => ({
+    chave,
+    forma,
+    valor: "",
+    parcelas: 1,
+    ...(auto ? { auto } : {}),
+    recebimentoEm: "",
+    recebidoAgora: podeReceber && recebidoAgoraPorPadrao(forma),
+  });
   // Na troca, a ação é a de cancelar e trocar; os estados de erro têm a mesma forma e o sucesso redireciona.
   const [estado, executar, enviando] = useActionState(troca ? (acaoTrocarVenda as unknown as typeof acaoRegistrarVenda) : acaoRegistrarVenda, VENDA_INICIAL);
   // Identificador do carrinho = id da venda: reenviar o mesmo carrinho não cria outra venda (INV-009).
@@ -101,7 +122,7 @@ export function FrenteDeCaixa({
   const [novoCliente, setNovoCliente] = useState(false);
   const faltando = emiteNotaDeProduto ? (clientes.find((c) => c.id === clienteId)?.faltando ?? []) : [];
   const [dia, setDia] = useState(hoje);
-  const [pagamentos, setPagamentos] = useState<Pagamento[]>(troca ? [] : [{ chave: 1, forma: "PIX", valor: "", parcelas: 1, auto: true }]);
+  const [pagamentos, setPagamentos] = useState<Pagamento[]>(troca ? [] : [novoPagamento(1, "PIX", true)]);
   const [recebido, setRecebido] = useState("");
   const [motivo, setMotivo] = useState("TROCA");
   const [detalhe, setDetalhe] = useState("");
@@ -218,7 +239,7 @@ export function FrenteDeCaixa({
   function outraForma() {
     // Ao dividir, o valor automático fica fixo no que estava na tela e a pessoa ajusta cada parte.
     const proxima = Math.max(0, ...pagamentos.map((p) => p.chave)) + 1;
-    setPagamentos([...efetivos.map((p) => ({ ...p, auto: false })), { chave: proxima, forma: troca ? "PIX" : "DINHEIRO", valor: "", parcelas: 1 }]);
+    setPagamentos([...efetivos.map((p) => ({ ...p, auto: false })), novoPagamento(proxima, troca ? "PIX" : "DINHEIRO")]);
   }
 
   const carrinhoJson = JSON.stringify({
@@ -232,7 +253,12 @@ export function FrenteDeCaixa({
       ...(l.materiais ? { materiais: Object.entries(l.materiais).map(([materialId, quantidade]) => ({ materialId, quantidade })) } : {}),
       ...(l.ajuste ? { precoAjustado: l.ajuste.preco, motivoAjuste: l.ajuste.motivo } : {}),
     })),
-    pagamentos: efetivos.map((p) => ({ forma: p.forma, valor: p.valor, parcelas: p.forma === "CREDITO" ? p.parcelas : 1 })),
+    pagamentos: efetivos.map((p) => ({
+      forma: p.forma,
+      valor: p.valor,
+      parcelas: p.forma === "CREDITO" ? p.parcelas : 1,
+      ...(ehCartao(p.forma) ? {} : { recebimentoEm: p.recebidoAgora ? null : p.recebimentoEm || dia, recebidoAgora: podeReceber && p.recebidoAgora }),
+    })),
   });
   const unidades = linhasCalc.reduce((s, l) => s + l.q, 0);
   const situacao =
@@ -527,35 +553,26 @@ export function FrenteDeCaixa({
                   <li key={p.chave} className={cn("space-y-2.5", n > 0 && "border-t pt-4")}>
                     <fieldset>
                       <legend className="sr-only">Forma de pagamento{pagamentos.length > 1 ? ` ${n + 1}` : ""}</legend>
-                      <div className="flex items-center gap-2">
-                        <div className="grid min-w-0 flex-1 grid-cols-4 gap-1 rounded-full bg-muted p-1">
-                          {Object.entries(FORMAS_DE_PAGAMENTO).map(([v, r]) => (
-                            <label
-                              key={v}
-                              className="relative grid h-10 cursor-pointer place-items-center rounded-full px-1 text-[13px] font-bold text-foreground transition-colors duration-(--duracao-estado) hover:bg-accent has-checked:bg-estrutura has-checked:text-estrutura-foreground has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring sm:text-sm"
-                            >
-                              <input
-                                type="radio"
-                                name={`forma-${p.chave}`}
-                                value={v}
-                                checked={p.forma === v}
-                                onChange={() => mudarPagamento(p.chave, { forma: v as FormaDePagamento, parcelas: 1 })}
-                                className="sr-only"
-                              />
-                              {r}
-                            </label>
-                          ))}
-                        </div>
-                        {(pagamentos.length > 1 || troca) && (
-                          <button
-                            type="button"
-                            aria-label="Remover forma de pagamento"
-                            onClick={() => setPagamentos(pagamentos.filter((x) => x.chave !== p.chave))}
-                            className={classeDoBotao("fantasma", "icone-sm", "text-status-danger hover:bg-status-danger-bg")}
+                      {/* SPEC-029: cinco formas em duas linhas, na largura toda (o botão de remover fica na linha do valor). */}
+                      <div className="grid min-w-0 grid-cols-3 gap-1 rounded-3xl bg-muted p-1">
+                        {Object.entries(FORMAS_DE_PAGAMENTO).map(([v, r]) => (
+                          <label
+                            key={v}
+                            className="relative grid h-10 cursor-pointer place-items-center rounded-full px-1 text-[13px] font-bold whitespace-nowrap text-foreground transition-colors duration-(--duracao-estado) hover:bg-accent has-checked:bg-estrutura has-checked:text-estrutura-foreground has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring"
                           >
-                            <Trash2 aria-hidden="true" />
-                          </button>
-                        )}
+                            <input
+                              type="radio"
+                              name={`forma-${p.chave}`}
+                              value={v}
+                              checked={p.forma === v}
+                              onChange={() =>
+                                mudarPagamento(p.chave, { forma: v as FormaDePagamento, parcelas: 1, recebidoAgora: podeReceber && recebidoAgoraPorPadrao(v as FormaDePagamento) })
+                              }
+                              className="sr-only"
+                            />
+                            {r}
+                          </label>
+                        ))}
                       </div>
                     </fieldset>
                     <div className="flex gap-2">
@@ -574,6 +591,16 @@ export function FrenteDeCaixa({
                       <button type="button" onClick={() => preencherRestante(p.chave)} disabled={total === 0} className={classeDoBotao("secundario")}>
                         Restante
                       </button>
+                      {(pagamentos.length > 1 || troca) && (
+                        <button
+                          type="button"
+                          aria-label="Remover forma de pagamento"
+                          onClick={() => setPagamentos(pagamentos.filter((x) => x.chave !== p.chave))}
+                          className={classeDoBotao("fantasma", "icone-sm", "self-center text-status-danger hover:bg-status-danger-bg")}
+                        >
+                          <Trash2 aria-hidden="true" />
+                        </button>
+                      )}
                     </div>
                     {p.forma === "CREDITO" && (
                       <div>
@@ -592,6 +619,43 @@ export function FrenteDeCaixa({
                             </option>
                           ))}
                         </select>
+                      </div>
+                    )}
+                    {/* SPEC-029 (5.1): os cartões seguem a maquininha; as outras formas têm a data e o "Recebido agora". */}
+                    {ehCartao(p.forma) ? (
+                      <p className="text-xs text-muted-foreground">
+                        {p.forma === "DEBITO" ? "Recebido sozinho no dia seguinte" : "Uma conta por parcela, recebida sozinha em cada vencimento"}
+                        {taxaDaMaquininha > 0 ? `, com a taxa da maquininha (${taxaDaMaquininha.toLocaleString("pt-BR")}%).` : "."}
+                      </p>
+                    ) : (
+                      <div className="space-y-2">
+                        {podeReceber && (
+                          <label className="flex items-center gap-2 text-sm font-medium text-foreground">
+                            <input
+                              type="checkbox"
+                              checked={p.recebidoAgora}
+                              onChange={(e) => mudarPagamento(p.chave, { recebidoAgora: e.target.checked })}
+                              className="size-4 accent-primary"
+                            />
+                            {!troca && dia < hoje ? "Recebido na data da venda" : "Recebido agora"}
+                          </label>
+                        )}
+                        {!(podeReceber && p.recebidoAgora) && (
+                          <div>
+                            <label htmlFor={`recebimento-${p.chave}`} className="mb-1 block text-xs font-medium text-muted-foreground">
+                              Recebimento em
+                            </label>
+                            <input
+                              id={`recebimento-${p.chave}`}
+                              type="date"
+                              value={p.recebimentoEm || dia}
+                              min={dia}
+                              max={limiteDoRecebimento(dia)}
+                              onChange={(e) => mudarPagamento(p.chave, { recebimentoEm: e.target.value })}
+                              className={classeDoCampo()}
+                            />
+                          </div>
+                        )}
                       </div>
                     )}
                   </li>

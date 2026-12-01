@@ -337,7 +337,8 @@ export type ContaExibida = {
 
 export type DetalheDaConta = ContaExibida & {
   criadaPor: string | null;
-  venda: { id: string; numero: number } | null;
+  /** SPEC-029: a forma do pagamento da venda (só os cartões são recebidos sozinhos). */
+  venda: { id: string; numero: number; cartao: boolean } | null;
   despesa: { id: string; descricao: string } | null;
   lancamentos: {
     id: string;
@@ -617,18 +618,27 @@ export function criarConsultasFinanceiras(cliente: ClienteDoNegocio, negocioId: 
   /**
    * Parcelas do cartão vencidas até hoje: quitadas com entrada na data do vencimento (OPEN-008). SPEC-028
    * (5.2): com a taxa média da maquininha, o desconto da taxa; a conta com pagamento estornado fica de
-   * fora, para o recebimento certo ser registrado à mão.
+   * fora, para o recebimento certo ser registrado à mão. SPEC-029 (5.3, INV-004): só as contas de venda no
+   * débito e no crédito, com a forma da venda; as de Dinheiro, PIX e Transferência esperam uma pessoa.
    */
   async function receberParcelasVencidas(hoje: string): Promise<number> {
     const taxa = await taxaDaMaquininha();
     const contas = await cliente.contaPagarReceber.findMany({
       where: {
-        parcelaId: { not: null },
+        parcela: { pagamento: { forma: { in: ["DEBITO", "CREDITO"] } } },
         status: { in: ["ABERTA", "PARCIAL"] },
         vencimento: { lt: intervaloDoDia(hoje).fim },
         lancamentos: { none: { origem: "ESTORNO" } },
       },
-      select: { id: true, valorTotal: true, valorPago: true, valorDesconto: true, valorAcrescimo: true, vencimento: true },
+      select: {
+        id: true,
+        valorTotal: true,
+        valorPago: true,
+        valorDesconto: true,
+        valorAcrescimo: true,
+        vencimento: true,
+        parcela: { select: { pagamento: { select: { forma: true } } } },
+      },
       orderBy: { vencimento: "asc" },
       take: 1000,
     });
@@ -643,8 +653,8 @@ export function criarConsultasFinanceiras(cliente: ClienteDoNegocio, negocioId: 
             valorCentavos: restante - desconto,
             data: c.vencimento,
             usuarioId: null,
-            // SPEC-026 (5.5, item 4): a forma da venda.
-            forma: "CREDITO",
+            // SPEC-026 (5.5, item 4) e SPEC-029 (5.3): a forma da venda, débito ou crédito.
+            forma: c.parcela?.pagamento.forma === "DEBITO" ? "DEBITO" : "CREDITO",
             descontoCentavos: desconto,
             motivoDesconto: desconto ? "TAXA_MAQUININHA" : null,
           }),
@@ -990,7 +1000,7 @@ export function criarConsultasFinanceiras(cliente: ClienteDoNegocio, negocioId: 
             criadaPorId: true,
             parcela: {
               select: {
-                pagamento: { select: { venda: { select: { id: true, numero: true, status: true, cliente: { select: { id: true, tipo: true, nome: true, nomeFantasia: true, anonimizadoEm: true } } } } } },
+                pagamento: { select: { forma: true, venda: { select: { id: true, numero: true, status: true, cliente: { select: { id: true, tipo: true, nome: true, nomeFantasia: true, anonimizadoEm: true } } } } } },
               },
             },
             despesaFixa: { select: { id: true, descricao: true } },
@@ -1021,14 +1031,16 @@ export function criarConsultasFinanceiras(cliente: ClienteDoNegocio, negocioId: 
         c.criadaPorId && !autor ? await cliente.usuario.findFirst({ where: { id: c.criadaPorId, administradorEm: { not: null } }, select: { nome: true, administradorEm: true } }) : null;
       const conta = exibirConta(c, hoje);
       const aberta = conta.status === "ABERTA" || conta.status === "PARCIAL";
-      const taxa = c.parcelaId && conta.tipo === "RECEBER" && aberta ? await taxaDaMaquininha() : 0;
+      // SPEC-028 (5.2) e SPEC-029 (5.3): a taxa só é sugerida nas contas de venda no cartão (débito e crédito).
+      const doCartao = c.parcela?.pagamento.forma === "DEBITO" || c.parcela?.pagamento.forma === "CREDITO";
+      const taxa = doCartao && conta.tipo === "RECEBER" && aberta ? await taxaDaMaquininha() : 0;
       const descontoSugerido = descontoDaTaxa(conta.restanteCentavos, taxa);
       return {
         ...conta,
         taxaSugerida: descontoSugerido ? { taxa, descontoCentavos: descontoSugerido } : null,
         estornavel: conta.status !== "CANCELADA" && c.parcela?.pagamento.venda.status !== "CANCELADA",
         criadaPor: autor?.usuario.nome ?? (doSuporte ? autorDoHistorico(doSuporte) : null),
-        venda: c.parcela ? { id: c.parcela.pagamento.venda.id, numero: c.parcela.pagamento.venda.numero } : null,
+        venda: c.parcela ? { id: c.parcela.pagamento.venda.id, numero: c.parcela.pagamento.venda.numero, cartao: doCartao } : null,
         despesa: c.despesaFixa,
         lancamentos: c.lancamentos.map((l) => ({
           id: l.id,

@@ -55,7 +55,7 @@ async function item(nome: string, extra: Record<string, unknown> = {}, negocioId
 }
 
 type Linha = { itemId: string; quantidade: number | string; precoVisto?: number };
-type Pag = { forma: string; valor: number | string; parcelas?: number };
+type Pag = { forma: string; valor: number | string; parcelas?: number; recebidoAgora?: boolean };
 const carrinho = (linhas: Linha[], pagamentos: Pag[], extra: Record<string, unknown> = {}) => ({
   carrinho: JSON.stringify({ id: randomUUID(), linhas, pagamentos, ...extra }),
 });
@@ -82,17 +82,20 @@ afterAll(async () => {
 });
 
 describe("registro da venda", () => {
-  it("T03 — venda à vista: venda, item, baixa ligada à venda e lançamento (CA-01, INV-005, INV-006)", async () => {
+  it("T03 — venda à vista: venda, item, baixa ligada à venda e a conta a receber (CA-01, INV-005, INV-006; SPEC-029)", async () => {
     const esmalte = await item("Esmalte");
     const vendaId = id(await vender([{ itemId: esmalte, quantidade: 2 }], [{ forma: "PIX", valor: 36 }]));
     const v = await base.venda.findUniqueOrThrow({ where: { id: vendaId }, include: { itens: true, lancamentos: true, movimentacoes: true } });
     expect(v).toMatchObject({ negocioId: negocioA, numero: 1, registradaPorId: usuario, status: "CONCLUIDA" });
     expect(Number(v.valorTotal)).toBe(36);
     expect(v.itens.map((i) => [Number(i.quantidade), Number(i.precoUnitario), Number(i.custoUnitario)])).toEqual([[2, 18, 5]]);
-    expect(v.lancamentos.map((l) => [l.tipo, l.categoria, Number(l.valor)])).toEqual([["ENTRADA", "VENDAS", 36]]);
+    // SPEC-029 (RN09, RN45): o PIX vira conta a receber, e o caixa só muda com o recebimento.
+    expect(v.lancamentos).toEqual([]);
     expect(v.movimentacoes.map((m) => [m.tipo, Number(m.saldoAnterior), Number(m.saldoPosterior)])).toEqual([["SAIDA_VENDA", 10, 8]]);
     expect(await saldo(esmalte)).toBe(8);
-    expect(await base.contaPagarReceber.count()).toBe(0);
+    expect((await base.contaPagarReceber.findMany()).map((c) => [c.tipo, c.categoria, c.status, Number(c.valorTotal), c.descricao])).toEqual([
+      ["RECEBER", "VENDAS", "ABERTA", 36, "Venda nº 1 — PIX"],
+    ]);
   });
 
   it("T04 — serviço com materiais: baixas por material e custo unitário com materiais (CA-02, INV-007)", async () => {
@@ -138,11 +141,14 @@ describe("registro da venda", () => {
     expect((await base.venda.findMany({ orderBy: { numero: "asc" } })).map((v) => v.numero)).toEqual([1, 2]);
   });
 
-  it("T06 — pagamento misto e parcelado: lançamento, parcelas (RN11) e contas a receber (CA-04, INV-004)", async () => {
+  it("T06 — pagamento misto e parcelado: Dinheiro recebido agora, parcelas (RN11) e contas a receber (CA-04, INV-004; SPEC-029)", async () => {
     const kit = await item("Kit", { precoAtual: 250 });
-    const vendaId = id(await vender([{ itemId: kit, quantidade: 1 }], [{ forma: "DINHEIRO", valor: "50,00" }, { forma: "CREDITO", valor: 200, parcelas: 3 }]));
-    expect((await base.lancamentoFinanceiro.findMany()).map((l) => [Number(l.valor), l.descricao])).toEqual([[50, "Venda nº 1 — Dinheiro"]]);
-    const parcelas = await base.parcela.findMany({ orderBy: { numero: "asc" }, include: { conta: true } });
+    const vendaId = id(
+      await vender([{ itemId: kit, quantidade: 1 }], [{ forma: "DINHEIRO", valor: "50,00", recebidoAgora: true }, { forma: "CREDITO", valor: 200, parcelas: 3 }], {}, depsDe(negocioA, { podeReceber: true })),
+    );
+    // SPEC-029: o Dinheiro com "Recebido agora" entra no caixa pelo recebimento da conta dele.
+    expect((await base.lancamentoFinanceiro.findMany()).map((l) => [Number(l.valor), l.descricao, l.origem])).toEqual([[50, "Venda nº 1 — Dinheiro", "CONTA"]]);
+    const parcelas = await base.parcela.findMany({ where: { pagamento: { forma: "CREDITO" } }, orderBy: { numero: "asc" }, include: { conta: true } });
     expect(parcelas.map((p) => Number(p.valor))).toEqual([66.68, 66.66, 66.66]);
     const dias = parcelas.map((p) => intervaloDoDia(vencimentoDaParcela(HOJE, p.numero)).inicio.getTime() <= p.vencimento.getTime());
     expect(dias).toEqual([true, true, true]);
@@ -156,13 +162,13 @@ describe("registro da venda", () => {
   });
 
 
-  it("pagamento misto à vista: um lançamento por forma, com a forma na descrição (homologação da SPEC-016)", async () => {
+  it("pagamento misto à vista: uma conta por forma, com a forma na descrição (homologação da SPEC-016; SPEC-029)", async () => {
     const kit = await item("Kit", { precoAtual: 100 });
-    id(await vender([{ itemId: kit, quantidade: 1 }], [{ forma: "PIX", valor: 60 }, { forma: "DINHEIRO", valor: 40 }]));
-    const lancamentos = await base.lancamentoFinanceiro.findMany();
-    expect(lancamentos.map((l) => [l.descricao, Number(l.valor)]).sort()).toEqual([
-      ["Venda nº 1 — Dinheiro", 40],
-      ["Venda nº 1 — PIX", 60],
+    id(await vender([{ itemId: kit, quantidade: 1 }], [{ forma: "PIX", valor: 60 }, { forma: "DINHEIRO", valor: 40, recebidoAgora: true }], {}, depsDe(negocioA, { podeReceber: true })));
+    const contas = await base.contaPagarReceber.findMany({ include: { lancamentos: true } });
+    expect(contas.map((c) => [c.descricao, Number(c.valorTotal), c.status, c.lancamentos.map((l) => [l.descricao, Number(l.valor)])]).sort()).toEqual([
+      ["Venda nº 1 — Dinheiro", 40, "QUITADA", [["Venda nº 1 — Dinheiro", 40]]],
+      ["Venda nº 1 — PIX", 60, "ABERTA", []],
     ]);
   });
   it("T07 — soma divergente e preço adulterado/alterado (CA-05, CA-06, INV-002)", async () => {
@@ -195,7 +201,9 @@ describe("registro da venda", () => {
     expect([a, b, c].filter((r) => r.status === "registrada" && r.jaExistia)).toHaveLength(2);
     expect(await base.venda.count()).toBe(1);
     expect(await saldo(esmalte)).toBe(9);
-    expect(await base.lancamentoFinanceiro.count()).toBe(1);
+    // SPEC-029: uma conta a receber só, sem lançamento até o recebimento.
+    expect(await base.contaPagarReceber.count()).toBe(1);
+    expect(await base.lancamentoFinanceiro.count()).toBe(0);
   });
 
   it("T10 — falha na última conta a receber desfaz tudo (CA-09, INV-001)", async () => {

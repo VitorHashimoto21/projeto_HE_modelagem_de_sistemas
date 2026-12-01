@@ -39,14 +39,17 @@ const salvo = (r: servicos.EstadoDoFinanceiro) => {
   return r.id!;
 };
 
+// SPEC-029: a venda de apoio parte de pagamentos já recebidos ("Recebido agora" fora dos cartões).
+const recebidas = (pagamentos: { forma: string; valor: number; parcelas?: number }[]) =>
+  pagamentos.map((p) => (p.forma === "DEBITO" || p.forma === "CREDITO" ? p : { recebidoAgora: true, ...p }));
 async function vender(pagamentos: { forma: string; valor: number; parcelas?: number }[]) {
   const total = pagamentos.reduce((s, p) => s + p.valor, 0);
   const item = await base.item.create({
     data: { negocioId: negocioA, tipo: "SERVICO", nome: `Serviço ${randomUUID()}`, nomeChave: randomUUID(), categoria: "BELEZA", unidadeMedida: "un", custoBase: 1, precoAtual: total },
   });
   const r = await vendas.registrarVenda(
-    { carrinho: JSON.stringify({ id: randomUUID(), linhas: [{ itemId: item.id, quantidade: 1 }], pagamentos }) },
-    { vendas: criarConsultasDeVendas(comNegocio(base, { negocioId: negocioA, usuarioId: usuario }), negocioA), usuarioId: usuario, hoje: HOJE, agora: new Date() },
+    { carrinho: JSON.stringify({ id: randomUUID(), linhas: [{ itemId: item.id, quantidade: 1 }], pagamentos: recebidas(pagamentos) }) },
+    { vendas: criarConsultasDeVendas(comNegocio(base, { negocioId: negocioA, usuarioId: usuario }), negocioA), usuarioId: usuario, hoje: HOJE, agora: new Date(), podeReceber: true },
   );
   if (r.status !== "registrada") throw new Error(JSON.stringify(r));
   return r.vendaId;
@@ -88,8 +91,9 @@ describe("caixa", () => {
     expect(await saldoAtual()).toBe(105000);
     const fluxo = await fin().fluxo({ mes: MES }, HOJE);
     expect(fluxo.saldoInicialInformado).toBe(true);
-    expect(fluxo.lancamentos.map((l) => l.origem).sort()).toEqual(["SALDO_INICIAL", "VENDA"]);
-    expect(fluxo.lancamentos.find((l) => l.origem === "VENDA")?.registradoPor).toBe("Gisele");
+    // SPEC-029: o PIX da venda entra pelo recebimento da conta ("Recebido agora"), registrado por quem vendeu.
+    expect(fluxo.lancamentos.map((l) => l.origem).sort()).toEqual(["CONTA", "SALDO_INICIAL"]);
+    expect(fluxo.lancamentos.find((l) => l.origem === "CONTA")?.registradoPor).toBe("Gisele");
 
     // Estornado, pode ser informado de novo.
     const inicial = fluxo.lancamentos.find((l) => l.origem === "SALDO_INICIAL")!;
@@ -117,10 +121,12 @@ describe("caixa", () => {
     const estorno = lista.find((x) => x.origem === "ESTORNO")!;
     expect(await servicos.estornar(estorno.id, deps())).toEqual({ status: "erro", mensagem: F.naoEstornavel });
 
-    // Venda não se estorna por aqui (SPEC-011).
+    // O lançamento direto de uma venda não se estorna por aqui (SPEC-011). Desde a SPEC-029, só as vendas
+    // antigas têm esse lançamento (as novas entram pelo recebimento da conta): ele é gravado à mão.
     const vendaId = await vender([{ forma: "PIX", valor: 10 }]);
-    const daVenda = await base.lancamentoFinanceiro.findFirstOrThrow({ where: { vendaId } });
-    expect(daVenda).toMatchObject({ origem: "VENDA", usuarioId: usuario });
+    const daVenda = await base.lancamentoFinanceiro.create({
+      data: { negocioId: negocioA, vendaId, origem: "VENDA", tipo: "ENTRADA", categoria: "VENDAS", valor: 10, descricao: "Venda nº 1 — PIX", data: new Date(), usuarioId: usuario },
+    });
     expect(await servicos.estornar(daVenda.id, deps())).toEqual({ status: "erro", mensagem: F.naoEstornavel });
 
     // O banco recusa alterar ou apagar lançamentos.

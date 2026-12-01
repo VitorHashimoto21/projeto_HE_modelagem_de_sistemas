@@ -14,7 +14,7 @@
 > - ao cancelar a venda, a **conta não recebida é cancelada**, sem reembolso (OPEN-011);
 > - as **vendas já registradas ficam como estão** (OPEN-012).
 >
-> A baseline foi ajustada: RN45 nova; RF24, RF28, RF33, RN09, RN10 e RN12 alterados. Gerada conforme `docs/Prompt_SDD_Specs.pdf` (prompt complementar), a pedido da equipe. Origem: recomendações da usuária com CNPJ que usa o HE no dia a dia (14/11/2026), mais o pedido de 21/11/2026 de lançar no dia certo uma venda esquecida (pendência 11 do Mapa). É a segunda Spec dessas recomendações e usa o desconto da SPEC-028.
+> A baseline foi ajustada: RN45 nova; RF24, RF28, RF33, RN09, RN10 e RN12 alterados. **Em implementação por etapas** (seção 14): a etapa 1 (contas de toda forma, Transferência, data de recebimento e "Recebido agora") foi feita em 01/12/2026; as notas estão no fim da seção 9. Gerada conforme `docs/Prompt_SDD_Specs.pdf` (prompt complementar), a pedido da equipe. Origem: recomendações da usuária com CNPJ que usa o HE no dia a dia (14/11/2026), mais o pedido de 21/11/2026 de lançar no dia certo uma venda esquecida (pendência 11 do Mapa). É a segunda Spec dessas recomendações e usa o desconto da SPEC-028.
 >
 > **Mapa:** [`MAPA_DE_SPECS.md`](../MAPA_DE_SPECS.md)
 > - **Altera:**
@@ -379,6 +379,28 @@ Ao registrar a venda, na mesma transação da baixa de estoque, cada pagamento g
 | **Sugerir taxa** (SPEC-028) | contaId | taxa só nas contas de venda no débito e no crédito | Sem mudança |
 | **Conferir** (rotina, SPEC-009) | hoje | {contasCriadas, parcelasRecebidas}, agora com o débito | Sem mudança |
 
+### Notas da implementação
+
+**Etapa 1 (01/12/2026)** — contas de toda forma, Transferência, data de recebimento e "Recebido agora" ([evidências](evidencias/SPEC-029/README.md#etapa-1--contas-de-toda-forma-transferência-data-de-recebimento-e-recebido-agora-01122026)):
+- **O que entrou:**
+  - a forma Transferência (migração `20261201120000_recebimento_das_vendas`, sem dado novo);
+  - a venda grava a conta a receber de toda forma, sem o lançamento direto no caixa;
+  - "Recebido agora", só com *Financeiro: criar*, conferido no servidor;
+  - a data de recebimento de cada pagamento;
+  - o débito vencendo no dia seguinte;
+  - a mensagem com o valor a receber.
+- **Ajuste da divisão das etapas (seção 14).** Algumas partes previstas para outras etapas entraram nesta, para a regra nova não chegar à homologação com um efeito errado:
+  - **O recebimento automático só nos cartões, com a forma da venda, e a taxa sugerida só neles** (previstos na etapa 2). Sem isso, a conferência receberia sozinha as contas de PIX, Dinheiro e Transferência, como se fossem de cartão de crédito.
+  - **A origem "Venda" nas contas** (antes "Venda no cartão"), **a Transferência no gráfico de formas de pagamento** e o **texto da gaveta de recebimento**, que só fala do recebimento automático nas contas de cartão (previstos na etapa 3).
+  - **A tabela das mudanças de vencimento** passou para a etapa 3, junto do "Mudar vencimento", que é quem a usa.
+- **Taxa no texto dos cartões (5.1, item 3).** Para quem não vê o Financeiro, o texto aparece sem a taxa, como a taxa média no Painel e nos Relatórios (SPEC-016, nota N5).
+- **Tela.** Com cinco formas, o seletor passou a ter duas linhas, e o botão de remover a forma foi para a linha do valor. Assim, "Transferência" cabe no celular.
+- **Testes.** Vinte testes de antes esperavam a entrada direta no caixa ou não conheciam a forma nova. Eles foram ajustados ao requisito, sem desligar nenhum; a lista está nas evidências.
+- **Verificação.**
+  - Testes: 776 de unidade e 525 de integração, com 9 novos de unidade e 13 novos de integração.
+  - Roteiro no navegador: 41 verificações.
+  - Telas em 390, 768 e 1440 px, claro e escuro, sem rolagem horizontal e sem violações no axe.
+
 ---
 
 ## 10. Requisitos não funcionais aplicáveis
@@ -495,9 +517,9 @@ A SPEC-029 estará concluída quando:
 - [ ] toda divergência em relação à baseline tiver sido explicitamente analisada e registrada nos documentos.
 
 **Implementação por etapas** (referência: até cerca de 400 linhas por revisão). Divisão prevista, que pode ser ajustada na implementação, como nas SPEC-027 e SPEC-028:
-1. o banco (a forma Transferência e a tabela das mudanças de vencimento) e a gravação da venda com as contas de toda forma, junto da tela da venda (data de recebimento e "Recebido agora"), para a regra nova não chegar à homologação sem a tela;
-2. os cartões: o recebimento automático do débito, a taxa só nos cartões e a venda com data de até 90 dias, com as contas vencidas recebidas na hora e o aviso do mês encerrado;
-3. o Financeiro e as ligações: "Mudar vencimento", a origem "Venda", o detalhe da venda, o aviso do cancelamento, o Painel, os relatórios e a exportação;
+1. o banco (a forma Transferência) e a gravação da venda com as contas de toda forma, junto da tela da venda (data de recebimento e "Recebido agora"), para a regra nova não chegar à homologação sem a tela. Entraram também o recebimento automático só nos cartões (com o débito), a taxa só neles, a origem "Venda" e a Transferência no gráfico (nota da etapa 1). **Feita em 01/12/2026**;
+2. a venda com data de até 90 dias, com as contas de cartão vencidas recebidas na hora e o aviso do mês encerrado;
+3. o Financeiro e as ligações: a tabela das mudanças de vencimento e o "Mudar vencimento", o detalhe da venda com a situação de cada pagamento, o aviso do cancelamento, a forma pré-preenchida no recebimento e a exportação;
 4. o roteiro final, os documentos (modelo lógico, de domínio e casos de uso) e a homologação.
 
 **Regra fundamental:** a implementação obedece a esta Spec aprovada. Se surgir conflito entre código, Spec e documentos de modelagem, o comportamento não é alterado em silêncio. A divergência é registrada com duas propostas, (1) corrigir a implementação ou (2) alterar a baseline, e a decisão é da equipe.

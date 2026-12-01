@@ -146,6 +146,7 @@ export const FORMAS_NO_GRAFICO = [
   ["DINHEIRO", "Dinheiro"],
   ["CREDITO", "Crédito"],
   ["DEBITO", "Débito"],
+  ["TRANSFERENCIA", "Transferência"], // SPEC-029: a 5ª cor da paleta, depois das formas de antes
 ] as const;
 
 /**

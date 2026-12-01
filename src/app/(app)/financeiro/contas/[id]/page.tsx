@@ -276,7 +276,7 @@ export default async function Conta({ params, searchParams }: PageProps<"/financ
               <TituloDaSuperficie
                 id="titulo-pagamento"
                 titulo={receber ? "Registrar recebimento" : "Registrar pagamento"}
-                descricao={`Pode ser parcial: o restante continua em aberto. Use o desconto para a taxa da maquininha ou um abatimento, e o acréscimo para juros ou multa.${c.origem === "venda" ? " Parcelas do cartão são recebidas sozinhas no vencimento, já com a taxa da maquininha; registre aqui para informar o valor exato ou se a maquininha antecipou." : ""}`}
+                descricao={`Pode ser parcial: o restante continua em aberto. Use o desconto para a taxa da maquininha ou um abatimento, e o acréscimo para juros ou multa.${c.venda?.cartao ? " Parcelas do cartão são recebidas sozinhas no vencimento, já com a taxa da maquininha; registre aqui para informar o valor exato ou se a maquininha antecipou." : c.venda ? " O valor desta venda só entra no caixa quando o recebimento é registrado aqui." : ""}`}
               />
               <FormularioPagamento contaId={c.id} tipo={c.tipo} restanteCentavos={c.restanteCentavos} hoje={dia} taxaSugerida={c.taxaSugerida} />
             </Superficie>

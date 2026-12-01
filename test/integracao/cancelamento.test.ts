@@ -31,6 +31,7 @@ const deps = (negocioId = negocioA): servicos.DependenciasDaVenda => ({
   usuarioId: usuario,
   hoje: HOJE,
   agora: new Date(),
+  podeReceber: true,
 });
 const fin = () => criarConsultasFinanceiras(cliente(), negocioA);
 const saldoCaixa = async () => (await fin().fluxo({ mes: MES }, HOJE)).saldoAtualCentavos;
@@ -45,8 +46,11 @@ async function item(nome: string, extra: Record<string, unknown> = {}) {
 }
 
 type Linha = { itemId: string; quantidade: number | string };
-type Pag = { forma: string; valor: number | string; parcelas?: number };
-const carrinho = (linhas: Linha[], pagamentos: Pag[], id = randomUUID()) => JSON.stringify({ id, linhas, pagamentos });
+type Pag = { forma: string; valor: number | string; parcelas?: number; recebidoAgora?: boolean };
+// SPEC-029: estes cenários (SPEC-011) partem de vendas já recebidas; fora dos cartões, "Recebido agora".
+// A venda com o PIX ainda não confirmado está em recebimento-das-vendas.test.ts.
+const recebidas = (pagamentos: Pag[]) => pagamentos.map((p) => (p.forma === "DEBITO" || p.forma === "CREDITO" ? p : { recebidoAgora: true, ...p }));
+const carrinho = (linhas: Linha[], pagamentos: Pag[], id = randomUUID()) => JSON.stringify({ id, linhas, pagamentos: recebidas(pagamentos) });
 
 async function vender(linhas: Linha[], pagamentos: Pag[]) {
   const r = await servicos.registrarVenda({ carrinho: carrinho(linhas, pagamentos) }, deps());
