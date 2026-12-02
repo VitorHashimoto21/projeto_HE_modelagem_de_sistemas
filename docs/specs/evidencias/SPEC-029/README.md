@@ -73,3 +73,28 @@ Feito em build de produção, com as duas pessoas da semente. Foram **41 verific
 | [`s29a_05_pagamentos_390_escuro.png`](s29a_05_pagamentos_390_escuro.png) | O mesmo, no tema escuro |
 | [`s29a_05_pagamentos_768_escuro.png`](s29a_05_pagamentos_768_escuro.png) | Em 768 px, no tema escuro |
 | [`s29a_05_pagamentos_1440_escuro.png`](s29a_05_pagamentos_1440_escuro.png) | Em 1440 px, no tema escuro |
+
+## Homologação da etapa 1 (02/12/2026)
+
+Feita pela equipe em <https://he-homol.vercel.app> (DEVELOP, depois do merge do PR #178), em 01 e 02/12/2026, no negócio de teste, com o Dono e um membro sem acesso ao Financeiro. A taxa média da maquininha desse negócio é de 3%. É uma homologação parcial: a homologação completa (T11) fica para a etapa 4, com o pagamento de data combinada (CA-04), a venda esquecida do mês anterior (etapa 2) e a mudança da data de recebimento (etapa 3).
+
+As capturas estão em [`homologacao/`](homologacao), na ordem em que os passos foram feitos. Os nomes das pessoas da equipe do negócio foram cobertos, no menu e no "por …" do detalhe da venda. O nome do negócio e os dos produtos ficaram visíveis, porque o negócio é de teste. Nas capturas de página inteira (10 e 11), o menu lateral aparece cortado, como nas homologações anteriores. Os campos de data seguem o idioma do navegador (mês/dia/ano), como os outros campos de data do HE (decisão da equipe na SPEC-025).
+
+| Passo | Resultado | Captura |
+|---|---|---|
+| **01/12, Dono.** Venda de R$ 60,00 no PIX, com "Recebido agora" desmarcado e "Recebimento em" no dia da venda | ✅ | [`t11e1_01_nova_venda_pix.png`](homologacao/t11e1_01_nova_venda_pix.png) |
+| A conta "Venda nº 8 — PIX", de R$ 60,00, em aberto, vencendo em 01/12/2026, na origem "Venda". O saldo continua R$ 675,95 | ✅ | [`t11e1_02_contas_em_aberto_origem_venda.png`](homologacao/t11e1_02_contas_em_aberto_origem_venda.png) |
+| Venda de R$ 35,00 em Dinheiro, com "Recebido agora" já marcado e o troco de R$ 15,00 para R$ 50,00 | ✅ | [`t11e1_03_nova_venda_dinheiro.png`](homologacao/t11e1_03_nova_venda_dinheiro.png) |
+| "Venda nº 9 registrada.", com o Dinheiro "Recebida" em 01/12/2026. O saldo vai de R$ 675,95 a R$ 710,95 | ✅ | [`t11e1_04_venda_dinheiro_recebida.png`](homologacao/t11e1_04_venda_dinheiro_recebida.png) |
+| Venda de R$ 25,00 no Débito, sem "Recebido agora" e com o texto "Recebido sozinho no dia seguinte, com a taxa da maquininha (3%)." | ✅ | [`t11e1_05_nova_venda_debito.png`](homologacao/t11e1_05_nova_venda_debito.png) |
+| "Venda nº 10 registrada. A receber: R$ 25,00.", com o recebimento em 02/12/2026. O saldo não muda | ✅ | [`t11e1_06_venda_debito_a_receber.png`](homologacao/t11e1_06_venda_debito_a_receber.png) |
+| **Membro sem o Financeiro.** Na Nova venda, o Dinheiro aparece sem "Recebido agora" e com a data de recebimento. O menu não tem o Financeiro | ✅ | [`t11e1_07_nova_venda_colaborador.png`](homologacao/t11e1_07_nova_venda_colaborador.png) |
+| "Venda nº 11 registrada. A receber: R$ 60,00.": a venda em Dinheiro desse membro fica a receber | ✅ | [`t11e1_08_venda_colaborador_a_receber.png`](homologacao/t11e1_08_venda_colaborador_a_receber.png) |
+| **Dono, no Financeiro.** A conta "Venda nº 11 — Dinheiro" diz que o valor só entra no caixa quando o recebimento é registrado. A forma do recebimento é escolhida na lista, com todas as formas | ✅ | [`t11e1_09_recebimento_forma_editavel.png`](homologacao/t11e1_09_recebimento_forma_editavel.png) |
+| Com a venda nº 11 recebida, o saldo vai a R$ 770,95. A conta do Débito, ainda em aberto, vence em 02/12/2026, diz que as parcelas do cartão são recebidas sozinhas e sugere o desconto de R$ 0,75 (3%), com o motivo "Taxa da maquininha" | ✅ | [`t11e1_10_conta_debito_taxa_sugerida.png`](homologacao/t11e1_10_conta_debito_taxa_sugerida.png) |
+| **02/12, sem ninguém mexer na conta.** A conta do Débito está "Recebida": R$ 24,25 em 02/12/2026, "Cartão de débito · Recebido automaticamente", com o desconto de R$ 0,75 da taxa da maquininha. O saldo vai a R$ 795,20 | ✅ | [`t11e1_11_debito_recebido_sozinho.png`](homologacao/t11e1_11_debito_recebido_sozinho.png) |
+| As contas quitadas somam R$ 120,00, com R$ 119,25 recebidos e R$ 0,75 de desconto. A lista avisa de 1 conta atrasada a receber: o PIX da venda nº 8, que venceu em 01/12/2026 e, fora dos cartões, não é recebido sozinho | ✅ | [`t11e1_12_contas_quitadas.png`](homologacao/t11e1_12_contas_quitadas.png) |
+
+O saldo confere em cada passo: R$ 675,95 + R$ 35,00 (venda nº 9) + R$ 60,00 (venda nº 11) + R$ 24,25 (o Débito, sem a taxa) = R$ 795,20. As vendas no PIX, no Débito e a do membro sem o Financeiro não mudaram o caixa ao serem registradas.
+
+Sem divergência com a Spec. **Decisão da equipe na homologação (01/12/2026):** a forma do recebimento continua editável. A equipe perguntou se a conta da venda em Dinheiro registrada pelo membro sem o Financeiro podia ser recebida depois, pelo Dono, em outra forma. Pode, e assim fica: a forma da venda é o que o cliente combinou, e quem registra o recebimento informa como o dinheiro chegou de fato. Na etapa 3, a forma vem preenchida com a do pagamento da venda (5.4 da Spec), e quem registra pode trocá-la. Hoje ela vem em "Selecione…", como em qualquer conta. Com isso, **a etapa 1 está homologada**.
