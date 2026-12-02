@@ -408,6 +408,20 @@ Ao registrar a venda, na mesma transação da baixa de estoque, cada pagamento g
 
 **Decisão da equipe na homologação (01/12/2026):** a forma do recebimento continua editável. Na etapa 3, ela vem preenchida com a do pagamento da venda (5.4), e quem registra o recebimento pode trocá-la pela forma em que o dinheiro chegou de fato.
 
+**Etapa 2 (02/12/2026)** — venda com data de até 90 dias, cartões vencidos recebidos no registro e aviso do mês encerrado ([evidências](evidencias/SPEC-029/README.md#etapa-2--venda-com-data-de-até-90-dias-cartões-vencidos-e-mês-encerrado-02122026)):
+- **O que entrou:**
+  - a data da venda de hoje até 90 dias atrás (OPEN-004). A troca continua com a data de hoje;
+  - na venda com data passada, as contas de cartão vencidas até hoje são recebidas na mesma transação do registro (OPEN-005);
+  - o diálogo do mês encerrado (OPEN-006), com o texto da 5.10.
+- **Recebimento no registro igual ao automático.** A conta de cartão vencida é recebida como na conferência: na data do vencimento, com a taxa média em vigor, o motivo "Taxa da maquininha" e "Recebido automaticamente", sem a pessoa. Por isso, o recebimento acontece também na venda de quem não vê o Financeiro, como o automático, que não depende de permissão.
+- **O diálogo é só na tela.** O servidor não pede uma confirmação a mais: o diálogo avisa e deixa seguir (OPEN-006), e os limites da data continuam conferidos no servidor. O diálogo de confirmação do HE ganhou a cor principal no botão, porque este é um aviso, e não uma ação que não se desfaz.
+- **Sem mudança:** a baixa de estoque com a data da venda (OPEN-007) e o número pela ordem de registro (OPEN-008) já funcionavam assim. Os testes da etapa conferem os dois.
+- **Testes.** Três testes de antes conferiam o limite de 7 dias da SPEC-008. Eles passaram a conferir os 90 dias, sem desligar nenhum; a lista está nas evidências.
+- **Verificação.**
+  - Testes: 780 de unidade e 530 de integração, com 4 novos de unidade e 5 novos de integração.
+  - Roteiro no navegador: 40 verificações.
+  - Telas em 390, 768 e 1440 px, claro e escuro, sem rolagem horizontal e sem violações no axe.
+
 ---
 
 ## 10. Requisitos não funcionais aplicáveis
@@ -525,7 +539,7 @@ A SPEC-029 estará concluída quando:
 
 **Implementação por etapas** (referência: até cerca de 400 linhas por revisão). Divisão prevista, que pode ser ajustada na implementação, como nas SPEC-027 e SPEC-028:
 1. o banco (a forma Transferência) e a gravação da venda com as contas de toda forma, junto da tela da venda (data de recebimento e "Recebido agora"), para a regra nova não chegar à homologação sem a tela. Entraram também o recebimento automático só nos cartões (com o débito), a taxa só neles, a origem "Venda" e a Transferência no gráfico (nota da etapa 1). **Feita em 01/12/2026 e homologada em 02/12/2026**;
-2. a venda com data de até 90 dias, com as contas de cartão vencidas recebidas na hora e o aviso do mês encerrado;
+2. a venda com data de até 90 dias, com as contas de cartão vencidas recebidas na hora e o aviso do mês encerrado. **Feita em 02/12/2026**;
 3. o Financeiro e as ligações: a tabela das mudanças de vencimento e o "Mudar vencimento", o detalhe da venda com a situação de cada pagamento, o aviso do cancelamento, a forma pré-preenchida no recebimento e a exportação;
 4. o roteiro final, os documentos (modelo lógico, de domínio e casos de uso) e a homologação.
 

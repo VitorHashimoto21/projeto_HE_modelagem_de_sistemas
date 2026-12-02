@@ -1,7 +1,7 @@
 "use client";
 
 import { AlertDialog } from "radix-ui";
-import { classeDoBotao } from "./estilos";
+import { classeDoBotao, type VarianteDoBotao } from "./estilos";
 
 // Diálogo de confirmação (SPEC-016, escopo 2; nota N3): substitui o window.confirm do
 // navegador nas ações que não se desfazem (cancelar venda, cancelar conta a pagar ou a
@@ -15,6 +15,7 @@ export function DialogoDeConfirmacao({
   descricao,
   confirmar,
   voltar = "Voltar",
+  tom = "perigo",
   aoConfirmar,
 }: {
   aberto: boolean;
@@ -24,6 +25,8 @@ export function DialogoDeConfirmacao({
   /** Rótulo do botão que confirma: o mesmo verbo do botão que abriu o diálogo (5.8). */
   confirmar: string;
   voltar?: string;
+  /** Cor do botão que confirma: "perigo" nas ações que não se desfazem; "principal" num aviso (SPEC-029, 5.6). */
+  tom?: Extract<VarianteDoBotao, "perigo" | "principal">;
   aoConfirmar: () => void;
 }) {
   return (
@@ -35,7 +38,7 @@ export function DialogoDeConfirmacao({
           <AlertDialog.Description className="mt-2 text-sm leading-relaxed text-muted-foreground">{descricao}</AlertDialog.Description>
           <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
             <AlertDialog.Cancel className={classeDoBotao("secundario")}>{voltar}</AlertDialog.Cancel>
-            <AlertDialog.Action className={classeDoBotao("perigo")} onClick={aoConfirmar}>
+            <AlertDialog.Action className={classeDoBotao(tom)} onClick={aoConfirmar}>
               {confirmar}
             </AlertDialog.Action>
           </div>

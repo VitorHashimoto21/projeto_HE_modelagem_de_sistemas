@@ -4,10 +4,11 @@ import type { PrismaClient } from "@/generated/prisma/client";
 import { comNegocio } from "@/lib/db/cliente-do-negocio";
 import { criarPrismaClient } from "@/lib/db/criar-cliente";
 import { criarConsultasFinanceiras } from "@/lib/db/financeiro";
+import { criarConsultasDePrecificacao } from "@/lib/db/precificacao";
 import { criarConsultasDeVendas } from "@/lib/db/vendas";
 import { hoje as hojeLocal, intervaloDoDia } from "@/lib/dominio/datas";
 import { somarDias } from "@/lib/dominio/estoque";
-import { competenciaDoDia } from "@/lib/dominio/financeiro";
+import { competenciaDoDia, somarMeses } from "@/lib/dominio/financeiro";
 import { vencimentoDaParcela } from "@/lib/dominio/venda";
 import * as servicos from "@/lib/vendas/servicos";
 import { MENSAGENS_VENDA } from "@/lib/vendas/validacao";
@@ -15,6 +16,8 @@ import { urlDoBancoDeTeste } from "../apoio/banco-de-teste";
 
 // SPEC-029 — etapa 1 (seção 12): contas a receber de toda forma, "Recebido agora" com a permissão,
 // recebimento automático só dos cartões e a taxa sugerida só neles (T02, T03, T07, parte).
+// Etapa 2: venda com data de até 90 dias atrás, com as contas de cartão vencidas recebidas no registro
+// (T02, T03, T06, parte).
 
 const base: PrismaClient = criarPrismaClient(urlDoBancoDeTeste());
 const HOJE = hojeLocal();
@@ -210,6 +213,99 @@ describe("T03 — recebimento automático só dos cartões (CA-05, CA-06, INV-00
       ["DEBITO", { taxa: 3, descontoCentavos: 300 }],
       ["PIX", null],
     ]);
+  });
+});
+
+describe("T03 — venda com data antiga: cartões vencidos recebidos no registro (CA-09, OPEN-005, INV-006)", () => {
+  it("crédito em 3x de 47 dias atrás: a parcela vencida é recebida na hora, com a taxa, e as outras ficam abertas (CA-09)", async () => {
+    await taxaDe(3);
+    // Uma venda de hoje primeiro: a venda com data antiga ganha o próximo número (OPEN-008).
+    vendaId(await vender(10, [{ forma: "PIX", valor: 10 }]));
+    const dia = somarDias(HOJE, -47);
+    const id = vendaId(await vender(300, [{ forma: "CREDITO", valor: 300, parcelas: 3 }], {}, dia));
+    const venda = await base.venda.findUniqueOrThrow({ where: { id } });
+    expect([venda.numero, diaLocal(venda.data)]).toEqual([2, dia]);
+    const contas = await contasDa(id);
+    expect(contas.map((c) => [c.descricao, diaLocal(c.vencimento), c.status, Number(c.valorPago), Number(c.valorDesconto)])).toEqual([
+      ["Venda nº 2 — parcela 1/3", vencimentoDaParcela(dia, 1), "QUITADA", 97, 3],
+      ["Venda nº 2 — parcela 2/3", vencimentoDaParcela(dia, 2), "ABERTA", 0, 0],
+      ["Venda nº 2 — parcela 3/3", vencimentoDaParcela(dia, 3), "ABERTA", 0, 0],
+    ]);
+    // O recebimento é o da conferência: na data do vencimento, na forma da venda, sem pessoa e com a taxa.
+    expect(contas[0].lancamentos.map((l) => [l.origem, l.tipo, Number(l.valor), diaLocal(l.data), l.formaPagamento, l.usuarioId, Number(l.desconto), l.motivoDesconto])).toEqual([
+      ["CONTA", "ENTRADA", 97, vencimentoDaParcela(dia, 1), "CREDITO", null, 3, "TAXA_MAQUININHA"],
+    ]);
+    expect(await saldoAtual()).toBe(9700);
+    // A conferência não recebe de novo a parcela, nem as que ainda vão vencer.
+    expect((await fin().conferir(HOJE)).parcelasRecebidas).toBe(0);
+    expect(await saldoAtual()).toBe(9700);
+  });
+
+  it("débito de ontem vence hoje e é recebido no registro; sem taxa, pelo valor cheio", async () => {
+    await taxaDe(2);
+    const ontem = somarDias(HOJE, -1);
+    const [debito] = await contasDa(vendaId(await vender(100, [{ forma: "DEBITO", valor: 100 }], {}, ontem)));
+    expect([diaLocal(debito.vencimento), debito.status, Number(debito.valorPago), Number(debito.valorDesconto), debito.lancamentos[0].formaPagamento]).toEqual([
+      HOJE,
+      "QUITADA",
+      98,
+      2,
+      "DEBITO",
+    ]);
+    await taxaDe(0);
+    const [semTaxa] = await contasDa(vendaId(await vender(80, [{ forma: "CREDITO", valor: 80, parcelas: 1 }], {}, somarDias(HOJE, -40))));
+    expect([semTaxa.status, Number(semTaxa.valorPago), Number(semTaxa.valorDesconto), semTaxa.lancamentos[0].motivoDesconto]).toEqual(["QUITADA", 80, 0, null]);
+    expect(await saldoAtual()).toBe(9800 + 8000);
+  });
+
+  it("Dinheiro, PIX e Transferência com data passada ficam abertos, a não ser com \"Recebido agora\"", async () => {
+    const dia = somarDias(HOJE, -60);
+    const id = vendaId(
+      await vender(
+        90,
+        [
+          { forma: "DINHEIRO", valor: 30 },
+          { forma: "PIX", valor: 30 },
+          { forma: "TRANSFERENCIA", valor: 30, recebidoAgora: true },
+        ],
+        { podeReceber: true },
+        dia,
+      ),
+    );
+    const contas = await contasDa(id);
+    expect(contas.map((c) => [c.parcela?.pagamento.forma, diaLocal(c.vencimento), c.status])).toEqual([
+      ["DINHEIRO", dia, "ABERTA"],
+      ["PIX", dia, "ABERTA"],
+      ["TRANSFERENCIA", dia, "QUITADA"],
+    ]);
+    expect(diaLocal(contas[2].lancamentos[0].data)).toBe(dia);
+    expect((await fin().conferir(HOJE)).parcelasRecebidas).toBe(0);
+    expect(await saldoAtual()).toBe(3000);
+  });
+
+  it("a baixa de estoque fica com a data da venda; 91 dias atrás é recusado, e nada é gravado (INV-006)", async () => {
+    const produto = await base.item.create({
+      data: { negocioId: negocioA, tipo: "PRODUTO_FISICO", nome: "Esmalte", nomeChave: "esmalte", categoria: "BELEZA", unidadeMedida: "un", custoBase: 5, precoAtual: 20, quantidadeEstoque: 4 },
+    });
+    const registrar = (dia: string) =>
+      servicos.registrarVenda({ carrinho: JSON.stringify({ id: randomUUID(), linhas: [{ itemId: produto.id, quantidade: 1 }], pagamentos: [{ forma: "PIX", valor: 20 }], dia }) }, deps());
+    expect(await registrar(somarDias(HOJE, -91))).toEqual({ status: "erro", erros: { dia: MENSAGENS_VENDA.dataInvalida } });
+    expect(await base.venda.count()).toBe(0);
+    const dia = somarDias(HOJE, -90);
+    const id = vendaId(await registrar(dia));
+    const [mov] = await base.movimentacaoEstoque.findMany({ where: { vendaId: id } });
+    expect([mov.tipo, Number(mov.quantidade), Number(mov.saldoAnterior), Number(mov.saldoPosterior), diaLocal(mov.data)]).toEqual(["SAIDA_VENDA", 1, 4, 3, dia]);
+  });
+});
+
+describe("T06 — venda num mês encerrado (CA-10, CA-14)", () => {
+  it("entra no faturamento e no RBT12 do mês da venda, mesmo sem o recebimento", async () => {
+    const mesAnterior = somarMeses(MES, -1);
+    const dia = `${mesAnterior}-28`;
+    vendaId(await vender(250, [{ forma: "PIX", valor: 250 }], {}, dia));
+    const historico = await criarConsultasDePrecificacao(cliente(), negocioA).historico(MES);
+    expect(historico.porCompetencia[mesAnterior]).toBe(25000);
+    expect(await saldoAtual()).toBe(0);
   });
 });
 
