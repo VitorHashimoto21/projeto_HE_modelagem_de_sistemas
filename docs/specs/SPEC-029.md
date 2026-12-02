@@ -216,7 +216,7 @@ Ao registrar a venda, na mesma transação da baixa de estoque, cada pagamento g
 ### 5.4 Confirmar o recebimento (OPEN-009)
 
 - Quem tem *Financeiro: criar* confirma o recebimento com "Registrar recebimento", no detalhe da conta, como em qualquer conta (SPEC-009, SPEC-026, SPEC-028):
-  - a forma vem preenchida com a do pagamento da venda;
+  - a forma vem preenchida com a do pagamento da venda, e quem registra pode trocá-la pela forma em que o dinheiro chegou (decisão da equipe na homologação da etapa 1, 01/12/2026);
   - o recebimento pode ser parcial, ter desconto ou acréscimo e ser estornado, como hoje.
 - No **detalhe da venda**, cada conta a receber tem o botão "Registrar recebimento" para quem tem *Financeiro: criar*. O botão leva ao recebimento dessa conta.
 - Em **Financeiro › Contas**, a origem "Venda no cartão" passa a se chamar **"Venda"** e reúne as contas de todas as formas. O filtro de forma do recebimento (SPEC-026) continua valendo.
@@ -401,6 +401,13 @@ Ao registrar a venda, na mesma transação da baixa de estoque, cada pagamento g
   - Roteiro no navegador: 41 verificações.
   - Telas em 390, 768 e 1440 px, claro e escuro, sem rolagem horizontal e sem violações no axe.
 
+**Homologação da etapa 1 (02/12/2026)** ([evidências](evidencias/SPEC-029/README.md#homologação-da-etapa-1-02122026)). Feita pela equipe no negócio de teste, em 01 e 02/12/2026, sem divergência:
+- o PIX a confirmar, o Dinheiro com "Recebido agora" e a venda em Dinheiro de um membro sem o Financeiro, que ficou a receber e foi recebida depois pelo Dono;
+- o débito, recebido sozinho no dia seguinte com a taxa da maquininha descontada;
+- o PIX vencido, que continuou em aberto, como atrasado.
+
+**Decisão da equipe na homologação (01/12/2026):** a forma do recebimento continua editável. Na etapa 3, ela vem preenchida com a do pagamento da venda (5.4), e quem registra o recebimento pode trocá-la pela forma em que o dinheiro chegou de fato.
+
 ---
 
 ## 10. Requisitos não funcionais aplicáveis
@@ -517,7 +524,7 @@ A SPEC-029 estará concluída quando:
 - [ ] toda divergência em relação à baseline tiver sido explicitamente analisada e registrada nos documentos.
 
 **Implementação por etapas** (referência: até cerca de 400 linhas por revisão). Divisão prevista, que pode ser ajustada na implementação, como nas SPEC-027 e SPEC-028:
-1. o banco (a forma Transferência) e a gravação da venda com as contas de toda forma, junto da tela da venda (data de recebimento e "Recebido agora"), para a regra nova não chegar à homologação sem a tela. Entraram também o recebimento automático só nos cartões (com o débito), a taxa só neles, a origem "Venda" e a Transferência no gráfico (nota da etapa 1). **Feita em 01/12/2026**;
+1. o banco (a forma Transferência) e a gravação da venda com as contas de toda forma, junto da tela da venda (data de recebimento e "Recebido agora"), para a regra nova não chegar à homologação sem a tela. Entraram também o recebimento automático só nos cartões (com o débito), a taxa só neles, a origem "Venda" e a Transferência no gráfico (nota da etapa 1). **Feita em 01/12/2026 e homologada em 02/12/2026**;
 2. a venda com data de até 90 dias, com as contas de cartão vencidas recebidas na hora e o aviso do mês encerrado;
 3. o Financeiro e as ligações: a tabela das mudanças de vencimento e o "Mudar vencimento", o detalhe da venda com a situação de cada pagamento, o aviso do cancelamento, a forma pré-preenchida no recebimento e a exportação;
 4. o roteiro final, os documentos (modelo lógico, de domínio e casos de uso) e a homologação.
