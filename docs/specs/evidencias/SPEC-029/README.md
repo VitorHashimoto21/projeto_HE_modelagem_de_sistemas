@@ -76,7 +76,7 @@ Feito em build de produção, com as duas pessoas da semente. Foram **41 verific
 
 ## Homologação da etapa 1 (02/12/2026)
 
-Feita pela equipe em <https://he-homol.vercel.app> (DEVELOP, depois do merge do PR #178), em 01 e 02/12/2026, no negócio de teste, com o Dono e um membro sem acesso ao Financeiro. A taxa média da maquininha desse negócio é de 3%. É uma homologação parcial: a homologação completa (T11) fica para a etapa 4, com a venda esquecida do mês anterior (etapa 2) e a mudança da data de recebimento (etapa 3).
+Feita pela equipe em <https://he-homol.vercel.app> (DEVELOP, depois do merge do PR #178), em 01 e 02/12/2026, no negócio de teste, com o Dono e um membro sem acesso ao Financeiro. A taxa média da maquininha desse negócio é de 3%. É uma homologação parcial: a homologação completa (T11) fica para a etapa 4, com o pagamento de data combinada (CA-04), a venda esquecida do mês anterior (etapa 2) e a mudança da data de recebimento (etapa 3).
 
 As capturas estão em [`homologacao/`](homologacao), na ordem em que os passos foram feitos. Os nomes das pessoas da equipe do negócio foram cobertos, no menu e no "por …" do detalhe da venda. O nome do negócio e os dos produtos ficaram visíveis, porque o negócio é de teste. Nas capturas de página inteira (10 e 11), o menu lateral aparece cortado, como nas homologações anteriores. Os campos de data seguem o idioma do navegador (mês/dia/ano), como os outros campos de data do HE (decisão da equipe na SPEC-025).
 
