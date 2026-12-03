@@ -261,6 +261,8 @@ A causa vem da SPEC-009 e vale para qualquer conta recebida pela conferência en
 1. corrigir num PR `fix/`, com o defeito reproduzido em teste antes: quando a nova data é hoje ou antes, a própria ação de "Mudar vencimento" roda a conferência logo depois de salvar, antes de a tela ser montada de novo. A conta continua sendo recebida pela conferência, como manda a 5.5 (item 5);
 2. registrar como dívida técnica (descartada).
 
+**Corrigida em 03/12/2026:** veja a [correção da faixa do caixa](#correção-da-faixa-do-caixa-03122026).
+
 ## Etapa 3b — situação de cada pagamento no detalhe da venda e forma preenchida no recebimento (03/12/2026)
 
 Verificação em build de produção local, com os mesmos dados fictícios das etapas anteriores. Não há migração nova.
@@ -336,6 +338,33 @@ Sem divergência com a Spec nesta etapa. Com isso, **a etapa 3b está homologada
 A equipe escolheu a **1**.
 
 **2. Juros no crédito parcelado.** A equipe perguntou como ficariam os juros nas parcelas do crédito. Hoje o crédito em Nx divide o valor da venda em parcelas iguais, sem juros. O único acréscimo do sistema é o do recebimento de uma conta (SPEC-028), digitado. A equipe decidiu deixar o assunto **fora da SPEC-029**, para pensar depois. Ele ficou registrado como a pendência 13 do [Mapa de Specs](../../../MAPA_DE_SPECS.md#pendências-abertas).
+
+## Correção da faixa do caixa (03/12/2026)
+
+Correção decidida pela equipe na [homologação da etapa 3a](#homologação-da-etapa-3a-03122026). Quando a nova data é hoje ou antes, a ação de "Mudar vencimento" roda a conferência logo depois de salvar. Assim a conta de cartão já sai recebida, e a faixa do caixa, montada junto com a página depois da ação, lê o saldo com o recebimento. A conta continua sendo recebida pela conferência, como manda a 5.5 (item 5); só o momento mudou. Uma falha nessa conferência não desfaz a mudança, que já foi salva: a conferência da página e a rotina diária completam o recebimento. Não há migração.
+
+### Testes automatizados
+
+O defeito foi reproduzido antes da correção: os dois primeiros testes abaixo falhavam, com a conta "ABERTA" quando a ação terminava. Depois da correção, as suítes completas passam: **786 testes de unidade e 544 de integração**, além do lint, dos tipos e do schema.
+
+| Teste | Onde | Cobre |
+|---|---|---|
+| Com a nova data hoje, o débito já está recebido quando a ação termina (R$ 98,00, com a taxa de 2%), e o saldo já inclui o recebimento | `test/integracao/mudanca-de-vencimento.test.ts` | 5.5 (item 5), RN14 |
+| Com a nova data antes de hoje (crédito de 47 dias atrás), a parcela é recebida já na ação, com a data do novo vencimento | `test/integracao/mudanca-de-vencimento.test.ts` | 5.5 (item 5) |
+| Com a nova data depois de hoje, nada é recebido; o PIX antecipado para hoje continua a confirmar | `test/integracao/mudanca-de-vencimento.test.ts` | 5.5 (item 5), INV-004 |
+| Uma falha na conferência não desfaz a mudança, e a conta é recebida na conferência seguinte | `test/integracao/mudanca-de-vencimento.test.ts` | 5.5 |
+| T04 (ajustado): o crédito antecipado para hoje passa a ser recebido pela conferência da própria mudança, e a conferência seguinte não o recebe de novo | `test/integracao/mudanca-de-vencimento.test.ts` | 5.5 (item 5) |
+
+### Roteiro no navegador
+
+Feito em build de produção, com dados fictícios. O roteiro registra uma venda de R$ 100,00 no Débito, antecipa o vencimento para hoje no detalhe da conta e lê a faixa do caixa na mesma tela, sem navegar nem recarregar:
+- **sem a correção:** a conta aparece "Recebida", com R$ 98,00, e a faixa continua com R$ 0,00;
+- **com a correção:** a faixa mostra o saldo de R$ 98,00 e o "Hoje" de + R$ 98,00. O resultado se repetiu em três rodadas.
+
+| Captura | O que mostra |
+|---|---|
+| [`s29e_01_faixa_sem_a_correcao_1440_claro.png`](s29e_01_faixa_sem_a_correcao_1440_claro.png) | Sem a correção: a conta recebida e a faixa com o saldo de antes |
+| [`s29e_02_faixa_com_a_correcao_1440_claro.png`](s29e_02_faixa_com_a_correcao_1440_claro.png) | Com a correção: na mesma tela, a faixa com o saldo novo |
 
 ## Correção do selo da situação na venda (03/12/2026)
 
