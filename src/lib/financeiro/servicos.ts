@@ -8,9 +8,12 @@ import {
   EstornoNaoPermitido,
   JaEstornado,
   LancamentoNaoEncontrado,
+  NaoEhContaDeVenda,
   NaoEstornavel,
   SaldoInicialJaInformado,
   ValorAcimaDoRestante,
+  VencimentoForaDoLimite,
+  VencimentoIgual,
   type ConsultasFinanceiras,
 } from "@/lib/db/financeiro";
 import { ClienteNaoEncontrado } from "@/lib/db/clientes";
@@ -18,12 +21,23 @@ import { instanteDaOcorrencia } from "@/lib/db/estoque";
 import { FornecedorNaoEncontrado } from "@/lib/db/fornecedores";
 import { MENSAGENS_DAS_CORRECOES } from "@/lib/dominio/correcoes";
 import { reaisDeCentavos } from "@/lib/dominio/venda";
-import { validarConta, validarDespesa, validarDiaVencimento, validarLancamento, validarPagamento, validarSaldoInicial, validarVinculo } from "./validacao";
+import {
+  validarConta,
+  validarDespesa,
+  validarDiaVencimento,
+  validarLancamento,
+  validarNovoVencimento,
+  validarPagamento,
+  validarSaldoInicial,
+  validarVinculo,
+} from "./validacao";
 
 /**
  * Fluxos do Financeiro (SPEC-009, seção 5), independentes do Next.js: as Server Actions (com
  * a guarda de permissão da SPEC-005) só leem o formulário e chamam estas funções.
  */
+
+const dataBr = (dia: string) => dia.split("-").reverse().join("/");
 
 export const MENSAGENS_FLUXO_FINANCEIRO = {
   lancado: (tipo: "ENTRADA" | "SAIDA", centavos: number) => `${tipo === "ENTRADA" ? "Entrada" : "Saída"} de ${reaisDeCentavos(centavos)} registrada.`,
@@ -65,6 +79,12 @@ export const MENSAGENS_FLUXO_FINANCEIRO = {
   vinculoCorrigido: "Dados da conta atualizados.",
   fornecedorNaoEncontrado: "Fornecedor não encontrado. Escolha outro da lista.",
   clienteNaoEncontrado: "Cliente não encontrado. Escolha outro da lista.",
+  // SPEC-029 (5.5, 5.10): "Mudar vencimento" da conta de venda.
+  vencimentoMudado: (dia: string) => `Vencimento mudado para ${dataBr(dia)}.`,
+  vencimentoForaDoLimite: (diaDaVenda: string) => `Use uma data entre o dia da venda (${dataBr(diaDaVenda)}) e 12 meses depois`,
+  vencimentoIgual: "Escolha uma data diferente do vencimento atual.",
+  vencimentoDeContaEncerrada: "Esta conta já foi recebida ou cancelada; o vencimento não muda.",
+  naoEhContaDeVenda: "Só o vencimento das contas de venda muda por aqui.",
   falhaInterna: "Não foi possível concluir agora. Tente novamente.",
 } as const;
 
@@ -224,6 +244,25 @@ export async function registrarPagamento(contaId: string, campos: Record<string,
     return { status: "salvo", mensagem: M.pago(r.tipo === "RECEBER", r.status === "QUITADA", r.restanteCentavos), id: contaId };
   } catch (e) {
     if (e instanceof ValorAcimaDoRestante) return { status: "erro", erros: { valor: M.acimaDoRestante(e.restanteCentavos, d.acrescimoCentavos > 0) } };
+    return { status: "erro", ...traduzir(e) };
+  }
+}
+
+/**
+ * SPEC-029 (5.5): mudar o vencimento de uma conta de venda aberta ou parcial. A conta e a parcela passam
+ * a ter a nova data, e a mudança fica registrada com quem mudou.
+ */
+export async function mudarVencimento(contaId: string, campos: Record<string, string>, deps: DependenciasDoFinanceiro): Promise<EstadoDoFinanceiro> {
+  const v = validarNovoVencimento(campos);
+  if (!v.ok) return { status: "erro", erros: v.erros };
+  try {
+    await deps.financeiro.mudarVencimento(contaId, v.dados.vencimento, deps.usuarioId);
+    return { status: "salvo", mensagem: M.vencimentoMudado(v.dados.vencimento), id: contaId };
+  } catch (e) {
+    if (e instanceof VencimentoForaDoLimite) return { status: "erro", erros: { vencimento: M.vencimentoForaDoLimite(e.diaDaVenda) } };
+    if (e instanceof VencimentoIgual) return { status: "erro", erros: { vencimento: M.vencimentoIgual } };
+    if (e instanceof ContaEncerrada) return { status: "erro", mensagem: M.vencimentoDeContaEncerrada };
+    if (e instanceof NaoEhContaDeVenda) return { status: "erro", mensagem: M.naoEhContaDeVenda };
     return { status: "erro", ...traduzir(e) };
   }
 }

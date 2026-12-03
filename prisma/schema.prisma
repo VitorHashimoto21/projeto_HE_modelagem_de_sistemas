@@ -316,6 +316,7 @@ model Usuario {
   movimentacoes      MovimentacaoEstoque[] // RNF05: auditoria (quem fez a alteração)
   historicoPrecos    HistoricoPreco[] // RNF05: auditoria (quem confirmou o preço)
   historicoCustos    HistoricoCusto[] // SPEC-025 (RNF05): quem alterou o custo
+  vencimentosMudados MudancaVencimento[] // SPEC-029 (RNF05): quem mudou o vencimento da conta de venda
   vendasCanceladas   Venda[]                @relation("VendaCanceladaPor") // RF65: auditoria do cancelamento
   vendasRegistradas  Venda[]                @relation("VendaRegistradaPor") // SPEC-008 (OPEN-006)
   lancamentos        LancamentoFinanceiro[] @relation("LancamentoRegistradoPor") // SPEC-009 (RNF05)
@@ -404,6 +405,7 @@ model Negocio {
   compras           Compra[] // SPEC-027
   itensCompra       ItemCompra[] // SPEC-027
   despesasFixas     DespesaFixa[]
+  mudancasVencimento MudancaVencimento[] // SPEC-029
 
   @@index([id])
 }
@@ -693,6 +695,26 @@ model HistoricoCusto {
   @@index([negocioId])
   @@index([itemId, vigenteDesde]) // SPEC-025: custo vigente numa data
   @@index([compraId])
+}
+
+// SPEC-029 (5.5, OPEN-003; INV-005, RNF05): cada mudança do vencimento de uma conta de venda aberta ou
+// parcial, com o vencimento anterior, o novo, quem mudou e quando. Somente INSERT; a nova data é
+// diferente da anterior (CHECK). A conta e a parcela da venda passam a ter o novo vencimento.
+model MudancaVencimento {
+  id                 String   @id @default(uuid()) @db.Uuid
+  negocioId          String   @db.Uuid // ADR-002
+  contaId            String   @db.Uuid
+  vencimentoAnterior DateTime
+  vencimentoNovo     DateTime
+  usuarioId          String   @db.Uuid // RNF05: quem mudou
+  criadaEm           DateTime @default(now())
+
+  negocio Negocio           @relation(fields: [negocioId], references: [id])
+  conta   ContaPagarReceber @relation(fields: [contaId], references: [id])
+  usuario Usuario           @relation(fields: [usuarioId], references: [id])
+
+  @@index([negocioId])
+  @@index([contaId, criadaEm]) // o histórico da conta, na ordem
 }
 
 // ==========================================================
@@ -1060,6 +1082,7 @@ model ContaPagarReceber {
   cliente     Cliente?               @relation(fields: [clienteId], references: [id], onDelete: Restrict)
   compra      Compra?                @relation(fields: [compraId], references: [id])
   lancamentos LancamentoFinanceiro[] // RN22: cada pagamento parcial/total gera um lançamento
+  mudancasVencimento MudancaVencimento[] // SPEC-029 (5.5): só nas contas de venda
 
   @@unique([despesaFixaId, competencia]) // RF67: não duplicar a conta do mesmo mês
   @@index([negocioId])

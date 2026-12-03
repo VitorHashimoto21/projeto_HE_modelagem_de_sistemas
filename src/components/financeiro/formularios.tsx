@@ -36,10 +36,21 @@ import {
   acaoEstornar,
   acaoInformarSaldoInicial,
   acaoLancarAvulso,
+  acaoMudarVencimento,
   acaoRegistrarPagamento,
 } from "@/lib/financeiro/acoes";
 import { FINANCEIRO_INICIAL, type EstadoDoFinanceiro } from "@/lib/financeiro/servicos";
-import { validarConta, validarDespesa, validarDiaVencimento, validarLancamento, validarPagamento, validarSaldoInicial, validarVinculo } from "@/lib/financeiro/validacao";
+import {
+  validarConta,
+  validarDespesa,
+  validarDiaVencimento,
+  validarLancamento,
+  validarNovoVencimento,
+  validarPagamento,
+  validarSaldoInicial,
+  validarVinculo,
+} from "@/lib/financeiro/validacao";
+import { limiteDoRecebimento } from "@/lib/dominio/venda";
 import { botaoPrimario, botaoSecundario } from "./exibicao";
 
 // SPEC-026 (5.4, item 7): o formulário do fornecedor ou do cliente só é baixado quando a pessoa abre "Novo".
@@ -500,6 +511,39 @@ export function FormularioVinculo({
         )}
         <button type="submit" disabled={f.enviando} className={botaoSecundario}>
           {f.enviando ? "Salvando…" : "Salvar"}
+        </button>
+      </form>
+    </div>
+  );
+}
+
+/**
+ * SPEC-029 (5.5): mudar o vencimento da conta de venda aberta ou parcial, do dia da venda a 12 meses depois.
+ * A conta e a venda passam a ter a nova data, e a mudança fica no histórico da conta.
+ */
+export function FormularioMudarVencimento({ conta }: { conta: { id: string; vencimento: string; diaDaVenda: string } }) {
+  const f = useFormulario(acaoMudarVencimento, validarNovoVencimento);
+  const dataBr = (dia: string) => dia.split("-").reverse().join("/");
+  return (
+    <div className="space-y-4">
+      <Avisos estado={f.estado} />
+      <form onSubmit={f.aoEnviar} noValidate className="space-y-4">
+        <input type="hidden" name="contaId" value={conta.id} />
+        <Campo id="novo-vencimento" rotulo="Novo vencimento" erro={f.erros.vencimento} dica={`Do dia da venda (${dataBr(conta.diaDaVenda)}) a 12 meses depois.`}>
+          <input
+            id="novo-vencimento"
+            name="vencimento"
+            type="date"
+            defaultValue={conta.vencimento}
+            min={conta.diaDaVenda}
+            max={limiteDoRecebimento(conta.diaDaVenda)}
+            {...aria("novo-vencimento", f.erros.vencimento)}
+            onChange={() => f.limpar("vencimento")}
+            className={classeDoCampo(f.erros.vencimento)}
+          />
+        </Campo>
+        <button type="submit" disabled={f.enviando} className={botaoSecundario}>
+          {f.enviando ? "Salvando…" : "Mudar vencimento"}
         </button>
       </form>
     </div>

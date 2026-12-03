@@ -224,13 +224,15 @@ describe("Lançamento avulso e contas (5.4; OPEN-016, CA-19)", () => {
     expect(await desfazer(c.id)).toEqual({ status: "erro", mensagem: F.contaNaoEditavel["com-pagamento"] });
   });
 
-  it("fora da lista: estorno, pagamento, cancelamento, saldo inicial e a correção do vínculo são recusados", async () => {
+  it("fora da lista: estorno, pagamento, cancelamento, saldo inicial, a correção do vínculo e a mudança do vencimento são recusados", async () => {
     const conta = await contaDoDono();
     await recusa(financeiro.acaoCancelarConta(OCIOSO, formulario({ contaId: conta })), "ForaDaListaDeCorrecoes");
     await recusa(financeiro.acaoRegistrarPagamento(OCIOSO, formulario({ contaId: conta, valor: "10", data: HOJE, forma: "PIX" })), "ForaDaListaDeCorrecoes");
     await recusa(financeiro.acaoInformarSaldoInicial(OCIOSO, formulario({ valor: "10", data: HOJE })), "ForaDaListaDeCorrecoes");
     await recusa(financeiro.acaoCorrigirVinculo(OCIOSO, formulario({ contaId: conta, pessoa: "", numeroDocumento: "" })), "ForaDaListaDeCorrecoes");
     await recusa(financeiro.acaoEstornar(OCIOSO, formulario({ lancamentoId: randomUUID() })), "ForaDaListaDeCorrecoes");
+    // SPEC-029 (5.9, CA-15): mudar o vencimento não está na lista de correções (RN37).
+    await recusa(financeiro.acaoMudarVencimento(OCIOSO, formulario({ contaId: conta, vencimento: HOJE })), "ForaDaListaDeCorrecoes");
     expect(await base.contaPagarReceber.findUniqueOrThrow({ where: { id: conta } })).toMatchObject({ status: "ABERTA", fornecedorId: fornecedor });
   });
 });

@@ -108,6 +108,9 @@ Arquivos .csv (abrem no Excel ou no LibreOffice; ponto e vírgula, vírgula deci
   compras.csv, itens-compra.csv
                                compras de fornecedores e os produtos de cada compra (o
                                fornecedor pela coluna "fornecedorId")
+  mudancas-vencimento.csv      cada mudança do vencimento de uma conta de venda: a data
+                               anterior, a nova, quem mudou e quando (a conta pela coluna
+                               "contaId")
   eventos-da-conta.csv         eventos da sua conta fora de negócio (só nas contas da equipe
                                do HE: papel de Administrador e 2º fator)
 

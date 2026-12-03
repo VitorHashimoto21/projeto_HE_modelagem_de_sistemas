@@ -98,7 +98,7 @@ export function criarConsultasDaLgpd(cliente: PrismaClient) {
       const negociosComoDono = await Promise.all(
         donos.map(async (negocioId) => {
           const f = { where: { negocioId } };
-          const [negocio, membros, convites, itens, subcategorias, materiais, movimentacoes, historicoPrecos, historicoCustos, vendas, itensVenda, pagamentos, parcelas, clientes, fornecedores, lancamentos, contas, despesasFixas, historicoPlano, acessosSuporte, registrosSuporte, pedidosPlataforma, compras, itensCompra] =
+          const [negocio, membros, convites, itens, subcategorias, materiais, movimentacoes, historicoPrecos, historicoCustos, vendas, itensVenda, pagamentos, parcelas, clientes, fornecedores, lancamentos, contas, despesasFixas, historicoPlano, acessosSuporte, registrosSuporte, pedidosPlataforma, compras, itensCompra, mudancasVencimento] =
             await Promise.all([
               cliente.negocio.findUniqueOrThrow({ where: { id: negocioId } }),
               cliente.membroNegocio.findMany({ ...f, select: { id: true, papel: true, permissoesCustom: true, suspensoEm: true, usuarioId: true, usuario: { select: { nome: true, email: true } } } }),
@@ -150,6 +150,8 @@ export function criarConsultasDaLgpd(cliente: PrismaClient) {
               // histórico de custo trazem a referência (compraId).
               cliente.compra.findMany(f),
               cliente.itemCompra.findMany(f),
+              // SPEC-029 (5.5): cada mudança do vencimento das contas de venda, com quem mudou (usuarioId).
+              cliente.mudancaVencimento.findMany(f),
             ]);
           const tabelas: Tabelas = {
             membros: membros.map(({ usuario, ...m }) => linha({ ...m, nome: usuario.nome, email: usuario.email })),
@@ -175,6 +177,7 @@ export function criarConsultasDaLgpd(cliente: PrismaClient) {
             pedidosPlataforma: pedidosPlataforma.map(({ solicitadoPor, decididoPor, ...p }) => linha({ ...p, solicitadoPor: solicitadoPor.nome, decididoPor: decididoPor?.nome ?? null })),
             compras: linhas(compras),
             itensCompra: linhas(itensCompra),
+            mudancasVencimento: linhas(mudancasVencimento),
           };
           return { negocio: linha(negocio), tabelas };
         }),

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { reais, ROTULO_CATEGORIA, SeloDaConta } from "@/components/financeiro/exibicao";
-import { BotaoCancelarConta, BotaoEstornar, FormularioConta, FormularioPagamento, FormularioVinculo } from "@/components/financeiro/formularios";
+import { BotaoCancelarConta, BotaoEstornar, FormularioConta, FormularioMudarVencimento, FormularioPagamento, FormularioVinculo } from "@/components/financeiro/formularios";
 import { AvisoDaPagina } from "@/components/ui/aviso";
 import { CabecalhoDePagina } from "@/components/ui/cabecalho-de-pagina";
 import { classeDoLink } from "@/components/ui/estilos";
@@ -143,7 +143,15 @@ export default async function Conta({ params, searchParams }: PageProps<"/financ
                 {pessoa?.daVenda && <span className="block text-xs font-normal text-muted-foreground">Cliente da venda</span>}
               </Linha>
               <Linha rotulo="Nº do documento">{c.numeroDocumento ?? "—"}</Linha>
-              <Linha rotulo="Vencimento">{dataBr(c.vencimento)}</Linha>
+              <Linha rotulo="Vencimento">
+                {dataBr(c.vencimento)}
+                {/* SPEC-029 (5.5, item 4): cada mudança do vencimento da conta de venda, com quem e quando. */}
+                {c.mudancasDeVencimento.map((m, i) => (
+                  <span key={i} className="block text-xs font-normal text-muted-foreground">
+                    Vencimento mudado de {dataBr(m.anterior)} para {dataBr(m.novo)} em {dataBrasileira(m.em)} por {m.por}
+                  </span>
+                ))}
+              </Linha>
               <Linha rotulo="Categoria">{ROTULO_CATEGORIA[c.categoria]}</Linha>
               <Linha rotulo="Origem">
                 {c.venda ? (
@@ -251,6 +259,18 @@ export default async function Conta({ params, searchParams }: PageProps<"/financ
                 )}
                 {pode(membro.permissoes, "financeiro", "excluir") && <BotaoCancelarConta contaId={c.id} />}
               </div>
+            </Superficie>
+          )}
+
+          {/* SPEC-029 (5.5): só a conta de venda aberta ou parcial muda de vencimento, com Financeiro — editar. */}
+          {c.venda && aberta && podeEditar && (
+            <Superficie aria-labelledby="titulo-vencimento">
+              <TituloDaSuperficie
+                id="titulo-vencimento"
+                titulo="Mudar vencimento"
+                descricao={`A conta e a venda passam a vencer na nova data.${c.venda.cartao ? " A conta do cartão é recebida sozinha na nova data." : ""}`}
+              />
+              <FormularioMudarVencimento conta={{ id: c.id, vencimento: c.vencimento, diaDaVenda: c.venda.dia }} />
             </Superficie>
           )}
 

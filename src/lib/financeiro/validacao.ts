@@ -241,6 +241,17 @@ export function validarPagamento(campos: Record<string, string>, hoje: string): 
   }));
 }
 
+/**
+ * SPEC-029 (5.5): a nova data do vencimento da conta de venda. O limite (do dia da venda a 12 meses
+ * depois) e a diferença da data atual são conferidos com a conta, no banco.
+ */
+export function validarNovoVencimento(campos: Record<string, string>): Validacao<{ vencimento: string }> {
+  const vencimento = (campos.vencimento ?? "").trim();
+  if (!vencimento) return { ok: false, erros: { vencimento: MENSAGENS_FINANCEIRO.vencimentoObrigatorio } };
+  if (!diaValido(vencimento)) return { ok: false, erros: { vencimento: MENSAGENS_FINANCEIRO.vencimentoInvalido } };
+  return { ok: true, dados: { vencimento } };
+}
+
 /** Dia de vencimento da despesa fixa: inteiro de 1 a 31. */
 export function validarDiaVencimento(campos: Record<string, string>): Validacao<number> {
   const texto = (campos.diaVencimento ?? "").trim();

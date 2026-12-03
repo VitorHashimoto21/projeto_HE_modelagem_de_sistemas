@@ -41,6 +41,7 @@ export const MODELOS = {
       movimentacoes: { modelo: "MovimentacaoEstoque" },
       historicoPrecos: { modelo: "HistoricoPreco" },
       historicoCustos: { modelo: "HistoricoCusto" },
+      mudancasVencimento: { modelo: "MudancaVencimento" }, // SPEC-029
       vendas: { modelo: "Venda" },
       itensVenda: { modelo: "ItemVenda" },
       pagamentos: { modelo: "Pagamento" },
@@ -224,6 +225,16 @@ export const MODELOS = {
       cliente: { modelo: "Cliente", fk: "clienteId" },
       compra: { modelo: "Compra", fk: "compraId" },
       lancamentos: { modelo: "LancamentoFinanceiro" },
+      mudancasVencimento: { modelo: "MudancaVencimento" },
+    },
+  },
+  // SPEC-029 (5.5): cada mudança do vencimento de uma conta de venda, só com inclusões.
+  MudancaVencimento: {
+    classe: "operacional",
+    relacoes: {
+      negocio: { modelo: "Negocio", fk: "negocioId" },
+      conta: { modelo: "ContaPagarReceber", fk: "contaId" },
+      usuario: { modelo: "Usuario", fk: "usuarioId" },
     },
   },
   // SPEC-027: compras de fornecedores e os produtos de cada compra.
@@ -297,6 +308,7 @@ export const MODELOS = {
       movimentacoes: { modelo: "MovimentacaoEstoque" },
       historicoPrecos: { modelo: "HistoricoPreco" },
       historicoCustos: { modelo: "HistoricoCusto" },
+      vencimentosMudados: { modelo: "MudancaVencimento" }, // SPEC-029
       vendasCanceladas: { modelo: "Venda" },
       vendasRegistradas: { modelo: "Venda" },
       lancamentos: { modelo: "LancamentoFinanceiro" },

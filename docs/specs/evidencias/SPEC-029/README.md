@@ -184,3 +184,49 @@ As capturas e os dois relatórios em CSV estão em [`homologacao/`](homologacao)
 O saldo confere em cada passo: R$ 795,20 + R$ 38,78 (a parcela 1/3, sem a taxa) + R$ 77,50 (o débito, sem a taxa) + R$ 60,00 (o Dinheiro) = R$ 971,48. O PIX não mudou o caixa.
 
 Sem divergência com a Spec. As capturas mostram o diálogo, mas não o "Voltar", que foi conferido no roteiro local da etapa (nada é gravado). Com isso, **a etapa 2 está homologada**.
+
+## Etapa 3a — "Mudar vencimento" da conta de venda (03/12/2026)
+
+A etapa 3 foi dividida em três partes, por causa do tamanho do PR: 3a ("Mudar vencimento"), 3b (o detalhe da venda com a situação de cada pagamento e o recebimento com a forma preenchida) e 3c (o aviso no cancelamento e na troca). Verificação em build de produção local, com os mesmos dados fictícios das etapas anteriores. O banco recebeu a migração `20261203120000_mudanca_de_vencimento`, que cria a tabela das mudanças e não muda dado nenhum.
+
+### Testes automatizados
+
+As suítes completas passam: **783 testes de unidade e 538 de integração**, além do lint, dos tipos e do schema conferido com a migração.
+
+| # | Teste | Onde | Cobre |
+|---|---|---|---|
+| T01 | A nova data: obrigatória e válida; as mensagens da 5.10 | `test/unit/financeiro.test.ts` | CA-08, INV-005 |
+| T04 | A conta e a parcela passam a vencer na nova data; o registro guarda a anterior, a nova e quem mudou; o detalhe mostra cada mudança | `test/integracao/mudanca-de-vencimento.test.ts` | CA-08, INV-005 |
+| T04 | Mudanças repetidas, na ordem; a conta parcial também muda | `test/integracao/mudanca-de-vencimento.test.ts` | CA-08, INV-005 |
+| T04 | Recusas: data antes da venda ou depois de 12 meses, a mesma data, data inválida, conta quitada ou cancelada, conta que não é de venda; nada é gravado | `test/integracao/mudanca-de-vencimento.test.ts` | CA-08, INV-005 |
+| T04 | O banco recusa alterar ou apagar o registro e a mesma data como nova | `test/integracao/mudanca-de-vencimento.test.ts` | INV-005 |
+| T04 | O débito adiado só é recebido sozinho na nova data; o crédito antecipado para hoje é recebido na conferência, com a taxa | `test/integracao/mudanca-de-vencimento.test.ts` | CA-08 (5.5, item 5) |
+| T07 | Outro negócio não encontra a conta, e o banco recusa o registro que aponta para ela; no negócio suspenso, nada muda | `test/integracao/mudanca-de-vencimento.test.ts` | INV-008, INV-009 |
+| T07 | Mudar o vencimento exige *Financeiro: editar* e é recusado no modo suporte (fora da lista de correções) | `test/unit/financeiro.test.ts`, `test/integracao/correcoes-financeiro.test.ts` | CA-15, INV-008 |
+| T08 | A exportação dos dados traz `mudancas-vencimento.csv`, descrito no `LEIA-ME.txt` | `test/integracao/mudanca-de-vencimento.test.ts` | 5.9 (SPEC-014) |
+
+Os testes de unidade do registro dos modelos (`test/unit/modelos.test.ts`) conferem a tabela nova: o isolamento, o gatilho do negócio suspenso e as relações.
+
+### Roteiro no navegador
+
+Feito em build de produção. Foram **28 verificações**, todas aprovadas:
+
+1. **Venda** com PIX de R$ 60,00 combinado para daqui a 9 dias, Débito de R$ 30,00 e Dinheiro de R$ 10,00 recebido agora.
+2. **Conta do PIX:**
+   - a seção "Mudar vencimento" aparece, sem o texto do cartão. O campo vem com o vencimento atual e vai do dia da venda a 12 meses depois;
+   - a data antes da venda é recusada com "Use uma data entre o dia da venda (…) e 12 meses depois", e a mesma data, com "Escolha uma data diferente do vencimento atual.". Nada é gravado;
+   - a mudança para daqui a 14 dias mostra "Vencimento mudado para …", e a conta e a parcela passam a vencer na nova data;
+   - o detalhe mostra "Vencimento mudado de … para … em … por Dono Exemplo", e o registro guarda a data anterior, a nova e quem mudou;
+   - uma segunda mudança aparece depois da primeira, e o detalhe da venda mostra a nova data de recebimento.
+3. **Conta do Débito:** avisa que a conta do cartão é recebida sozinha na nova data. Adiada, a conferência de hoje não a recebe.
+4. **Sem a seção:** a conta quitada (o Dinheiro recebido agora) e a conta manual.
+5. **Quem vê o Financeiro, mas não edita:** vê o histórico, mas não o "Mudar vencimento".
+6. **Telas:** a conta em 390, 768 e 1440 px, claro e escuro, sem rolagem horizontal e sem violações no axe.
+
+| Captura | O que mostra |
+|---|---|
+| [`s29c_01_conta_pix_1440_claro.png`](s29c_01_conta_pix_1440_claro.png) | A conta do PIX com a mudança no histórico e a seção "Mudar vencimento" |
+| [`s29c_02_conta_390_claro.png`](s29c_02_conta_390_claro.png) | A mesma conta, depois de duas mudanças, no celular |
+| [`s29c_02_conta_390_escuro.png`](s29c_02_conta_390_escuro.png) | O mesmo, no tema escuro |
+| [`s29c_02_conta_768_escuro.png`](s29c_02_conta_768_escuro.png) | Em 768 px, no tema escuro |
+| [`s29c_02_conta_1440_escuro.png`](s29c_02_conta_1440_escuro.png) | Em 1440 px, no tema escuro |
