@@ -78,6 +78,14 @@ export const acaoCorrigirVinculo = acaoComPermissao("financeiro", "editar", asyn
   atualizar(servicos.corrigirVinculo(texto(form, "contaId"), camposDoFormulario(form), deps(membro))),
 );
 
+/**
+ * SPEC-029 (5.5, 5.9): mudar o vencimento da conta de venda pede Financeiro — editar. Não está na lista de
+ * correções do suporte (RN37), e o negócio suspenso é recusado (RN39).
+ */
+export const acaoMudarVencimento = acaoComPermissao("financeiro", "editar", async (membro, _: EstadoDoFinanceiro, form: FormData) =>
+  atualizar(servicos.mudarVencimento(texto(form, "contaId"), camposDoFormulario(form), deps(membro))),
+);
+
 export const acaoCancelarConta = acaoComPermissao("financeiro", "excluir", async (membro, _: EstadoDoFinanceiro, form: FormData) =>
   atualizar(servicos.cancelarConta(texto(form, "contaId"), deps(membro))),
 );

@@ -9,7 +9,7 @@ import type {
   TipoConta,
   TipoLancamento,
 } from "@/generated/prisma/enums";
-import { intervaloDaCompetencia, intervaloDoDia } from "@/lib/dominio/datas";
+import { diaLocal, intervaloDaCompetencia, intervaloDoDia } from "@/lib/dominio/datas";
 import {
   centavosDe,
   competenciaDoDia,
@@ -28,6 +28,7 @@ import {
 import { filtraPagamentos, SEM_FILTROS, type FiltrosDasContas, type FormaDoPagamento, type OrigemDaConta } from "@/lib/dominio/contas";
 import { nomeDeExibicao, type TipoCliente } from "@/lib/dominio/cliente";
 import { mascararNome } from "@/lib/dominio/suporte";
+import { recebimentoValido } from "@/lib/dominio/venda";
 import { ClienteNaoEncontrado } from "./clientes";
 import type { ClienteDoNegocio } from "./cliente-do-negocio";
 import { autorDoHistorico } from "./autor";
@@ -104,6 +105,27 @@ export class DasNaoEditavel extends Error {
   constructor() {
     super("O DAS do MEI só permite alterar o dia de vencimento.");
     this.name = "DasNaoEditavel";
+  }
+}
+/** SPEC-029 (5.5, item 6): só o vencimento das contas de venda muda pelo "Mudar vencimento". */
+export class NaoEhContaDeVenda extends Error {
+  constructor() {
+    super("Só o vencimento das contas de venda muda por aqui.");
+    this.name = "NaoEhContaDeVenda";
+  }
+}
+/** SPEC-029 (5.5, item 2; INV-005): a nova data fica entre o dia da venda e 12 meses depois. */
+export class VencimentoForaDoLimite extends Error {
+  constructor(public readonly diaDaVenda: string) {
+    super("Vencimento fora do limite.");
+    this.name = "VencimentoForaDoLimite";
+  }
+}
+/** SPEC-029 (seção 7): a nova data é diferente da atual. */
+export class VencimentoIgual extends Error {
+  constructor() {
+    super("O vencimento já é essa data.");
+    this.name = "VencimentoIgual";
   }
 }
 
@@ -337,8 +359,10 @@ export type ContaExibida = {
 
 export type DetalheDaConta = ContaExibida & {
   criadaPor: string | null;
-  /** SPEC-029: a forma do pagamento da venda (só os cartões são recebidos sozinhos). */
-  venda: { id: string; numero: number; cartao: boolean } | null;
+  /** SPEC-029: a forma do pagamento da venda (só os cartões são recebidos sozinhos) e o dia da venda. */
+  venda: { id: string; numero: number; cartao: boolean; dia: string } | null;
+  /** SPEC-029 (5.5, item 4): cada mudança do vencimento, na ordem em que foi feita. */
+  mudancasDeVencimento: { anterior: string; novo: string; em: Date; por: string }[];
   despesa: { id: string; descricao: string } | null;
   lancamentos: {
     id: string;
@@ -1000,10 +1024,14 @@ export function criarConsultasFinanceiras(cliente: ClienteDoNegocio, negocioId: 
             criadaPorId: true,
             parcela: {
               select: {
-                pagamento: { select: { forma: true, venda: { select: { id: true, numero: true, status: true, cliente: { select: { id: true, tipo: true, nome: true, nomeFantasia: true, anonimizadoEm: true } } } } } },
+                pagamento: { select: { forma: true, venda: { select: { id: true, numero: true, data: true, status: true, cliente: { select: { id: true, tipo: true, nome: true, nomeFantasia: true, anonimizadoEm: true } } } } } },
               },
             },
             despesaFixa: { select: { id: true, descricao: true } },
+            mudancasVencimento: {
+              orderBy: { criadaEm: "asc" },
+              select: { vencimentoAnterior: true, vencimentoNovo: true, criadaEm: true, usuario: { select: { nome: true, administradorEm: true } } },
+            },
             lancamentos: {
               // SPEC-028: só os pagamentos; o estorno aparece junto do pagamento estornado.
               where: { origem: "CONTA" },
@@ -1040,7 +1068,15 @@ export function criarConsultasFinanceiras(cliente: ClienteDoNegocio, negocioId: 
         taxaSugerida: descontoSugerido ? { taxa, descontoCentavos: descontoSugerido } : null,
         estornavel: conta.status !== "CANCELADA" && c.parcela?.pagamento.venda.status !== "CANCELADA",
         criadaPor: autor?.usuario.nome ?? (doSuporte ? autorDoHistorico(doSuporte) : null),
-        venda: c.parcela ? { id: c.parcela.pagamento.venda.id, numero: c.parcela.pagamento.venda.numero, cartao: doCartao } : null,
+        venda: c.parcela
+          ? { id: c.parcela.pagamento.venda.id, numero: c.parcela.pagamento.venda.numero, cartao: doCartao, dia: diaLocal(c.parcela.pagamento.venda.data) }
+          : null,
+        mudancasDeVencimento: c.mudancasVencimento.map((m) => ({
+          anterior: diaLocal(m.vencimentoAnterior),
+          novo: diaLocal(m.vencimentoNovo),
+          em: m.criadaEm,
+          por: autorDoHistorico(m.usuario),
+        })),
         despesa: c.despesaFixa,
         lancamentos: c.lancamentos.map((l) => ({
           id: l.id,
@@ -1139,6 +1175,35 @@ export function criarConsultasFinanceiras(cliente: ClienteDoNegocio, negocioId: 
         take: 1000,
       });
       return lista.map((c) => ({ id: c.id, nome: nomeVisto(c) })).sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
+    },
+
+    /**
+     * SPEC-029 (5.5; INV-005): muda o vencimento de uma conta de venda aberta ou parcial, numa transação
+     * com a conta travada: a conta e a parcela passam a ter a nova data, e a mudança fica registrada
+     * (anterior, nova, quem e quando). A data vai do dia da venda a 12 meses depois e é diferente da atual.
+     */
+    async mudarVencimento(id: string, novo: string, usuarioId: string): Promise<void> {
+      if (!UUID.test(id)) throw new ContaNaoEncontrada();
+      await cliente.$transaction(async (tx) => {
+        const [c] = await tx.$queryRaw<{ status: StatusConta; vencimento: Date; parcelaId: string | null; dataDaVenda: Date | null }[]>`
+          SELECT c.status, c.vencimento, c."parcelaId", v.data AS "dataDaVenda"
+          FROM "ContaPagarReceber" c
+          LEFT JOIN "Parcela" p ON p.id = c."parcelaId"
+          LEFT JOIN "Pagamento" pg ON pg.id = p."pagamentoId"
+          LEFT JOIN "Venda" v ON v.id = pg."vendaId"
+          WHERE c.id = ${id}::uuid AND c."negocioId" = ${negocioId}::uuid
+          FOR UPDATE OF c`;
+        if (!c) throw new ContaNaoEncontrada();
+        if (!c.parcelaId || !c.dataDaVenda) throw new NaoEhContaDeVenda();
+        if (c.status !== "ABERTA" && c.status !== "PARCIAL") throw new ContaEncerrada(c.status);
+        const diaDaVenda = diaLocal(c.dataDaVenda);
+        if (!recebimentoValido(diaDaVenda, novo)) throw new VencimentoForaDoLimite(diaDaVenda);
+        if (diaLocal(c.vencimento) === novo) throw new VencimentoIgual();
+        const vencimento = meioDia(novo);
+        await tx.contaPagarReceber.updateMany({ where: { id }, data: { vencimento } });
+        await tx.parcela.updateMany({ where: { id: c.parcelaId }, data: { vencimento } });
+        await tx.mudancaVencimento.create({ data: { negocioId, contaId: id, vencimentoAnterior: c.vencimento, vencimentoNovo: vencimento, usuarioId } });
+      });
     },
 
     /** Cancelar conta manual sem pagamento (OPEN-003): só muda o status; nada é apagado. */

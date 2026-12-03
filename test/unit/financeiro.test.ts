@@ -16,7 +16,8 @@ import {
 } from "@/lib/dominio/financeiro";
 import { MATRIZ_VAZIA, PREDEFINICOES, type Matriz } from "@/lib/dominio/permissoes";
 import { menuDoMembro } from "@/lib/equipe/menu";
-import { MENSAGENS_FINANCEIRO as M, validarConta, validarDespesa, validarLancamento, validarPagamento, validarSaldoInicial } from "@/lib/financeiro/validacao";
+import { MENSAGENS_FINANCEIRO as M, validarConta, validarDespesa, validarLancamento, validarNovoVencimento, validarPagamento, validarSaldoInicial } from "@/lib/financeiro/validacao";
+import { MENSAGENS_FLUXO_FINANCEIRO } from "@/lib/financeiro/servicos";
 import { autorizacaoConfere, executarRotinaDiaria } from "@/lib/rotinas/diaria";
 
 // SPEC-009 — testes unitários (seção 12).
@@ -127,6 +128,24 @@ describe("T02 — validação (5.7)", () => {
   });
 });
 
+describe("SPEC-029 — T01: a nova data do vencimento (5.5, 5.10)", () => {
+  it("exige uma data válida; o limite e a diferença são conferidos com a conta", () => {
+    expect(validarNovoVencimento({ vencimento: "2026-12-15" })).toEqual({ ok: true, dados: { vencimento: "2026-12-15" } });
+    expect(validarNovoVencimento({ vencimento: " 2026-12-15 " })).toEqual({ ok: true, dados: { vencimento: "2026-12-15" } });
+    expect(validarNovoVencimento({})).toEqual({ ok: false, erros: { vencimento: M.vencimentoObrigatorio } });
+    expect(validarNovoVencimento({ vencimento: "2026-02-30" })).toEqual({ ok: false, erros: { vencimento: M.vencimentoInvalido } });
+    expect(validarNovoVencimento({ vencimento: "15/12/2026" })).toEqual({ ok: false, erros: { vencimento: M.vencimentoInvalido } });
+  });
+
+  it("as mensagens da 5.10", () => {
+    const F = MENSAGENS_FLUXO_FINANCEIRO;
+    expect(F.vencimentoForaDoLimite("2026-12-01")).toBe("Use uma data entre o dia da venda (01/12/2026) e 12 meses depois");
+    expect(F.vencimentoDeContaEncerrada).toBe("Esta conta já foi recebida ou cancelada; o vencimento não muda.");
+    expect(F.naoEhContaDeVenda).toBe("Só o vencimento das contas de venda muda por aqui.");
+    expect(F.vencimentoMudado("2026-12-15")).toBe("Vencimento mudado para 15/12/2026.");
+  });
+});
+
 describe("T12 — permissões do Financeiro (OPEN-006, CA-13)", () => {
   const acoes = readFileSync("src/lib/financeiro/acoes.ts", "utf-8");
   it.each([
@@ -138,6 +157,8 @@ describe("T12 — permissões do Financeiro (OPEN-006, CA-13)", () => {
     ["acaoEditarConta", "editar"],
     ["acaoEditarDespesa", "editar"],
     ["acaoDefinirAtivo", "editar"],
+    // SPEC-029 (5.9): mudar o vencimento da conta de venda.
+    ["acaoMudarVencimento", "editar"],
     ["acaoEstornar", "excluir"],
     ["acaoCancelarConta", "excluir"],
   ])("%s exige Financeiro — %s", (nome, acao) => {
