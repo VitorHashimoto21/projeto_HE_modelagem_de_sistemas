@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { somarDias } from "@/lib/dominio/estoque";
+import { estaAtrasada } from "@/lib/dominio/financeiro";
 import { PREDEFINICOES, pode } from "@/lib/dominio/permissoes";
 import {
   AVISO_DO_MES_ENCERRADO,
@@ -12,6 +13,7 @@ import {
   RECEBIDO_NA_VENDA,
   recebidaNoRegistro,
   recebidoAgoraPorPadrao,
+  seloDaSituacao,
   situacaoDoPagamento,
   textoDaSituacao,
   recebimentoValido,
@@ -240,5 +242,20 @@ describe("SPEC-029 — T01: situação de cada pagamento no detalhe da venda (et
     expect(texto({ status: "PARCIAL", recebidoCentavos: 4000, vencimento: "2026-12-01" })).toBe("Recebido em parte: R$ 40,00 de R$ 100,00 · Atrasado desde 01/12/2026");
     expect(texto({ status: "CANCELADA" })).toBe("Cancelado");
     expect(RECEBIDO_NA_VENDA).toBe("Recebido na venda");
+  });
+
+  // Correção da homologação da etapa 3b: "Recebida em parte" era cinza e sem ícone na venda, e amarelo no Financeiro.
+  it("o selo é o das contas do Financeiro: para a mesma conta, a mesma situação e o mesmo atraso", () => {
+    const hojeT = "2026-12-05";
+    for (const status of ["ABERTA", "PARCIAL", "QUITADA", "CANCELADA"] as const) {
+      for (const vencimento of ["2026-12-01", hojeT, "2026-12-10"]) {
+        const recebidoCentavos = status === "PARCIAL" ? 4000 : status === "QUITADA" ? 10000 : 0;
+        const c = { status, vencimento, totalCentavos: 10000, recebidoCentavos, descontoCentavos: 0, ultimoRecebimento: null };
+        const financeiro = { status, atrasada: estaAtrasada({ status, vencimento, totalCentavos: 10000, pagoCentavos: recebidoCentavos }, hojeT) };
+        expect(seloDaSituacao(situacaoDoPagamento(c, hojeT)), `${status} vencendo em ${vencimento}`).toEqual(financeiro);
+      }
+    }
+    expect(seloDaSituacao({ tipo: "emParte", recebidoCentavos: 4000, totalCentavos: 10000, atrasadoDesde: null })).toEqual({ status: "PARCIAL", atrasada: false });
+    expect(seloDaSituacao({ tipo: "atrasado", vencimento: "2026-12-01" })).toEqual({ status: "ABERTA", atrasada: true });
   });
 });

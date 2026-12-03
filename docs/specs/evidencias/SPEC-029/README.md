@@ -303,3 +303,29 @@ Feito em build de produção. Foram **29 verificações**, todas aprovadas:
 | [`s29d_04_detalhe_390_escuro.png`](s29d_04_detalhe_390_escuro.png) | O mesmo, no tema escuro |
 | [`s29d_04_detalhe_768_escuro.png`](s29d_04_detalhe_768_escuro.png) | Em 768 px, no tema escuro |
 | [`s29d_04_detalhe_1440_escuro.png`](s29d_04_detalhe_1440_escuro.png) | Em 1440 px, no tema escuro |
+
+## Correção do selo da situação na venda (03/12/2026)
+
+Correção decidida pela equipe na [homologação da etapa 3b](#homologação-da-etapa-3b-03122026) (proposta 1). O detalhe da venda tinha uma tabela própria de selos: "Recebida em parte" e "A receber" com outro tom, sem ícone, e a conta atrasada só com "Atrasada". Agora o detalhe da venda usa o mesmo selo das contas do Financeiro (`SeloDaConta`), com os mesmos tons e ícones. A conta atrasada mostra a situação e "Atrasada", como no Financeiro. A função `seloDaSituacao` traduz a situação da 5.7 para esse selo. Os textos da 5.7 não mudam, e não há migração.
+
+### Testes automatizados
+
+As suítes completas passam: **787 testes de unidade e 540 de integração**, além do lint, dos tipos e do schema.
+
+| Teste | Onde | Cobre |
+|---|---|---|
+| Para a mesma conta, o selo da venda tem a mesma situação e o mesmo atraso que o Financeiro, em todas as combinações de situação (a receber, em parte, recebida, cancelada) e vencimento (antes, hoje, depois) | `test/unit/vendas.test.ts` | 5.7; SPEC-016 (selo de status) |
+
+### Roteiro no navegador
+
+Feito em build de produção, com dados fictícios. O roteiro cria três vendas: uma com PIX recebido em parte, Dinheiro, Débito e Crédito em 2x; uma de 5 dias atrás, com o PIX atrasado e a Transferência em parte e atrasada; e uma cancelada. Para cada uma das 8 contas, ele compara o selo do detalhe da venda com o selo da mesma conta no Financeiro (texto, tom e ícone):
+- **sem a correção:** as 8 contas tinham selos diferentes. O defeito foi reproduzido antes;
+- **com a correção:** as 8 contas têm o mesmo selo, passando por todas as situações. Também não há rolagem horizontal nem violações no axe em 390 e 1440 px, claro e escuro. São **22 verificações**, todas aprovadas.
+
+| Captura | O que mostra |
+|---|---|
+| [`s29f_01_selo_sem_a_correcao_1440_claro.png`](s29f_01_selo_sem_a_correcao_1440_claro.png) | Sem a correção: "Recebida em parte" e "A receber" com outro tom e sem ícone |
+| [`s29f_02_selo_com_a_correcao_1440_claro.png`](s29f_02_selo_com_a_correcao_1440_claro.png) | Com a correção: os selos do Financeiro, com o ícone |
+| [`s29f_03_atrasada_sem_a_correcao_1440_claro.png`](s29f_03_atrasada_sem_a_correcao_1440_claro.png) | Sem a correção: a conta atrasada só com "Atrasada" |
+| [`s29f_04_atrasada_com_a_correcao_1440_claro.png`](s29f_04_atrasada_com_a_correcao_1440_claro.png) | Com a correção: a situação e "Atrasada", como no Financeiro |
+| [`s29f_05_atrasada_com_a_correcao_390_escuro.png`](s29f_05_atrasada_com_a_correcao_390_escuro.png) | O mesmo no celular, no tema escuro (a barra inferior fica fixa sobre a página) |

@@ -97,6 +97,25 @@ export function textoDaSituacao(s: SituacaoDoPagamento): string {
   }
 }
 
+/**
+ * O selo de cada situação é o das contas do Financeiro (`SeloDaConta`): a mesma situação, o mesmo selo, com os
+ * mesmos tons e ícones (correção da homologação da etapa 3b). A conta atrasada mostra a situação e "Atrasada".
+ */
+export function seloDaSituacao(s: SituacaoDoPagamento): { status: "ABERTA" | "PARCIAL" | "QUITADA" | "CANCELADA"; atrasada: boolean } {
+  switch (s.tipo) {
+    case "aReceber":
+      return { status: "ABERTA", atrasada: false };
+    case "atrasado":
+      return { status: "ABERTA", atrasada: true };
+    case "recebido":
+      return { status: "QUITADA", atrasada: false };
+    case "emParte":
+      return { status: "PARCIAL", atrasada: s.atrasadoDesde !== null };
+    case "cancelado":
+      return { status: "CANCELADA", atrasada: false };
+  }
+}
+
 export const RECEBIDO_NA_VENDA = "Recebido na venda";
 
 /** Diálogo da venda num mês que já terminou (SPEC-029, 5.10). */

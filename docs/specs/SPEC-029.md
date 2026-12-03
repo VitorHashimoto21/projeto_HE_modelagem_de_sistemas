@@ -471,6 +471,8 @@ Ficou uma **observação anterior a esta Spec**. A equipe decidiu corrigi-la num
   - Roteiro no navegador: 29 verificações.
   - Telas em 390, 768 e 1440 px, claro e escuro, sem rolagem horizontal e sem violações no axe.
 
+**Correção do selo da situação na venda (03/12/2026)** ([evidências](evidencias/SPEC-029/README.md#correção-do-selo-da-situação-na-venda-03122026)). A equipe decidiu isso na homologação da 3b. O detalhe da venda passa a usar o mesmo selo das contas do Financeiro, com os mesmos tons e ícones; antes, ele tinha uma tabela própria de selos. Os textos da 5.7 não mudam. O defeito foi reproduzido antes no navegador: o selo da venda e o do Financeiro diferiam nas 8 contas do roteiro.
+
 ---
 
 ## 10. Requisitos não funcionais aplicáveis
