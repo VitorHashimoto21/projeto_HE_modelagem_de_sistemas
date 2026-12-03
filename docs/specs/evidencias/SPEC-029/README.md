@@ -391,3 +391,18 @@ Feito em build de produção, com dados fictícios. O roteiro cria três vendas:
 | [`s29f_03_atrasada_sem_a_correcao_1440_claro.png`](s29f_03_atrasada_sem_a_correcao_1440_claro.png) | Sem a correção: a conta atrasada só com "Atrasada" |
 | [`s29f_04_atrasada_com_a_correcao_1440_claro.png`](s29f_04_atrasada_com_a_correcao_1440_claro.png) | Com a correção: a situação e "Atrasada", como no Financeiro |
 | [`s29f_05_atrasada_com_a_correcao_390_escuro.png`](s29f_05_atrasada_com_a_correcao_390_escuro.png) | O mesmo no celular, no tema escuro (a barra inferior fica fixa sobre a página) |
+
+## Verificação das duas correções na homologação (03/12/2026)
+
+Feita pela equipe em <https://he-homol.vercel.app> (DEVELOP, depois do merge dos PRs #185 e #187), em 03/12/2026, no negócio de teste, com o Dono. Foram cobertos o nome do Dono (no menu, no histórico do vencimento e no "por …" das vendas) e o da cliente. O nome do negócio e os dos produtos ficaram visíveis.
+
+| Passo | Resultado | Captura |
+|---|---|---|
+| **[Correção da faixa do caixa](#correção-da-faixa-do-caixa-03122026).** Venda nº 22, no Débito, com R$ 70,00 a receber em 04/12/2026; a faixa mostra o saldo de R$ 1.173,89 e o "Hoje" de + R$ 279,91 | ✅ | [`t11fix_01`](homologacao/t11fix_01_faixa_antes_da_mudanca.png) |
+| Com o vencimento mudado para hoje, a mesma tela, sem navegar nem recarregar, mostra a conta "Recebida": R$ 67,90, "Recebido automaticamente", com R$ 2,10 de taxa (3%). A faixa já mostra o saldo de R$ 1.241,79 e o "Hoje" de + R$ 347,81 | ✅ | [`t11fix_02`](homologacao/t11fix_02_faixa_depois_da_mudanca.png) |
+| **[Correção do selo](#correção-do-selo-da-situação-na-venda-03122026).** Venda nº 20, com o PIX atrasado: "A receber", com o círculo, e "Atrasada", com a seta, como no Financeiro | ✅ | [`t11fix_03`](homologacao/t11fix_03_selo_conta_atrasada.png) |
+| Venda nº 19: "Recebida em parte" em amarelo, com o ícone de atenção; "Recebida" em verde, com o ✓; e "A receber" com o círculo, como no Financeiro | ✅ | [`t11fix_04`](homologacao/t11fix_04_selo_recebida_em_parte.png) |
+
+O saldo da faixa confere: R$ 1.173,89 + R$ 67,90 = R$ 1.241,79. Entre as capturas 2 e 3, o saldo passou a R$ 1.285,44 por outros recebimentos do negócio de teste, fora destas verificações.
+
+Sem divergência. Com isso, **as duas correções estão homologadas**.
