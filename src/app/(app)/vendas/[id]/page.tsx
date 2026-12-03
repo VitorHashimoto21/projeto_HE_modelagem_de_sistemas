@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Plus, RotateCcw } from "lucide-react";
 import { rotuloUnidade } from "@/components/catalogo/rotulos";
+import { SeloDaConta } from "@/components/financeiro/exibicao";
 import { AvisoDaPagina } from "@/components/ui/aviso";
 import { CabecalhoDePagina } from "@/components/ui/cabecalho-de-pagina";
 import { classeDoBotao, classeDoLink } from "@/components/ui/estilos";
@@ -14,21 +15,12 @@ import { vendas } from "@/lib/db";
 import { VendaNaoEncontrada } from "@/lib/db/vendas";
 import { diaLocal, hoje } from "@/lib/dominio/datas";
 import { pode } from "@/lib/dominio/permissoes";
-import { paraCentavos, RECEBIDO_NA_VENDA, situacaoDoPagamento, textoDaSituacao, type SituacaoDoPagamento } from "@/lib/dominio/venda";
+import { paraCentavos, RECEBIDO_NA_VENDA, seloDaSituacao, situacaoDoPagamento, textoDaSituacao } from "@/lib/dominio/venda";
 import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Venda" };
 
 const quando = new Intl.DateTimeFormat("pt-BR", { dateStyle: "short", timeStyle: "short", timeZone: "America/Sao_Paulo" });
-
-/** SPEC-029 (5.7): o selo de cada situação, ao lado do texto. */
-const SELO_DA_SITUACAO: Record<SituacaoDoPagamento["tipo"], { tom: "ok" | "info" | "perigo" | "neutro"; rotulo: string }> = {
-  aReceber: { tom: "info", rotulo: "A receber" },
-  atrasado: { tom: "perigo", rotulo: "Atrasada" },
-  recebido: { tom: "ok", rotulo: "Recebida" },
-  emParte: { tom: "info", rotulo: "Recebida em parte" },
-  cancelado: { tom: "neutro", rotulo: "Cancelada" },
-};
 
 function Linha({ rotulo, children }: { rotulo: string; children: React.ReactNode }) {
   return (
@@ -190,11 +182,8 @@ export default async function DetalheDaVenda({ params, searchParams }: PageProps
                               </span>
                               <span className="inline-flex items-center gap-2 tabular-nums">
                                 {p.forma === "CREDITO" && brl(pa.valor)}
-                                {s && (
-                                  <Selo tom={SELO_DA_SITUACAO[s.tipo].tom} semIcone>
-                                    {SELO_DA_SITUACAO[s.tipo].rotulo}
-                                  </Selo>
-                                )}
+                                {/* SPEC-029 (5.7): o selo ao lado do texto é o mesmo das contas do Financeiro. */}
+                                {s && <SeloDaConta tipo="RECEBER" {...seloDaSituacao(s)} />}
                               </span>
                             </div>
                             {registraRecebimento && aberta && pa.contaId && (

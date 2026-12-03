@@ -481,6 +481,8 @@ Duas observações, decididas pela equipe. O selo da situação no detalhe da ve
 
 **Correção da faixa do caixa (03/12/2026)** ([evidências](evidencias/SPEC-029/README.md#correção-da-faixa-do-caixa-03122026)). A observação da homologação da 3a foi corrigida, como a equipe decidiu. Quando a nova data é hoje ou antes, a ação de "Mudar vencimento" roda a conferência logo depois de salvar. Assim a conta de cartão já sai recebida, e a faixa do caixa da mesma tela mostra o saldo novo. A 5.5 (item 5) não muda: a conta continua sendo recebida pela conferência. Defeito reproduzido antes em teste de integração e no navegador.
 
+**Correção do selo da situação na venda (03/12/2026)** ([evidências](evidencias/SPEC-029/README.md#correção-do-selo-da-situação-na-venda-03122026)). A equipe decidiu isso na homologação da 3b. O detalhe da venda passa a usar o mesmo selo das contas do Financeiro, com os mesmos tons e ícones; antes, ele tinha uma tabela própria de selos. Os textos da 5.7 não mudam. O defeito foi reproduzido antes no navegador: o selo da venda e o do Financeiro diferiam nas 8 contas do roteiro.
+
 ---
 
 ## 10. Requisitos não funcionais aplicáveis
