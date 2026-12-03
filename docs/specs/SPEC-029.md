@@ -483,6 +483,8 @@ Duas observações, decididas pela equipe. O selo da situação no detalhe da ve
 
 **Correção do selo da situação na venda (03/12/2026)** ([evidências](evidencias/SPEC-029/README.md#correção-do-selo-da-situação-na-venda-03122026)). A equipe decidiu isso na homologação da 3b. O detalhe da venda passa a usar o mesmo selo das contas do Financeiro, com os mesmos tons e ícones; antes, ele tinha uma tabela própria de selos. Os textos da 5.7 não mudam. O defeito foi reproduzido antes no navegador: o selo da venda e o do Financeiro diferiam nas 8 contas do roteiro.
 
+**Verificação das duas correções (03/12/2026)** ([evidências](evidencias/SPEC-029/README.md#verificação-das-duas-correções-na-homologação-03122026)). A equipe verificou as duas correções na homologação, sem divergência. Na faixa do caixa, ao mudar o vencimento do débito para hoje, a mesma tela mostra a conta recebida e o saldo novo. No detalhe da venda, os selos são os do Financeiro: "Recebida em parte" em amarelo, e a conta atrasada com a situação e "Atrasada".
+
 ---
 
 ## 10. Requisitos não funcionais aplicáveis
