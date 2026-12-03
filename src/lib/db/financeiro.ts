@@ -25,7 +25,7 @@ import {
   tipoDoPagamento,
   vencimentoNaCompetencia,
 } from "@/lib/dominio/financeiro";
-import { filtraPagamentos, SEM_FILTROS, type FiltrosDasContas, type FormaDoPagamento, type OrigemDaConta } from "@/lib/dominio/contas";
+import { ehForma, filtraPagamentos, SEM_FILTROS, type FiltrosDasContas, type FormaDoPagamento, type OrigemDaConta } from "@/lib/dominio/contas";
 import { nomeDeExibicao, type TipoCliente } from "@/lib/dominio/cliente";
 import { mascararNome } from "@/lib/dominio/suporte";
 import { recebimentoValido } from "@/lib/dominio/venda";
@@ -360,7 +360,7 @@ export type ContaExibida = {
 export type DetalheDaConta = ContaExibida & {
   criadaPor: string | null;
   /** SPEC-029: a forma do pagamento da venda (só os cartões são recebidos sozinhos) e o dia da venda. */
-  venda: { id: string; numero: number; cartao: boolean; dia: string } | null;
+  venda: { id: string; numero: number; cartao: boolean; dia: string; forma: FormaDoPagamento | null } | null;
   /** SPEC-029 (5.5, item 4): cada mudança do vencimento, na ordem em que foi feita. */
   mudancasDeVencimento: { anterior: string; novo: string; em: Date; por: string }[];
   despesa: { id: string; descricao: string } | null;
@@ -1069,7 +1069,14 @@ export function criarConsultasFinanceiras(cliente: ClienteDoNegocio, negocioId: 
         estornavel: conta.status !== "CANCELADA" && c.parcela?.pagamento.venda.status !== "CANCELADA",
         criadaPor: autor?.usuario.nome ?? (doSuporte ? autorDoHistorico(doSuporte) : null),
         venda: c.parcela
-          ? { id: c.parcela.pagamento.venda.id, numero: c.parcela.pagamento.venda.numero, cartao: doCartao, dia: diaLocal(c.parcela.pagamento.venda.data) }
+          ? {
+              id: c.parcela.pagamento.venda.id,
+              numero: c.parcela.pagamento.venda.numero,
+              cartao: doCartao,
+              dia: diaLocal(c.parcela.pagamento.venda.data),
+              // SPEC-029 (5.4): a forma da venda, que vem preenchida no recebimento (o crédito de troca não tem conta).
+              forma: ehForma(c.parcela.pagamento.forma) ? c.parcela.pagamento.forma : null,
+            }
           : null,
         mudancasDeVencimento: c.mudancasVencimento.map((m) => ({
           anterior: diaLocal(m.vencimentoAnterior),

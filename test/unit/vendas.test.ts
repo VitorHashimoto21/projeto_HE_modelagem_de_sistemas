@@ -9,8 +9,11 @@ import {
   limiteDoRecebimento,
   mesEncerrado,
   mesPorExtenso,
+  RECEBIDO_NA_VENDA,
   recebidaNoRegistro,
   recebidoAgoraPorPadrao,
+  situacaoDoPagamento,
+  textoDaSituacao,
   recebimentoValido,
   subtotalEmCentavos,
   totalEmCentavos,
@@ -211,5 +214,31 @@ describe("SPEC-029 — T01: venda com data antiga (etapa 2: CA-09, CA-10, INV-00
     expect(AVISO_DO_MES_ENCERRADO.titulo("2026-11-28")).toBe("Registrar venda em novembro de 2026?");
     expect(AVISO_DO_MES_ENCERRADO.texto).toBe("Esse mês já terminou. A venda muda o faturamento, o RBT12, o Simples estimado e a Calculadora desse mês.");
     expect(AVISO_DO_MES_ENCERRADO.confirmar).toBe("Registrar mesmo assim");
+  });
+});
+
+describe("SPEC-029 — T01: situação de cada pagamento no detalhe da venda (etapa 3b, 5.7)", () => {
+  const conta = (extra: Partial<Parameters<typeof situacaoDoPagamento>[0]>) =>
+    situacaoDoPagamento({ status: "ABERTA", vencimento: "2026-12-10", totalCentavos: 10000, recebidoCentavos: 0, descontoCentavos: 0, ultimoRecebimento: null, ...extra }, "2026-12-05");
+  const texto = (extra: Partial<Parameters<typeof situacaoDoPagamento>[0]>) => textoDaSituacao(conta(extra)).replace(/\u00a0/g, " ");
+
+  it("a receber até o vencimento; atrasada depois dele", () => {
+    expect(conta({})).toEqual({ tipo: "aReceber", vencimento: "2026-12-10" });
+    expect(texto({})).toBe("A receber em 10/12/2026");
+    expect(texto({ vencimento: "2026-12-05" })).toBe("A receber em 05/12/2026");
+    expect(conta({ vencimento: "2026-12-01" })).toEqual({ tipo: "atrasado", vencimento: "2026-12-01" });
+    expect(texto({ vencimento: "2026-12-01" })).toBe("Atrasado desde 01/12/2026");
+  });
+
+  it("recebida: a data do último recebimento, o valor e o desconto, se houver", () => {
+    expect(texto({ status: "QUITADA", recebidoCentavos: 9800, descontoCentavos: 200, ultimoRecebimento: "2026-12-02" })).toBe("Recebido em 02/12/2026: R$ 98,00, com R$ 2,00 de desconto");
+    expect(texto({ status: "QUITADA", recebidoCentavos: 10000, ultimoRecebimento: "2026-12-03" })).toBe("Recebido em 03/12/2026: R$ 100,00");
+  });
+
+  it("recebida em parte, com o atraso quando venceu; cancelada; a venda antiga", () => {
+    expect(texto({ status: "PARCIAL", recebidoCentavos: 4000 })).toBe("Recebido em parte: R$ 40,00 de R$ 100,00");
+    expect(texto({ status: "PARCIAL", recebidoCentavos: 4000, vencimento: "2026-12-01" })).toBe("Recebido em parte: R$ 40,00 de R$ 100,00 · Atrasado desde 01/12/2026");
+    expect(texto({ status: "CANCELADA" })).toBe("Cancelado");
+    expect(RECEBIDO_NA_VENDA).toBe("Recebido na venda");
   });
 });

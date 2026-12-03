@@ -346,3 +346,45 @@ describe("isolamento (INV-009)", () => {
     expect(await cliente(negocioA).contaPagarReceber.count()).toBe(1);
   });
 });
+
+describe("T09 — situação no detalhe da venda e forma no recebimento (etapa 3b, 5.4, 5.7)", () => {
+  it("o detalhe traz a conta de cada parcela, com o desconto e o último recebimento válido (sem o estornado)", async () => {
+    await taxaDe(2);
+    const id = vendaId(
+      await vender(300, [
+        { forma: "PIX", valor: 100 },
+        { forma: "DEBITO", valor: 100 },
+        { forma: "CREDITO", valor: 100, parcelas: 2 },
+      ]),
+    );
+    const contas = await contasDa(id);
+    const pix = contas.find((c) => c.parcela?.pagamento.forma === "PIX")!;
+    const debito = contas.find((c) => c.parcela?.pagamento.forma === "DEBITO")!;
+    // O PIX recebido em parte e o débito recebido na conferência de amanhã, com a taxa.
+    const parte = await fin().pagar({ contaId: pix.id, valorCentavos: 4000, data: new Date(), usuarioId: usuario, forma: "PIX" });
+    expect(parte.status).toBe("PARCIAL");
+    await fin().conferir(somarDias(HOJE, 1));
+    const d = await deps().vendas.detalhar(id);
+    const porForma = Object.fromEntries(d.pagamentos.map((p) => [p.forma, p.parcelas]));
+    expect(porForma.PIX).toEqual([expect.objectContaining({ contaId: pix.id, status: "PARCIAL", valorPago: 40, valorDesconto: 0, ultimoRecebimento: expect.any(Date) })]);
+    expect(porForma.DEBITO).toEqual([expect.objectContaining({ contaId: debito.id, status: "QUITADA", valorPago: 98, valorDesconto: 2 })]);
+    expect(diaLocal(porForma.DEBITO[0].ultimoRecebimento!)).toBe(somarDias(HOJE, 1));
+    expect(porForma.CREDITO.map((p) => [p.numero, p.status, p.ultimoRecebimento])).toEqual([
+      [1, "ABERTA", null],
+      [2, "ABERTA", null],
+    ]);
+    // Estornado o recebimento do PIX, a conta volta a ficar aberta, sem recebimento válido.
+    await fin().estornar(parte.lancamentoId, usuario, new Date());
+    const [pixDepois] = (await deps().vendas.detalhar(id)).pagamentos.find((p) => p.forma === "PIX")!.parcelas;
+    expect([pixDepois.status, pixDepois.valorPago, pixDepois.ultimoRecebimento]).toEqual(["ABERTA", 0, null]);
+  });
+
+  it("a conta da venda traz a forma da venda, que vem preenchida no recebimento; a conta manual, não", async () => {
+    const id = vendaId(await vender(100, [{ forma: "TRANSFERENCIA", valor: 60 }, { forma: "CREDITO", valor: 40, parcelas: 1 }]));
+    const contas = await contasDa(id);
+    const formas = await Promise.all(contas.map(async (c) => (await fin().detalharConta(c.id, HOJE)).venda?.forma));
+    expect(formas.sort()).toEqual(["CREDITO", "TRANSFERENCIA"]);
+    const { id: manual } = await fin().criarConta({ tipo: "RECEBER", descricao: "Aluguel da sala", categoria: "OUTROS", valorCentavos: 1000, vencimento: HOJE }, usuario);
+    expect((await fin().detalharConta(manual, HOJE)).venda).toBeNull();
+  });
+});

@@ -18,6 +18,7 @@ import {
   ROTULO_MOTIVO_DO_ACRESCIMO,
   ROTULO_MOTIVO_DO_DESCONTO,
   SEM_OPCOES,
+  type FormaDoPagamento,
   type OpcaoDePessoa,
   type OpcoesDoVinculo,
 } from "@/lib/dominio/contas";
@@ -754,12 +755,15 @@ export function FormularioPagamento({
   restanteCentavos,
   hoje,
   taxaSugerida = null,
+  formaSugerida = null,
 }: {
   contaId: string;
   tipo: "PAGAR" | "RECEBER";
   restanteCentavos: number;
   hoje: string;
   taxaSugerida?: TaxaSugerida | null;
+  /** SPEC-029 (5.4): na conta de venda, a forma da venda vem escolhida, e quem registra pode trocá-la. */
+  formaSugerida?: FormaDoPagamento | null;
 }) {
   const f = useFormulario(acaoRegistrarPagamento, (c) => validarPagamento(c, hoje), true);
   const receber = tipo === "RECEBER";
@@ -770,10 +774,10 @@ export function FormularioPagamento({
         <input type="hidden" name="contaId" value={contaId} />
         <CamposDoValor receber={receber} restanteCentavos={restanteCentavos} taxaSugerida={taxaSugerida} erros={f.erros} limpar={f.limpar}>
           <CampoData id="pag-data" hoje={hoje} erro={f.erros.data} limpar={f.limpar} />
-          {/* SPEC-026 (OPEN-008): a forma é obrigatória, sem opção pré-escolhida. Na largura toda, para "Cartão de crédito" caber. */}
+          {/* SPEC-026 (OPEN-008): a forma é obrigatória, sem opção pré-escolhida, salvo a da venda (SPEC-029, 5.4). Na largura toda, para "Cartão de crédito" caber. */}
           <div className="sm:col-span-2">
             <Campo id="pag-forma" rotulo={`Forma do ${receber ? "recebimento" : "pagamento"}`} erro={f.erros.forma}>
-              <select id="pag-forma" name="forma" defaultValue="" {...aria("pag-forma", f.erros.forma)} onChange={() => f.limpar("forma")} className={classeDoCampo(f.erros.forma)}>
+              <select id="pag-forma" name="forma" defaultValue={formaSugerida ?? ""} {...aria("pag-forma", f.erros.forma)} onChange={() => f.limpar("forma")} className={classeDoCampo(f.erros.forma)}>
                 <option value="">Selecione…</option>
                 {FORMAS_DO_PAGAMENTO.map((forma) => (
                   <option key={forma} value={forma}>

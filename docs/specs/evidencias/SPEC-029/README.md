@@ -260,3 +260,46 @@ O que acontece: ao salvar, a tela é montada de novo. A página roda a conferên
 A causa vem da SPEC-009 e vale para qualquer conta recebida pela conferência enquanto a tela é montada. Na prática, quase só aparece ao antecipar para hoje o vencimento de um cartão. A rotina diária roda às 6h (Brasília) e recebe os cartões do dia antes do uso. A equipe decidiu em 03/12/2026, entre as propostas abaixo, pela **1 (corrigir)**:
 1. corrigir num PR `fix/`, com o defeito reproduzido em teste antes: quando a nova data é hoje ou antes, a própria ação de "Mudar vencimento" roda a conferência logo depois de salvar, antes de a tela ser montada de novo. A conta continua sendo recebida pela conferência, como manda a 5.5 (item 5);
 2. registrar como dívida técnica (descartada).
+
+## Etapa 3b — situação de cada pagamento no detalhe da venda e forma preenchida no recebimento (03/12/2026)
+
+Verificação em build de produção local, com os mesmos dados fictícios das etapas anteriores. Não há migração nova.
+
+### Testes automatizados
+
+As suítes completas passam: **786 testes de unidade e 540 de integração**, além do lint, dos tipos e do schema.
+
+| # | Teste | Onde | Cobre |
+|---|---|---|---|
+| T01 | A situação de cada conta e os textos da 5.7: a receber até o vencimento, atrasada depois dele, recebida (data, valor e desconto), recebida em parte (com o atraso, quando venceu), cancelada; "Recebido na venda" | `test/unit/vendas.test.ts` | 5.7, CA-13 |
+| T09 | O detalhe da venda traz a conta de cada parcela, com o desconto e o último recebimento válido; depois do estorno, a conta volta a ficar aberta, sem recebimento | `test/integracao/recebimento-das-vendas.test.ts` | 5.7 |
+| T09 | A conta da venda traz a forma da venda, que vem preenchida no recebimento; a conta manual, não | `test/integracao/recebimento-das-vendas.test.ts` | 5.4, CA-01, CA-07 |
+
+### Roteiro no navegador
+
+Feito em build de produção. Foram **29 verificações**, todas aprovadas:
+
+1. **Venda nº 1** (PIX combinado para daqui a 9 dias, Dinheiro recebido agora, Débito e Crédito em 2x), no detalhe:
+   - PIX "A receber em …", Dinheiro "Recebido em …: R$ 10,00", Débito a receber amanhã e o Crédito por parcela ("Parcela 1/2 · A receber em …");
+   - cada situação leva à conta;
+   - "Registrar recebimento" aparece nas quatro contas abertas, e não no Dinheiro já recebido. O axe não aponta violações.
+2. **Registrar recebimento:**
+   - o botão leva ao recebimento da conta, com a forma da venda (PIX) já escolhida;
+   - a forma pode ser trocada;
+   - o recebimento parcial de R$ 20,00 é registrado, e a forma volta preenchida depois;
+   - na conta do débito, vem "Cartão de débito";
+   - o detalhe da venda passa a mostrar "Recebido em parte: R$ 20,00 de R$ 50,00".
+3. **Venda com data de 5 dias atrás:** o PIX mostra "Atrasado desde …", com o selo "Atrasada", e o Débito, recebido no registro, "Recebido em …: R$ 49,00, com R$ 1,00 de desconto".
+4. **Venda cancelada:** o PIX aparece "Cancelado", sem o botão. **Venda anterior à SPEC-029:** "Recebido na venda".
+5. **Colaboradora**, sem o Financeiro: vê a situação de cada pagamento, sem as ligações e sem o botão.
+6. **Telas:** o detalhe da venda em 390, 768 e 1440 px, claro e escuro, sem rolagem horizontal e sem violações no axe.
+
+| Captura | O que mostra |
+|---|---|
+| [`s29d_01_detalhe_da_venda_1440_claro.png`](s29d_01_detalhe_da_venda_1440_claro.png) | A situação de cada pagamento da venda nº 1 e o "Registrar recebimento" nas contas abertas |
+| [`s29d_02_forma_preenchida_1440_claro.png`](s29d_02_forma_preenchida_1440_claro.png) | O recebimento da conta do PIX, com a forma da venda já escolhida |
+| [`s29d_03_venda_com_atraso_1440_claro.png`](s29d_03_venda_com_atraso_1440_claro.png) | A venda com data passada: o PIX atrasado e o Débito recebido com o desconto |
+| [`s29d_04_detalhe_390_claro.png`](s29d_04_detalhe_390_claro.png) | O detalhe da venda nº 1 no celular, depois do recebimento parcial |
+| [`s29d_04_detalhe_390_escuro.png`](s29d_04_detalhe_390_escuro.png) | O mesmo, no tema escuro |
+| [`s29d_04_detalhe_768_escuro.png`](s29d_04_detalhe_768_escuro.png) | Em 768 px, no tema escuro |
+| [`s29d_04_detalhe_1440_escuro.png`](s29d_04_detalhe_1440_escuro.png) | Em 1440 px, no tema escuro |
