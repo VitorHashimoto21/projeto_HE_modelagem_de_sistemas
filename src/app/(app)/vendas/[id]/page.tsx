@@ -8,17 +8,27 @@ import { CabecalhoDePagina } from "@/components/ui/cabecalho-de-pagina";
 import { classeDoBotao, classeDoLink } from "@/components/ui/estilos";
 import { Selo } from "@/components/ui/selo";
 import { Superficie, TituloDaSuperficie } from "@/components/ui/superficie";
-import { brl, qtd, ROTULO_CONTA, ROTULO_FORMA } from "@/components/vendas/rotulos";
+import { brl, qtd, ROTULO_FORMA } from "@/components/vendas/rotulos";
 import { exigirPermissao } from "@/lib/auth/servidor";
 import { vendas } from "@/lib/db";
 import { VendaNaoEncontrada } from "@/lib/db/vendas";
-import { dataBrasileira } from "@/lib/dominio/datas";
+import { diaLocal, hoje } from "@/lib/dominio/datas";
 import { pode } from "@/lib/dominio/permissoes";
+import { paraCentavos, RECEBIDO_NA_VENDA, situacaoDoPagamento, textoDaSituacao, type SituacaoDoPagamento } from "@/lib/dominio/venda";
 import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Venda" };
 
 const quando = new Intl.DateTimeFormat("pt-BR", { dateStyle: "short", timeStyle: "short", timeZone: "America/Sao_Paulo" });
+
+/** SPEC-029 (5.7): o selo de cada situação, ao lado do texto. */
+const SELO_DA_SITUACAO: Record<SituacaoDoPagamento["tipo"], { tom: "ok" | "info" | "perigo" | "neutro"; rotulo: string }> = {
+  aReceber: { tom: "info", rotulo: "A receber" },
+  atrasado: { tom: "perigo", rotulo: "Atrasada" },
+  recebido: { tom: "ok", rotulo: "Recebida" },
+  emParte: { tom: "info", rotulo: "Recebida em parte" },
+  cancelado: { tom: "neutro", rotulo: "Cancelada" },
+};
 
 function Linha({ rotulo, children }: { rotulo: string; children: React.ReactNode }) {
   return (
@@ -44,6 +54,11 @@ export default async function DetalheDaVenda({ params, searchParams }: PageProps
   const podeVender = pode(membro.permissoes, "vendas", "criar");
   const podeCancelar = pode(membro.permissoes, "vendas", "excluir") && v.status === "CONCLUIDA";
   const cancelada = v.status === "CANCELADA";
+  // SPEC-029 (5.4, 5.7): a situação leva à conta para quem vê o Financeiro; o "Registrar recebimento", para quem
+  // também registra recebimentos (o detalhe da conta exige ver). O suporte nunca registra recebimento (RN37).
+  const verFinanceiro = pode(membro.permissoes, "financeiro", "ver");
+  const registraRecebimento = verFinanceiro && pode(membro.permissoes, "financeiro", "criar") && !membro.modoSuporte;
+  const dia = hoje();
   // SPEC-029 (5.1, item 5): o que ficou a receber das contas da venda (sem as canceladas).
   const aReceber = v.pagamentos
     .flatMap((p) => p.parcelas)
@@ -142,24 +157,58 @@ export default async function DetalheDaVenda({ params, searchParams }: PageProps
                   {p.forma === "CREDITO_TROCA" ? (
                     <p className="mt-1 text-xs text-muted-foreground">Abatido do valor já pago na venda original (não entra de novo no caixa).</p>
                   ) : p.parcelas.length > 0 ? (
-                    <ol className="mt-2 space-y-1.5 text-xs text-muted-foreground">
-                      {p.parcelas.map((pa) => (
-                        <li key={pa.numero} className="flex flex-wrap items-center justify-between gap-2">
-                          <span>
-                            {/* SPEC-029: as formas que não são crédito têm uma conta só, com a data de recebimento. */}
-                            {p.forma === "CREDITO" ? `Parcela ${pa.numero}/${p.parcelas.length}, vence ${dataBrasileira(pa.vencimento)}` : `Recebimento em ${dataBrasileira(pa.vencimento)}`}
-                          </span>
-                          <span className="inline-flex items-center gap-2 tabular-nums">
-                            {brl(pa.valor)}
-                            <Selo tom={pa.status === "QUITADA" ? "ok" : pa.status === "CANCELADA" ? "neutro" : "info"} semIcone>
-                              {pa.status ? ROTULO_CONTA[pa.status] : "—"}
-                            </Selo>
-                          </span>
-                        </li>
-                      ))}
+                    <ol className="mt-2 space-y-2 text-xs text-muted-foreground">
+                      {p.parcelas.map((pa) => {
+                        // SPEC-029 (5.7): a situação de cada conta; no crédito, por parcela.
+                        const s = pa.status
+                          ? situacaoDoPagamento(
+                              {
+                                status: pa.status,
+                                vencimento: diaLocal(pa.vencimento),
+                                totalCentavos: paraCentavos(pa.valor),
+                                recebidoCentavos: paraCentavos(pa.valorPago),
+                                descontoCentavos: paraCentavos(pa.valorDesconto),
+                                ultimoRecebimento: pa.ultimoRecebimento ? diaLocal(pa.ultimoRecebimento) : null,
+                              },
+                              dia,
+                            )
+                          : null;
+                        const texto = s ? textoDaSituacao(s) : "—";
+                        const aberta = pa.status === "ABERTA" || pa.status === "PARCIAL";
+                        return (
+                          <li key={pa.numero}>
+                            <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+                              <span className="min-w-0">
+                                {p.forma === "CREDITO" && `Parcela ${pa.numero}/${p.parcelas.length} · `}
+                                {verFinanceiro && pa.contaId ? (
+                                  <Link href={`/financeiro/contas/${pa.contaId}`} className={classeDoLink("font-medium")}>
+                                    {texto}
+                                  </Link>
+                                ) : (
+                                  <span className="text-foreground">{texto}</span>
+                                )}
+                              </span>
+                              <span className="inline-flex items-center gap-2 tabular-nums">
+                                {p.forma === "CREDITO" && brl(pa.valor)}
+                                {s && (
+                                  <Selo tom={SELO_DA_SITUACAO[s.tipo].tom} semIcone>
+                                    {SELO_DA_SITUACAO[s.tipo].rotulo}
+                                  </Selo>
+                                )}
+                              </span>
+                            </div>
+                            {registraRecebimento && aberta && pa.contaId && (
+                              <Link href={`/financeiro/contas/${pa.contaId}#titulo-pagamento`} className={classeDoBotao("secundario", "sm", "mt-2")}>
+                                Registrar recebimento
+                              </Link>
+                            )}
+                          </li>
+                        );
+                      })}
                     </ol>
                   ) : (
-                    <p className="mt-1 text-xs text-muted-foreground">Entrou no caixa na data da venda.</p>
+                    // SPEC-029 (5.7, OPEN-012): a venda anterior à Spec entrou direto no caixa.
+                    <p className="mt-1 text-xs text-muted-foreground">{RECEBIDO_NA_VENDA}</p>
                   )}
                 </li>
               ))}

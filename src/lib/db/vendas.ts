@@ -178,7 +178,20 @@ export type DetalheDaVenda = VendaResumida & {
   pagamentos: {
     forma: FormaPagamento;
     valor: number;
-    parcelas: { numero: number; valor: number; vencimento: Date; status: StatusConta | null; valorPago: number }[];
+    /**
+     * SPEC-029 (5.7): a conta de cada parcela, com o desconto e a data do último recebimento válido (sem os
+     * estornados). `contaId` só é ligado na tela para quem vê o Financeiro.
+     */
+    parcelas: {
+      numero: number;
+      valor: number;
+      vencimento: Date;
+      status: StatusConta | null;
+      valorPago: number;
+      valorDesconto: number;
+      contaId: string | null;
+      ultimoRecebimento: Date | null;
+    }[];
   }[];
   movimentacoes: { itemId: string; nome: string; tipo: TipoMovimentacao; quantidade: number; saldoAnterior: number; saldoPosterior: number }[];
   /** SPEC-011: auditoria do cancelamento, reembolso e ligação com a troca. */
@@ -746,7 +759,24 @@ export function criarConsultasDeVendas(cliente: ClienteDoNegocio, negocioId: str
           vendaTroca: { select: { id: true, numero: true } },
           lancamentos: { where: { estorno: true }, select: { valor: true, descricao: true } },
           itens: { include: { item: { select: { nome: true, codigo: true, unidadeMedida: true } } } },
-          pagamentos: { include: { detalheParcelas: { include: { conta: { select: { status: true, valorPago: true } } }, orderBy: { numero: "asc" } } } },
+          pagamentos: {
+            include: {
+              detalheParcelas: {
+                include: {
+                  conta: {
+                    select: {
+                      id: true,
+                      status: true,
+                      valorPago: true,
+                      valorDesconto: true,
+                      lancamentos: { where: { origem: "CONTA", estornadoPor: { is: null } }, orderBy: { data: "desc" }, take: 1, select: { data: true } },
+                    },
+                  },
+                },
+                orderBy: { numero: "asc" },
+              },
+            },
+          },
           movimentacoes: { include: { item: { select: { nome: true } } }, orderBy: { registradoEm: "asc" } },
         },
       });
@@ -784,6 +814,9 @@ export function criarConsultasDeVendas(cliente: ClienteDoNegocio, negocioId: str
             vencimento: pa.vencimento,
             status: pa.conta?.status ?? null,
             valorPago: num(pa.conta?.valorPago ?? 0)!,
+            valorDesconto: num(pa.conta?.valorDesconto ?? 0)!,
+            contaId: pa.conta?.id ?? null,
+            ultimoRecebimento: pa.conta?.lancamentos[0]?.data ?? null,
           })),
         })),
         movimentacoes: v.movimentacoes.map((m) => ({

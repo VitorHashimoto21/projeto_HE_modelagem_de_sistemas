@@ -446,6 +446,22 @@ Ao registrar a venda, na mesma transação da baixa de estoque, cada pagamento g
   - Roteiro no navegador: 28 verificações.
   - Telas em 390, 768 e 1440 px, claro e escuro, sem rolagem horizontal e sem violações no axe.
 
+**Etapa 3b (03/12/2026)** — situação de cada pagamento no detalhe da venda e forma preenchida no recebimento ([evidências](evidencias/SPEC-029/README.md#etapa-3b--situação-de-cada-pagamento-no-detalhe-da-venda-e-forma-preenchida-no-recebimento-03122026)):
+- **O que entrou:**
+  - no detalhe da venda, a situação de cada pagamento, por parcela no crédito, com os textos da 5.7 e um selo curto ao lado;
+  - a situação leva à conta para quem tem *Financeiro: ver*;
+  - "Registrar recebimento" nas contas abertas ou parciais, para quem tem *Financeiro: ver* e *criar*. O detalhe da conta, para onde o botão leva, exige ver. O suporte nunca registra recebimento (RN37);
+  - a venda anterior à SPEC-029 mostra "Recebido na venda" (CA-13), no lugar de "Entrou no caixa na data da venda.";
+  - no recebimento da conta de venda, a forma da venda vem escolhida e pode ser trocada (5.4).
+- **Como os textos da 5.7 aparecem:**
+  - "Recebido em {data}: {valor}, com {desconto} de desconto". A data é a do último recebimento válido, sem os estornados, e o desconto só aparece quando existe;
+  - a conta recebida em parte e já vencida junta dois textos da 5.7: "Recebido em parte: {valor} de {total} · Atrasado desde {data}".
+- **Limpeza:** o rótulo antigo dos selos (`ROTULO_CONTA`) ficou sem uso e foi removido.
+- **Verificação.**
+  - Testes: 786 de unidade e 540 de integração, com 3 novos de unidade e 2 novos de integração.
+  - Roteiro no navegador: 29 verificações.
+  - Telas em 390, 768 e 1440 px, claro e escuro, sem rolagem horizontal e sem violações no axe.
+
 ---
 
 ## 10. Requisitos não funcionais aplicáveis
@@ -564,7 +580,7 @@ A SPEC-029 estará concluída quando:
 **Implementação por etapas** (referência: até cerca de 400 linhas por revisão). Divisão prevista, que pode ser ajustada na implementação, como nas SPEC-027 e SPEC-028:
 1. o banco (a forma Transferência) e a gravação da venda com as contas de toda forma, junto da tela da venda (data de recebimento e "Recebido agora"), para a regra nova não chegar à homologação sem a tela. Entraram também o recebimento automático só nos cartões (com o débito), a taxa só neles, a origem "Venda" e a Transferência no gráfico (nota da etapa 1). **Feita em 01/12/2026 e homologada em 02/12/2026**;
 2. a venda com data de até 90 dias, com as contas de cartão vencidas recebidas na hora e o aviso do mês encerrado. **Feita em 02/12/2026 e homologada em 03/12/2026**;
-3. o Financeiro e as ligações: a tabela das mudanças de vencimento e o "Mudar vencimento", o detalhe da venda com a situação de cada pagamento, o aviso do cancelamento, a forma pré-preenchida no recebimento e a exportação. Dividida em três partes (nota da etapa 3a): 3a, o "Mudar vencimento" e a exportação da tabela nova, **feita em 03/12/2026**; 3b, o detalhe da venda e a forma preenchida; 3c, o aviso no cancelamento e na troca;
+3. o Financeiro e as ligações: a tabela das mudanças de vencimento e o "Mudar vencimento", o detalhe da venda com a situação de cada pagamento, o aviso do cancelamento, a forma pré-preenchida no recebimento e a exportação. Dividida em três partes (nota da etapa 3a): 3a, o "Mudar vencimento" e a exportação da tabela nova, **feita em 03/12/2026**; 3b, o detalhe da venda e a forma preenchida, **feita em 03/12/2026**; 3c, o aviso no cancelamento e na troca;
 4. o roteiro final, os documentos (modelo lógico, de domínio e casos de uso) e a homologação.
 
 **Regra fundamental:** a implementação obedece a esta Spec aprovada. Se surgir conflito entre código, Spec e documentos de modelagem, o comportamento não é alterado em silêncio. A divergência é registrada com duas propostas, (1) corrigir a implementação ou (2) alterar a baseline, e a decisão é da equipe.

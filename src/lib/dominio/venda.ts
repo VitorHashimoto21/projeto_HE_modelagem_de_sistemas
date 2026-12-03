@@ -57,6 +57,48 @@ export const mesPorExtenso = (dia: string) => `${MESES[Number(dia.slice(5, 7)) -
 /** SPEC-029 (5.6, OPEN-006): a data da venda é de um mês que já terminou (dias locais AAAA-MM-DD). */
 export const mesEncerrado = (diaDaVenda: string, hoje: string) => diaDaVenda.slice(0, 7) < hoje.slice(0, 7);
 
+/**
+ * Situação de uma conta da venda no detalhe da venda (SPEC-029, 5.7): a receber, atrasada, recebida (na
+ * data do último recebimento válido, com o valor e o desconto), recebida em parte ou cancelada.
+ */
+export type SituacaoDoPagamento =
+  | { tipo: "aReceber"; vencimento: string }
+  | { tipo: "atrasado"; vencimento: string }
+  | { tipo: "recebido"; data: string | null; recebidoCentavos: number; descontoCentavos: number }
+  | { tipo: "emParte"; recebidoCentavos: number; totalCentavos: number; atrasadoDesde: string | null }
+  | { tipo: "cancelado" };
+
+export function situacaoDoPagamento(
+  c: { status: "ABERTA" | "PARCIAL" | "QUITADA" | "CANCELADA"; vencimento: string; totalCentavos: number; recebidoCentavos: number; descontoCentavos: number; ultimoRecebimento: string | null },
+  hoje: string,
+): SituacaoDoPagamento {
+  if (c.status === "CANCELADA") return { tipo: "cancelado" };
+  if (c.status === "QUITADA") return { tipo: "recebido", data: c.ultimoRecebimento, recebidoCentavos: c.recebidoCentavos, descontoCentavos: c.descontoCentavos };
+  const atrasada = c.vencimento < hoje;
+  if (c.status === "PARCIAL") return { tipo: "emParte", recebidoCentavos: c.recebidoCentavos, totalCentavos: c.totalCentavos, atrasadoDesde: atrasada ? c.vencimento : null };
+  return atrasada ? { tipo: "atrasado", vencimento: c.vencimento } : { tipo: "aReceber", vencimento: c.vencimento };
+}
+
+const diaBr = (dia: string) => dia.split("-").reverse().join("/");
+
+/** Os textos da 5.7. A venda anterior à SPEC-029, sem conta, mostra "Recebido na venda". */
+export function textoDaSituacao(s: SituacaoDoPagamento): string {
+  switch (s.tipo) {
+    case "aReceber":
+      return `A receber em ${diaBr(s.vencimento)}`;
+    case "atrasado":
+      return `Atrasado desde ${diaBr(s.vencimento)}`;
+    case "recebido":
+      return `${s.data ? `Recebido em ${diaBr(s.data)}` : "Recebido"}: ${reaisDeCentavos(s.recebidoCentavos)}${s.descontoCentavos > 0 ? `, com ${reaisDeCentavos(s.descontoCentavos)} de desconto` : ""}`;
+    case "emParte":
+      return `Recebido em parte: ${reaisDeCentavos(s.recebidoCentavos)} de ${reaisDeCentavos(s.totalCentavos)}${s.atrasadoDesde ? ` · Atrasado desde ${diaBr(s.atrasadoDesde)}` : ""}`;
+    case "cancelado":
+      return "Cancelado";
+  }
+}
+
+export const RECEBIDO_NA_VENDA = "Recebido na venda";
+
 /** Diálogo da venda num mês que já terminou (SPEC-029, 5.10). */
 export const AVISO_DO_MES_ENCERRADO = {
   titulo: (diaDaVenda: string) => `Registrar venda em ${mesPorExtenso(diaDaVenda)}?`,
