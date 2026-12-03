@@ -230,3 +230,29 @@ Feito em build de produção. Foram **28 verificações**, todas aprovadas:
 | [`s29c_02_conta_390_escuro.png`](s29c_02_conta_390_escuro.png) | O mesmo, no tema escuro |
 | [`s29c_02_conta_768_escuro.png`](s29c_02_conta_768_escuro.png) | Em 768 px, no tema escuro |
 | [`s29c_02_conta_1440_escuro.png`](s29c_02_conta_1440_escuro.png) | Em 1440 px, no tema escuro |
+
+## Homologação da etapa 3a (03/12/2026)
+
+Feita pela equipe em <https://he-homol.vercel.app> (DEVELOP, depois do merge do PR #182), em 03/12/2026, no negócio de teste, com o Dono. As capturas estão em [`homologacao/`](homologacao), na ordem dos passos. Os nomes do Dono e das clientes foram cobertos: no menu, no "por …" do histórico e das vendas, no cliente das contas e nos seletores. O nome do negócio e os dos produtos ficaram visíveis, porque o negócio é de teste. Nas capturas de página inteira, o menu lateral aparece cortado, como nas homologações anteriores.
+
+| Passo | Resultado | Captura |
+|---|---|---|
+| **Venda nº 16**, no PIX, com "Recebimento em" 07/12/2026: "A receber: R$ 70,00" | ✅ | [`t11e3a_01`](homologacao/t11e3a_01_venda_pix.png) |
+| Na conta do PIX, uma data antes da venda é recusada com "Use uma data entre o dia da venda (03/12/2026) e 12 meses depois" | ✅ | [`t11e3a_02`](homologacao/t11e3a_02_data_antes_da_venda_recusada.png) |
+| Depois de duas mudanças (para 03/12 e de volta para 07/12), a mesma data é recusada com "Escolha uma data diferente do vencimento atual." | ✅ | [`t11e3a_03`](homologacao/t11e3a_03_mesma_data_recusada.png) |
+| A nova data, 04/12/2026, é aceita: "Vencimento mudado para 04/12/2026.", e o histórico mostra as três mudanças, com quem e quando | ✅ | [`t11e3a_04`](homologacao/t11e3a_04_nova_data_aceita.png) |
+| O detalhe da venda nº 16 mostra a nova data de recebimento, 04/12/2026 | ✅ | [`t11e3a_05`](homologacao/t11e3a_05_venda_com_a_nova_data.png) |
+| **Débito antecipado.** Venda nº 17, no Débito, com R$ 79,80 a receber em 04/12/2026 | ✅ | [`t11e3a_06`](homologacao/t11e3a_06_venda_debito_antecipado.png) |
+| Com o vencimento antecipado para hoje, a conferência recebe a conta: R$ 77,41 em 03/12/2026, "Recebido automaticamente", com R$ 2,39 de desconto da taxa (3%) | ✅ | [`t11e3a_07`](homologacao/t11e3a_07_debito_antecipado_recebido.png) |
+| **Débito adiado.** Venda nº 18, no Débito, com R$ 84,90 a receber em 04/12/2026 | ✅ | [`t11e3a_08`](homologacao/t11e3a_08_venda_debito_adiado.png) |
+| O vencimento passa para 06/12/2026; a conta avisa que o cartão é recebido sozinho na nova data e continua a receber | ✅ | [`t11e3a_09`](homologacao/t11e3a_09_debito_adiado.png) |
+| A conta já recebida (o Débito da venda nº 10) não tem o "Mudar vencimento" | ✅ | [`t11e3a_10`](homologacao/t11e3a_10_conta_recebida_sem_mudar_vencimento.png) |
+| **Conta manual** a receber cadastrada: ela não tem o "Mudar vencimento" e continua editável por inteiro em "Corrigir a conta", enquanto não houver recebimento (SPEC-009) | ✅ | [`t11e3a_11`](homologacao/t11e3a_11_nova_conta_manual.png), [`t11e3a_12`](homologacao/t11e3a_12_conta_manual_sem_mudar_vencimento.png) |
+
+O saldo confere: R$ 971,48 antes + R$ 77,41 do débito antecipado = R$ 1.048,89, com o "Hoje" em R$ 154,91 (R$ 77,50 da etapa 2 + R$ 77,41).
+
+Sem divergência com a Spec nesta etapa. A equipe perguntou se a conta manual deveria ter o "Mudar vencimento". Não deve: a 5.5 (item 6) mantém a conta manual editável como na SPEC-009, e a equipe confirmou que fica assim. O débito adiado só é recebido sozinho na nova data, e isso está coberto pelos testes automáticos e pelo roteiro local da etapa. No recebimento das contas, a forma ainda vem em "Selecione…": a forma da venda preenchida entra na etapa 3b. Com isso, **a etapa 3a está homologada**.
+
+**Observação (anterior à etapa):** na captura 7, a conta já aparece recebida, mas a faixa do caixa no topo ainda mostra o saldo de antes (R$ 971,48). Nas telas seguintes, ela mostra R$ 1.048,89. A faixa fica no layout, que é montado ao mesmo tempo que a página e não é recalculado na navegação. Quando a conferência recebe uma conta sozinha ao abrir a tela, a faixa daquela tela fica com o saldo anterior até a próxima atualização. Isso acontece com qualquer recebimento automático desde a SPEC-009, e não só com a mudança de vencimento. Propostas, para a equipe decidir:
+1. corrigir: rodar a conferência antes de montar a faixa, num PR `fix/` com o defeito reproduzido em teste;
+2. registrar como dívida técnica.
