@@ -479,6 +479,8 @@ Ficou uma **observação anterior a esta Spec**. A equipe decidiu corrigi-la num
 
 Duas observações, decididas pela equipe. O selo da situação no detalhe da venda passa a ser o mesmo do Financeiro, num PR `fix/`: "Recebida em parte" estava cinza e sem ícone, e no Financeiro é amarelo, com o ícone de atenção. Os juros no crédito parcelado ficam fora desta Spec, como a pendência 13 do Mapa.
 
+**Correção da faixa do caixa (03/12/2026)** ([evidências](evidencias/SPEC-029/README.md#correção-da-faixa-do-caixa-03122026)). A observação da homologação da 3a foi corrigida, como a equipe decidiu. Quando a nova data é hoje ou antes, a ação de "Mudar vencimento" roda a conferência logo depois de salvar. Assim a conta de cartão já sai recebida, e a faixa do caixa da mesma tela mostra o saldo novo. A 5.5 (item 5) não muda: a conta continua sendo recebida pela conferência. Defeito reproduzido antes em teste de integração e no navegador.
+
 ---
 
 ## 10. Requisitos não funcionais aplicáveis
