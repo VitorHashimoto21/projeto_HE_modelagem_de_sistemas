@@ -304,6 +304,39 @@ Feito em build de produção. Foram **29 verificações**, todas aprovadas:
 | [`s29d_04_detalhe_768_escuro.png`](s29d_04_detalhe_768_escuro.png) | Em 768 px, no tema escuro |
 | [`s29d_04_detalhe_1440_escuro.png`](s29d_04_detalhe_1440_escuro.png) | Em 1440 px, no tema escuro |
 
+## Homologação da etapa 3b (03/12/2026)
+
+Feita pela equipe em <https://he-homol.vercel.app> (DEVELOP, depois do merge do PR #183), em 03/12/2026, no negócio de teste, com o Dono e com um membro sem o Financeiro. As capturas estão em [`homologacao/`](homologacao), na ordem dos passos. Foram cobertos os nomes do Dono e do membro (no menu, no "por …" das vendas e nos recebimentos) e o da cliente (no cabeçalho das vendas, no cliente das contas e nas listas). O nome do negócio e os dos produtos ficaram visíveis.
+
+| Passo | Resultado | Captura |
+|---|---|---|
+| **Venda nº 19**, com cinco formas (PIX, Transferência, Dinheiro recebido agora, Débito e Crédito em 2x): cada pagamento mostra a situação da 5.7 ("A receber em …", "Recebido em 03/12/2026: R$ 50,00", "Parcela 1/2 · A receber em 03/01/2027"), e o "Registrar recebimento" aparece só nas contas abertas | ✅ | [`t11e3b_01`](homologacao/t11e3b_01_venda_com_cinco_formas.png) |
+| No Financeiro, as seis contas da venda: em aberto, as cinco a receber; quitada, a do Dinheiro | ✅ | [`t11e3b_02`](homologacao/t11e3b_02_contas_da_venda.png), [`t11e3b_03`](homologacao/t11e3b_03_contas_em_aberto.png), [`t11e3b_04`](homologacao/t11e3b_04_conta_recebida_na_venda.png) |
+| Cada situação leva à conta: PIX, Transferência, Dinheiro (já recebida, sem o formulário), Débito e as parcelas 1/2 e 2/2 | ✅ | [`t11e3b_05`](homologacao/t11e3b_05_conta_do_pix.png), [`t11e3b_06`](homologacao/t11e3b_06_conta_da_transferencia.png), [`t11e3b_07`](homologacao/t11e3b_07_conta_do_dinheiro.png), [`t11e3b_08`](homologacao/t11e3b_08_conta_do_debito.png), [`t11e3b_09`](homologacao/t11e3b_09_conta_da_parcela_1.png), [`t11e3b_10`](homologacao/t11e3b_10_conta_da_parcela_2.png) |
+| No recebimento, a forma da venda vem escolhida: Pix, Transferência, Cartão de débito e Cartão de crédito. Nos cartões, vem também a taxa sugerida (3%): R$ 0,60 no Débito de R$ 20,00 e R$ 0,45 em cada parcela de R$ 15,00 | ✅ | [`t11e3b_05`](homologacao/t11e3b_05_conta_do_pix.png), [`t11e3b_06`](homologacao/t11e3b_06_conta_da_transferencia.png), [`t11e3b_08`](homologacao/t11e3b_08_conta_do_debito.png), [`t11e3b_09`](homologacao/t11e3b_09_conta_da_parcela_1.png), [`t11e3b_10`](homologacao/t11e3b_10_conta_da_parcela_2.png) |
+| A forma pode ser trocada: a lista abre com o Pix escolhido e as outras formas | ✅ | [`t11e3b_11`](homologacao/t11e3b_11_forma_pode_ser_trocada.png) |
+| Recebimento parcial de R$ 10,00 no PIX: "Recebimento registrado. Restam R$ 5,00.", a conta fica "Recebida em parte", e a forma volta preenchida | ✅ | [`t11e3b_12`](homologacao/t11e3b_12_pix_recebido_em_parte.png) |
+| O detalhe da venda mostra "Recebido em parte: R$ 10,00 de R$ 15,00" (veja a observação do selo) | ✅ | [`t11e3b_13`](homologacao/t11e3b_13_venda_com_pix_em_parte.png) |
+| **Venda nº 20**, com data de 27/11/2026, no PIX: "Atrasado desde 27/11/2026", com o selo "Atrasada" | ✅ | [`t11e3b_14`](homologacao/t11e3b_14_venda_com_pix_atrasado.png) |
+| **Venda nº 21**, no PIX e no Dinheiro, sem "Recebido agora": os dois "A receber em 03/12/2026" | ✅ | [`t11e3b_15`](homologacao/t11e3b_15_venda_a_receber.png) |
+| O PIX recebido com R$ 5,00 de desconto combinado, e o Dinheiro recebido: a venda mostra "Recebido em 03/12/2026: R$ 30,00, com R$ 5,00 de desconto" e "Recebido em 03/12/2026: R$ 35,00" | ✅ | [`t11e3b_16`](homologacao/t11e3b_16_pix_recebido_com_desconto.png), [`t11e3b_17`](homologacao/t11e3b_17_venda_recebida.png) |
+| **Venda nº 5**, de 18/11/2026, anterior à SPEC-029: o PIX aparece "Recebido na venda" (CA-13) | ✅ | [`t11e3b_18`](homologacao/t11e3b_18_venda_anterior_a_spec.png) |
+| **Membro sem o Financeiro:** vê a situação de cada pagamento, sem a ligação para a conta e sem o "Registrar recebimento" | ✅ | [`t11e3b_19`](homologacao/t11e3b_19_membro_sem_financeiro_venda_19.png), [`t11e3b_20`](homologacao/t11e3b_20_membro_sem_financeiro_venda_21.png) |
+
+O saldo confere: R$ 1.048,89 do fim da etapa 3a + R$ 50,00 do Dinheiro da venda nº 19 + R$ 10,00 do PIX em parte + R$ 30,00 e R$ 35,00 da venda nº 21 = R$ 1.173,89. O "Hoje" vai de R$ 154,91 a R$ 279,91.
+
+A situação "Cancelado" não entrou nesta homologação: está coberta pelos testes automáticos e pelo roteiro local da etapa. Os campos de data aparecem como mês/dia/ano porque o navegador da homologação estava em inglês; o campo de data segue o idioma do navegador. "12/03/2026", nas capturas, é 03/12/2026.
+
+Sem divergência com a Spec nesta etapa. Com isso, **a etapa 3b está homologada**. Ficaram duas observações, decididas pela equipe em 03/12/2026:
+
+**1. Selo da situação no detalhe da venda.** Na venda, "Recebida em parte" aparece num selo cinza, sem ícone ([`t11e3b_13`](homologacao/t11e3b_13_venda_com_pix_em_parte.png)). No Financeiro, a mesma situação usa o selo amarelo, com o ícone de atenção ([`t11e3b_12`](homologacao/t11e3b_12_pix_recebido_em_parte.png)). "A receber" também difere um pouco: cinza com ícone no Financeiro, com outro fundo e sem ícone na venda. A 5.7 define só os textos, então não é divergência com a Spec. Mas a mesma situação deve ter o mesmo selo nas duas telas, e a página da venda tinha uma tabela própria de selos, em vez de usar a do Financeiro. Propostas:
+1. corrigir num PR `fix/`: o detalhe da venda passa a usar o mesmo selo das contas do Financeiro, com os mesmos tons e ícones;
+2. manter como está (descartada).
+
+A equipe escolheu a **1**.
+
+**2. Juros no crédito parcelado.** A equipe perguntou como ficariam os juros nas parcelas do crédito. Hoje o crédito em Nx divide o valor da venda em parcelas iguais, sem juros. O único acréscimo do sistema é o do recebimento de uma conta (SPEC-028), digitado. A equipe decidiu deixar o assunto **fora da SPEC-029**, para pensar depois. Ele ficou registrado como a pendência 13 do [Mapa de Specs](../../../MAPA_DE_SPECS.md#pendências-abertas).
+
 ## Correção do selo da situação na venda (03/12/2026)
 
 Correção decidida pela equipe na [homologação da etapa 3b](#homologação-da-etapa-3b-03122026) (proposta 1). O detalhe da venda tinha uma tabela própria de selos: "Recebida em parte" e "A receber" com outro tom, sem ícone, e a conta atrasada só com "Atrasada". Agora o detalhe da venda usa o mesmo selo das contas do Financeiro (`SeloDaConta`), com os mesmos tons e ícones. A conta atrasada mostra a situação e "Atrasada", como no Financeiro. A função `seloDaSituacao` traduz a situação da 5.7 para esse selo. Os textos da 5.7 não mudam, e não há migração.
