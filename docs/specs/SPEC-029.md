@@ -453,7 +453,7 @@ Ao registrar a venda, na mesma transação da baixa de estoque, cada pagamento g
 - o débito adiado, a receber na nova data;
 - a conta recebida e a conta manual sem o "Mudar vencimento". A equipe confirmou que a conta manual continua editável por inteiro, como na SPEC-009 (5.5, item 6).
 
-Ficou uma **observação anterior a esta Spec**, para a equipe decidir entre corrigir e registrar como dívida técnica. A faixa do caixa da tela em que a conferência recebe uma conta sozinha continua com o saldo anterior até a próxima atualização ([evidências](evidencias/SPEC-029/README.md#homologação-da-etapa-3a-03122026)).
+Ficou uma **observação anterior a esta Spec**. A equipe decidiu corrigi-la num PR `fix/` (03/12/2026), em vez de registrá-la como dívida técnica. A faixa do caixa da tela em que a conferência recebe uma conta sozinha continua com o saldo anterior até a próxima atualização ([evidências](evidencias/SPEC-029/README.md#homologação-da-etapa-3a-03122026)).
 
 ---
 

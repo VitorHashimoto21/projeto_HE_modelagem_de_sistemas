@@ -257,6 +257,6 @@ Sem divergência com a Spec nesta etapa. A equipe perguntou se a conta manual de
 
 O que acontece: ao salvar, a tela é montada de novo. A página roda a conferência, que recebe a conta, como manda a 5.5 (item 5). A faixa fica no layout, que é montado ao mesmo tempo que a página, e por isso leu o saldo antes do recebimento. O saldo gravado está certo. Só a faixa daquela tela fica para trás, até a próxima ação que salve algo ou até recarregar a página.
 
-A causa vem da SPEC-009 e vale para qualquer conta recebida pela conferência enquanto a tela é montada. Na prática, quase só aparece ao antecipar para hoje o vencimento de um cartão. A rotina diária roda às 6h (Brasília) e recebe os cartões do dia antes do uso. Propostas, para a equipe decidir:
+A causa vem da SPEC-009 e vale para qualquer conta recebida pela conferência enquanto a tela é montada. Na prática, quase só aparece ao antecipar para hoje o vencimento de um cartão. A rotina diária roda às 6h (Brasília) e recebe os cartões do dia antes do uso. A equipe decidiu em 03/12/2026, entre as propostas abaixo, pela **1 (corrigir)**:
 1. corrigir num PR `fix/`, com o defeito reproduzido em teste antes: quando a nova data é hoje ou antes, a própria ação de "Mudar vencimento" roda a conferência logo depois de salvar, antes de a tela ser montada de novo. A conta continua sendo recebida pela conferência, como manda a 5.5 (item 5);
-2. registrar como dívida técnica.
+2. registrar como dívida técnica (descartada).
