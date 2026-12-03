@@ -422,6 +422,13 @@ Ao registrar a venda, na mesma transação da baixa de estoque, cada pagamento g
   - Roteiro no navegador: 40 verificações.
   - Telas em 390, 768 e 1440 px, claro e escuro, sem rolagem horizontal e sem violações no axe.
 
+**Homologação da etapa 2 (03/12/2026)** ([evidências](evidencias/SPEC-029/README.md#homologação-da-etapa-2-03122026)). Feita pela equipe no negócio de teste, sem divergência:
+- o crédito em 3x de 19/10, com o diálogo de outubro e a parcela vencida recebida no registro, com a taxa;
+- o débito de ontem, recebido no registro, com a taxa;
+- o Dinheiro e o PIX de 27/11, com o diálogo de novembro: o Dinheiro recebido na data da venda e o PIX entre os atrasados;
+- o faturamento de novembro com as vendas de 27/11;
+- a data de 91 dias recusada.
+
 ---
 
 ## 10. Requisitos não funcionais aplicáveis
@@ -539,7 +546,7 @@ A SPEC-029 estará concluída quando:
 
 **Implementação por etapas** (referência: até cerca de 400 linhas por revisão). Divisão prevista, que pode ser ajustada na implementação, como nas SPEC-027 e SPEC-028:
 1. o banco (a forma Transferência) e a gravação da venda com as contas de toda forma, junto da tela da venda (data de recebimento e "Recebido agora"), para a regra nova não chegar à homologação sem a tela. Entraram também o recebimento automático só nos cartões (com o débito), a taxa só neles, a origem "Venda" e a Transferência no gráfico (nota da etapa 1). **Feita em 01/12/2026 e homologada em 02/12/2026**;
-2. a venda com data de até 90 dias, com as contas de cartão vencidas recebidas na hora e o aviso do mês encerrado. **Feita em 02/12/2026**;
+2. a venda com data de até 90 dias, com as contas de cartão vencidas recebidas na hora e o aviso do mês encerrado. **Feita em 02/12/2026 e homologada em 03/12/2026**;
 3. o Financeiro e as ligações: a tabela das mudanças de vencimento e o "Mudar vencimento", o detalhe da venda com a situação de cada pagamento, o aviso do cancelamento, a forma pré-preenchida no recebimento e a exportação;
 4. o roteiro final, os documentos (modelo lógico, de domínio e casos de uso) e a homologação.
 
