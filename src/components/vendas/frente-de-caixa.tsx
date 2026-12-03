@@ -7,11 +7,13 @@ import { Minus, Plus, Search, Trash2, UserPlus } from "lucide-react";
 import { Aviso, MensagemDeCampo } from "@/components/acesso/campos";
 import { classeDoCampo } from "@/components/ui/classes";
 import { classeDoBotao, classeDoLink } from "@/components/ui/estilos";
+import { useConfirmacaoDoEnvio } from "@/components/ui/confirmacao-do-envio";
 import { Superficie, TituloDaSuperficie } from "@/components/ui/superficie";
 import { codigoExatoPrimeiro, itemPeloCodigo, lerNumero, normalizarCodigo } from "@/lib/dominio/catalogo";
 import { somarDias } from "@/lib/dominio/estoque";
 import {
   acertoDoCancelamento,
+  AVISO_DO_MES_ENCERRADO,
   DIAS_RETROATIVOS,
   dividirEmParcelas,
   ehCartao,
@@ -20,6 +22,7 @@ import {
   MOTIVOS_CANCELAMENTO,
   limiteDoRecebimento,
   MAX_PARCELAS,
+  mesEncerrado,
   paraCentavos,
   reaisDeCentavos,
   recebidoAgoraPorPadrao,
@@ -59,6 +62,8 @@ export type TrocaDaFrente = { vendaId: string; numero: number; limiteCentavos: n
 
 // SPEC-022 (5.10): o formulário completo do cliente só é baixado quando a pessoa abre "Novo cliente".
 const FormularioCliente = dynamic(() => import("@/components/clientes/formulario-cliente").then((m) => m.FormularioCliente), { ssr: false });
+// SPEC-029 (5.6, OPEN-006): o diálogo do mês encerrado só é baixado quando a data é de um mês que já terminou.
+const DialogoDeConfirmacao = dynamic(() => import("@/components/ui/confirmacao").then((m) => m.DialogoDeConfirmacao), { ssr: false });
 
 const MAX_NA_LISTA = 30;
 const reaisCampo = (centavos: number) => (centavos / 100).toFixed(2).replace(".", ",");
@@ -122,6 +127,9 @@ export function FrenteDeCaixa({
   const [novoCliente, setNovoCliente] = useState(false);
   const faltando = emiteNotaDeProduto ? (clientes.find((c) => c.id === clienteId)?.faltando ?? []) : [];
   const [dia, setDia] = useState(hoje);
+  // SPEC-029 (5.6, OPEN-006): venda num mês que já terminou pede a confirmação antes do registro.
+  const confirmacaoDoMes = useConfirmacaoDoEnvio();
+  const avisarMesEncerrado = !troca && mesEncerrado(dia, hoje);
   const [pagamentos, setPagamentos] = useState<Pagamento[]>(troca ? [] : [novoPagamento(1, "PIX", true)]);
   const [recebido, setRecebido] = useState("");
   const [motivo, setMotivo] = useState("TROCA");
@@ -771,7 +779,7 @@ export function FrenteDeCaixa({
             {situacao}
           </p>
 
-          <form action={executar} className="mt-4">
+          <form action={executar} onSubmit={avisarMesEncerrado ? confirmacaoDoMes.aoEnviar : undefined} className="mt-4">
             <input type="hidden" name="carrinho" value={carrinhoJson} />
             {troca && (
               <>
@@ -789,6 +797,17 @@ export function FrenteDeCaixa({
               {enviando ? "Registrando…" : troca ? `Cancelar a venda nº ${troca.numero} e registrar a troca` : "Finalizar venda"}
             </button>
           </form>
+          {avisarMesEncerrado && (
+            <DialogoDeConfirmacao
+              aberto={confirmacaoDoMes.aberto}
+              aoMudar={confirmacaoDoMes.setAberto}
+              titulo={AVISO_DO_MES_ENCERRADO.titulo(dia)}
+              descricao={AVISO_DO_MES_ENCERRADO.texto}
+              confirmar={AVISO_DO_MES_ENCERRADO.confirmar}
+              tom="principal"
+              aoConfirmar={confirmacaoDoMes.confirmar}
+            />
+          )}
         </Superficie>
       </aside>
     </div>

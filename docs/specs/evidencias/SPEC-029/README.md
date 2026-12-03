@@ -98,3 +98,56 @@ As capturas estão em [`homologacao/`](homologacao), na ordem em que os passos f
 O saldo confere em cada passo: R$ 675,95 + R$ 35,00 (venda nº 9) + R$ 60,00 (venda nº 11) + R$ 24,25 (o Débito, sem a taxa) = R$ 795,20. As vendas no PIX, no Débito e a do membro sem o Financeiro não mudaram o caixa ao serem registradas.
 
 Sem divergência com a Spec. **Decisão da equipe na homologação (01/12/2026):** a forma do recebimento continua editável. A equipe perguntou se a conta da venda em Dinheiro registrada pelo membro sem o Financeiro podia ser recebida depois, pelo Dono, em outra forma. Pode, e assim fica: a forma da venda é o que o cliente combinou, e quem registra o recebimento informa como o dinheiro chegou de fato. Na etapa 3, a forma vem preenchida com a do pagamento da venda (5.4 da Spec), e quem registra pode trocá-la. Hoje ela vem em "Selecione…", como em qualquer conta. Com isso, **a etapa 1 está homologada**.
+
+## Etapa 2 — venda com data de até 90 dias, cartões vencidos e mês encerrado (02/12/2026)
+
+Verificação em build de produção local, com os mesmos dados fictícios da etapa 1: o Studio Exemplo, com a taxa média de 2,00%, o Dono Exemplo e a Colaboradora Exemplo. Não há migração nova.
+
+### Testes automatizados
+
+As suítes completas passam: **780 testes de unidade e 530 de integração**, além do lint, dos tipos e do schema.
+
+| # | Teste | Onde | Cobre |
+|---|---|---|---|
+| T01 | Data da venda de hoje a 90 dias atrás, com 91 dias recusado; a troca continua com a data de hoje; só as contas de cartão vencidas até hoje são recebidas no registro; mês encerrado; o título e o texto do diálogo | `test/unit/vendas.test.ts` | CA-09, CA-10, INV-006 |
+| T03 | Crédito em 3x de 47 dias atrás: a parcela vencida é recebida na hora, na data do vencimento, com a taxa e "Recebido automaticamente", e as outras ficam abertas; a venda ganha o próximo número; a conferência não recebe de novo | `test/integracao/recebimento-das-vendas.test.ts` | CA-09, INV-004 |
+| T03 | Débito de ontem recebido no registro, com a taxa; sem taxa, pelo valor cheio | `test/integracao/recebimento-das-vendas.test.ts` | CA-05, CA-09 |
+| T03 | Dinheiro, PIX e Transferência com data passada ficam abertos, a não ser com "Recebido agora", que fica na data da venda | `test/integracao/recebimento-das-vendas.test.ts` | CA-06, CA-09 |
+| T02 | A baixa de estoque fica com a data da venda; 91 dias atrás é recusado, e nada é gravado | `test/integracao/recebimento-das-vendas.test.ts` | INV-006 |
+| T06 | A venda num mês encerrado entra no faturamento e no RBT12 daquele mês, mesmo sem o recebimento | `test/integracao/recebimento-das-vendas.test.ts` | CA-10, CA-14 |
+
+**Testes que mudaram com a regra nova.** Três testes de antes conferiam o limite de 7 dias da SPEC-008 (OPEN-002 dela), que a SPEC-029 trocou por 90 dias (OPEN-004). Nenhum foi desligado. Cada um continua verificando o limite, agora com 90 dias aceitos e 91 recusados:
+- `vendas.test.ts`, de unidade: "data com mais de 90 dias" e "crédito em 12x e data de 90 dias atrás";
+- `vendas.test.ts`, de integração: o T12 da SPEC-008 (data retroativa).
+
+### Roteiro no navegador
+
+Feito em build de produção, com as duas pessoas da semente. Foram **40 verificações**, todas aprovadas:
+
+1. **A data da venda:** o campo vai de 90 dias atrás até hoje. A venda de hoje é registrada sem o diálogo.
+2. **Venda esquecida** (Crédito em 3x de R$ 300,00, com a data de 47 dias atrás, em outubro):
+   - ao finalizar, aparece "Registrar venda em outubro de 2026?", com o texto da 5.10. O foco começa em "Voltar", e o axe não aponta violações;
+   - com "Voltar", nada é gravado, e a venda continua na tela;
+   - com "Registrar mesmo assim", a venda ganha o próximo número (nº 2), na data de outubro;
+   - a parcela 1/3, vencida em novembro, é recebida na hora: R$ 98,00 e R$ 2,00 de taxa, na data do vencimento, como "Recebido automaticamente". As parcelas 2/3 e 3/3 ficam abertas;
+   - a mensagem diz "Venda nº 2 registrada. A receber: R$ 200,00.", e a conferência do Financeiro não recebe a parcela de novo.
+3. **Débito de ontem:** vence hoje e é recebido no registro, com R$ 49,00 e R$ 1,00 de taxa. A baixa de estoque fica com a data de ontem.
+4. **Dinheiro e PIX no mês anterior:**
+   - o rótulo é "Recebido na data da venda", marcado no Dinheiro;
+   - no PIX, "Recebimento em" começa no dia da venda;
+   - o diálogo aparece. Registrada a venda, o Dinheiro entra no caixa do dia da venda, e o PIX fica em aberto, entre as atrasadas;
+   - a venda entra no faturamento do mês anterior.
+5. **91 dias atrás:** recusado com "Use uma data entre hoje e 90 dias atrás", e nada é gravado.
+6. **Colaboradora:** também vê o diálogo. O débito vencido da venda dela é recebido no registro, mesmo sem acesso ao Financeiro, porque é o recebimento automático.
+7. **Telas:** a Nova venda com data passada e o diálogo em 390, 768 e 1440 px, claro e escuro, sem rolagem horizontal. O axe não encontrou violações no diálogo.
+
+| Captura | O que mostra |
+|---|---|
+| [`s29b_01_dialogo_1440_claro.png`](s29b_01_dialogo_1440_claro.png) | O diálogo da venda esquecida de outubro |
+| [`s29b_02_venda_esquecida_1440_claro.png`](s29b_02_venda_esquecida_1440_claro.png) | A venda nº 2 registrada, com a parcela 1/3 recebida e as outras a receber |
+| [`s29b_03_parcela_recebida_1440_claro.png`](s29b_03_parcela_recebida_1440_claro.png) | A parcela 1/3 recebida automaticamente na data do vencimento, com a taxa |
+| [`s29b_04_data_passada_1440_claro.png`](s29b_04_data_passada_1440_claro.png) | Os pagamentos de uma venda do mês anterior: "Recebido na data da venda" e o PIX com a data de recebimento |
+| [`s29b_05_dialogo_390_claro.png`](s29b_05_dialogo_390_claro.png) | O diálogo no celular |
+| [`s29b_05_dialogo_390_escuro.png`](s29b_05_dialogo_390_escuro.png) | O mesmo, no tema escuro |
+| [`s29b_05_dialogo_768_escuro.png`](s29b_05_dialogo_768_escuro.png) | Em 768 px, no tema escuro |
+| [`s29b_05_dialogo_1440_escuro.png`](s29b_05_dialogo_1440_escuro.png) | Em 1440 px, no tema escuro |

@@ -248,7 +248,8 @@ describe("registro da venda", () => {
     const esmalte = await item("Esmalte");
     id(await vender([{ itemId: esmalte, quantidade: 1 }], [{ forma: "PIX", valor: 18 }]));
     const ontem = id(await vender([{ itemId: esmalte, quantidade: 2 }], [{ forma: "DEBITO", valor: 36 }], { dia: somarDias(HOJE, -1) }));
-    expect(await vender([{ itemId: esmalte, quantidade: 1 }], [{ forma: "PIX", valor: 18 }], { dia: somarDias(HOJE, -8) })).toMatchObject({ erros: { dia: M.dataInvalida } });
+    // SPEC-029 (OPEN-004): o limite passou de 7 para 90 dias atrás.
+    expect(await vender([{ itemId: esmalte, quantidade: 1 }], [{ forma: "PIX", valor: 18 }], { dia: somarDias(HOJE, -91) })).toMatchObject({ erros: { dia: M.dataInvalida } });
 
     const c = deps().vendas;
     const hojeInt = intervaloDoDia(HOJE);

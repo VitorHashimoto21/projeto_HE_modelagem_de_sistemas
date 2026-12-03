@@ -1,16 +1,19 @@
 import type { FormaPagamento, StatusConta, StatusVenda, TipoItem, TipoMovimentacao } from "@/generated/prisma/enums";
 import { custoTotal } from "@/lib/dominio/catalogo";
-import { intervaloDoDia } from "@/lib/dominio/datas";
+import { hoje as hojeLocal, intervaloDoDia } from "@/lib/dominio/datas";
 import { faltandoParaNota, nomeDeExibicao } from "@/lib/dominio/cliente";
+import { descontoDaTaxa } from "@/lib/dominio/financeiro";
 import { mascararNome } from "@/lib/dominio/suporte";
 import {
   acertoDoCancelamento,
   custoUnitarioComMateriais,
   dividirEmParcelas,
+  ehCartao,
   FORMAS_DE_PAGAMENTO,
   FORMAS_DE_REEMBOLSO,
   materiaisPadraoDaLinha,
   paraCentavos,
+  recebidaNoRegistro,
   subtotalEmCentavos,
   vencimentosDoPagamento,
   type FormaDeReembolso,
@@ -111,7 +114,7 @@ const ehUnicidade = (e: unknown) => typeof e === "object" && e !== null && (e as
 
 /** Transação (ou cliente) do negócio. */
 type Tx = Parameters<typeof movimentar>[0] &
-  Pick<ClienteDoNegocio, "$executeRaw" | "venda" | "itemVenda" | "pagamento" | "parcela" | "contaPagarReceber" | "lancamentoFinanceiro">;
+  Pick<ClienteDoNegocio, "$executeRaw" | "negocio" | "venda" | "itemVenda" | "pagamento" | "parcela" | "contaPagarReceber" | "lancamentoFinanceiro">;
 
 type LinhaPreparada = DadosDoCarrinho["linhas"][number] & {
   nome: string;
@@ -308,7 +311,8 @@ export function criarConsultasDeVendas(cliente: ClienteDoNegocio, negocioId: str
 
   /**
    * Grava a venda dentro de uma transação (5.2): número sequencial, itens, baixas de estoque e
-   * pagamentos. A troca (SPEC-011) usa a mesma função, com a venda de origem e o crédito.
+   * pagamentos. A troca (SPEC-011) usa a mesma função, com a venda de origem e o crédito. `hoje`: o dia
+   * local do registro, para receber as contas de cartão já vencidas (SPEC-029, OPEN-005).
    */
   async function gravarVenda(
     tx: Tx,
@@ -317,6 +321,7 @@ export function criarConsultasDeVendas(cliente: ClienteDoNegocio, negocioId: str
     total: number,
     usuarioId: string,
     data: Date,
+    hoje: string,
     troca?: { vendaOrigemId: string; creditoTrocaCentavos: number },
   ): Promise<{ id: string; numero: number }> {
     // Número sequencial (OPEN-007): a trava da linha do negócio serializa as vendas
@@ -374,6 +379,13 @@ export function criarConsultasDeVendas(cliente: ClienteDoNegocio, negocioId: str
     // Pagamentos (SPEC-029: RN09, RN10, RN11, RN45): toda forma gera conta a receber, uma por parcela; o
     // caixa só muda pelo recebimento da conta. Com "Recebido agora" (Dinheiro, PIX e Transferência; a
     // permissão é conferida no serviço), a conta é recebida aqui mesmo, na data da venda, por quem vendeu.
+    // Na venda com data passada (OPEN-005), as contas de cartão vencidas até hoje são recebidas como na
+    // conferência: na data do vencimento, com a taxa média da maquininha e "Recebido automaticamente".
+    let taxa: number | null = null;
+    const taxaDaMaquininha = async () => {
+      const n = await tx.negocio.findFirst({ where: { id: negocioId }, select: { taxaCartaoMedia: true } });
+      return n ? Number(String(n.taxaCartaoMedia)) : 0;
+    };
     for (const p of c.pagamentos) {
       const pagamento = await tx.pagamento.create({
         data: { negocioId, vendaId: venda.id, forma: p.forma, valor: reais(p.valorCentavos), parcelas: p.parcelas },
@@ -400,8 +412,20 @@ export function criarConsultasDeVendas(cliente: ClienteDoNegocio, negocioId: str
           },
           select: { id: true },
         });
-        if (p.recebidoAgora && p.forma !== "CREDITO" && p.forma !== "DEBITO") {
+        if (p.recebidoAgora && !ehCartao(p.forma)) {
           await pagarConta(tx, negocioId, { contaId: conta.id, valorCentavos: valores[k - 1], data, usuarioId, forma: p.forma });
+        } else if (recebidaNoRegistro(p.forma, vencimentos[k - 1], hoje)) {
+          taxa ??= await taxaDaMaquininha();
+          const desconto = descontoDaTaxa(valores[k - 1], taxa);
+          await pagarConta(tx, negocioId, {
+            contaId: conta.id,
+            valorCentavos: valores[k - 1] - desconto,
+            data: vencimento,
+            usuarioId: null,
+            forma: p.forma,
+            descontoCentavos: desconto,
+            motivoDesconto: desconto ? "TAXA_MAQUININHA" : null,
+          });
         }
       }
     }
@@ -515,7 +539,7 @@ export function criarConsultasDeVendas(cliente: ClienteDoNegocio, negocioId: str
       conferirSoma(linhas, total, c.pagamentos.reduce((s, p) => s + p.valorCentavos, 0), total);
       const data = instanteDaOcorrencia(c.dia, agora);
       try {
-        return await cliente.$transaction(async (tx) => ({ ...(await gravarVenda(tx as unknown as Tx, c, linhas, total, usuarioId, data)), jaExistia: false }), {
+        return await cliente.$transaction(async (tx) => ({ ...(await gravarVenda(tx as unknown as Tx, c, linhas, total, usuarioId, data, hojeLocal(agora))), jaExistia: false }), {
           timeout: 30_000,
         });
       } catch (e) {
@@ -632,7 +656,7 @@ export function criarConsultasDeVendas(cliente: ClienteDoNegocio, negocioId: str
             let nova: { id: string; numero: number } | null = null;
             if (troca && d.troca) {
               conferirSoma(troca.linhas, troca.total, d.troca.pagamentos.reduce((s, p) => s + p.valorCentavos, 0), acerto.restanteCentavos, acerto.creditoCentavos);
-              nova = await gravarVenda(tx, d.troca, troca.linhas, troca.total, usuarioId, agora, { vendaOrigemId: id, creditoTrocaCentavos: acerto.creditoCentavos });
+              nova = await gravarVenda(tx, d.troca, troca.linhas, troca.total, usuarioId, agora, hojeLocal(agora), { vendaOrigemId: id, creditoTrocaCentavos: acerto.creditoCentavos });
             }
 
             // 5) Reembolso: um lançamento de saída com a forma escolhida (OPEN-003).

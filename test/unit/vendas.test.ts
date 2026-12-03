@@ -3,9 +3,13 @@ import { describe, expect, it } from "vitest";
 import { somarDias } from "@/lib/dominio/estoque";
 import { PREDEFINICOES, pode } from "@/lib/dominio/permissoes";
 import {
+  AVISO_DO_MES_ENCERRADO,
   dividirEmParcelas,
   ehCartao,
   limiteDoRecebimento,
+  mesEncerrado,
+  mesPorExtenso,
+  recebidaNoRegistro,
   recebidoAgoraPorPadrao,
   recebimentoValido,
   subtotalEmCentavos,
@@ -81,7 +85,8 @@ describe("T02 — validação do carrinho (CA-05)", () => {
     ["parcelas no PIX", { ...valido, pagamentos: [{ forma: "PIX", valor: 36, parcelas: 2 }] }, "pagamentos", M.parcelasInvalidas],
     ["13 parcelas", { ...valido, pagamentos: [{ forma: "CREDITO", valor: 36, parcelas: 13 }] }, "pagamentos", M.parcelasInvalidas],
     ["data futura", { ...valido, dia: "2026-10-10" }, "dia", M.dataInvalida],
-    ["data com mais de 7 dias", { ...valido, dia: somarDias(HOJE, -8) }, "dia", M.dataInvalida],
+    // SPEC-029 (OPEN-004): o limite passou de 7 para 90 dias.
+    ["data com mais de 90 dias", { ...valido, dia: somarDias(HOJE, -91) }, "dia", M.dataInvalida],
     ["cliente inválido", { ...valido, clienteId: "x" }, "cliente", M.clienteInvalido],
     ["carrinho sem id", { ...valido, id: "abc" }, "carrinho", M.carrinhoInvalido],
   ])("recusa %s", (_, carrinho, campo, mensagem) => {
@@ -90,8 +95,8 @@ describe("T02 — validação do carrinho (CA-05)", () => {
     if (!r.ok) expect(r.erros[campo]).toBe(mensagem);
   });
 
-  it("crédito em 12x e data de 7 dias atrás são aceitos", () => {
-    expect(validarCarrinho({ ...valido, dia: somarDias(HOJE, -7), linhas: [{ itemId: ITEM2, quantidade: 1 }], pagamentos: [{ forma: "CREDITO", valor: 36, parcelas: 12 }] }, HOJE).ok).toBe(true);
+  it("crédito em 12x e data de 90 dias atrás são aceitos (SPEC-029, OPEN-004)", () => {
+    expect(validarCarrinho({ ...valido, dia: somarDias(HOJE, -90), linhas: [{ itemId: ITEM2, quantidade: 1 }], pagamentos: [{ forma: "CREDITO", valor: 36, parcelas: 12 }] }, HOJE).ok).toBe(true);
   });
 
 });
@@ -171,5 +176,40 @@ describe("SPEC-029 — T01: vencimentos e validação dos pagamentos", () => {
   ])("recusa: %s", (_, pagamento, mensagem) => {
     const r = validarCarrinho({ ...base, pagamentos: [pagamento] }, HOJE);
     expect(r).toEqual({ ok: false, erros: { pagamentos: mensagem } });
+  });
+});
+
+describe("SPEC-029 — T01: venda com data antiga (etapa 2: CA-09, CA-10, INV-006)", () => {
+  const base = { id: ID, linhas: [{ itemId: ITEM, quantidade: "1" }], pagamentos: [{ forma: "PIX", valor: "36,00" }] };
+
+  it("data da venda de hoje até 90 dias atrás; 91 dias, recusada com a mensagem da 5.10", () => {
+    expect(M.dataInvalida).toBe("Use uma data entre hoje e 90 dias atrás");
+    expect(validarCarrinho({ ...base, dia: somarDias(HOJE, -90) }, HOJE)).toMatchObject({ ok: true, dados: { dia: "2026-07-11" } });
+    expect(validarCarrinho({ ...base, dia: somarDias(HOJE, -91) }, HOJE)).toEqual({ ok: false, erros: { dia: M.dataInvalida } });
+    // A troca continua com a data de hoje (SPEC-011), mesmo que outra data venha no pedido.
+    expect(validarCarrinho({ ...base, dia: somarDias(HOJE, -30) }, HOJE, { troca: true })).toMatchObject({ ok: true, dados: { dia: HOJE } });
+  });
+
+  it("no registro, só as contas de cartão vencidas até hoje são recebidas (OPEN-005)", () => {
+    expect(recebidaNoRegistro("CREDITO", "2026-11-15", "2026-12-01")).toBe(true);
+    expect(recebidaNoRegistro("DEBITO", "2026-12-01", "2026-12-01")).toBe(true);
+    expect(recebidaNoRegistro("CREDITO", "2026-12-15", "2026-12-01")).toBe(false);
+    expect(recebidaNoRegistro("DEBITO", "2026-12-02", "2026-12-01")).toBe(false);
+    for (const forma of ["DINHEIRO", "PIX", "TRANSFERENCIA"] as const) expect(recebidaNoRegistro(forma, "2026-11-15", "2026-12-01")).toBe(false);
+  });
+
+  it("mês encerrado: a data é de um mês anterior ao de hoje (OPEN-006)", () => {
+    expect(mesEncerrado("2026-11-28", "2026-12-01")).toBe(true);
+    expect(mesEncerrado("2025-12-31", "2026-01-02")).toBe(true);
+    expect(mesEncerrado("2026-12-01", "2026-12-01")).toBe(false);
+    expect(mesEncerrado("2026-12-01", "2026-12-31")).toBe(false);
+  });
+
+  it("o diálogo diz o mês por extenso e o efeito nos números do mês (5.10)", () => {
+    expect(mesPorExtenso("2026-11-28")).toBe("novembro de 2026");
+    expect(mesPorExtenso("2027-03-01")).toBe("março de 2027");
+    expect(AVISO_DO_MES_ENCERRADO.titulo("2026-11-28")).toBe("Registrar venda em novembro de 2026?");
+    expect(AVISO_DO_MES_ENCERRADO.texto).toBe("Esse mês já terminou. A venda muda o faturamento, o RBT12, o Simples estimado e a Calculadora desse mês.");
+    expect(AVISO_DO_MES_ENCERRADO.confirmar).toBe("Registrar mesmo assim");
   });
 });

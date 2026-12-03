@@ -39,7 +39,30 @@ export function vencimentosDoPagamento(p: { forma: FormaDePagamento; parcelas: n
 }
 
 export const MAX_PARCELAS = 12;
-export const DIAS_RETROATIVOS = 7; // OPEN-002
+/** SPEC-029 (OPEN-004): a venda aceita a data de até 90 dias atrás, como o Financeiro, o Estoque e as Compras (antes, 7 dias). */
+export const DIAS_RETROATIVOS = 90;
+
+/**
+ * SPEC-029 (5.3, OPEN-005): na venda com data passada, as contas de cartão com vencimento até hoje são
+ * recebidas no próprio registro, cada uma na data do vencimento e com a taxa da maquininha. As outras
+ * formas ficam em aberto, a não ser que tenham "Recebido agora".
+ */
+export const recebidaNoRegistro = (forma: FormaDePagamento, vencimento: string, hoje: string) => ehCartao(forma) && vencimento <= hoje;
+
+const MESES = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
+
+/** Mês por extenso de um dia AAAA-MM-DD: "novembro de 2026". */
+export const mesPorExtenso = (dia: string) => `${MESES[Number(dia.slice(5, 7)) - 1]} de ${dia.slice(0, 4)}`;
+
+/** SPEC-029 (5.6, OPEN-006): a data da venda é de um mês que já terminou (dias locais AAAA-MM-DD). */
+export const mesEncerrado = (diaDaVenda: string, hoje: string) => diaDaVenda.slice(0, 7) < hoje.slice(0, 7);
+
+/** Diálogo da venda num mês que já terminou (SPEC-029, 5.10). */
+export const AVISO_DO_MES_ENCERRADO = {
+  titulo: (diaDaVenda: string) => `Registrar venda em ${mesPorExtenso(diaDaVenda)}?`,
+  texto: "Esse mês já terminou. A venda muda o faturamento, o RBT12, o Simples estimado e a Calculadora desse mês.",
+  confirmar: "Registrar mesmo assim",
+};
 
 export const paraCentavos = (reais: number) => Math.round(reais * 100);
 export const paraReais = (centavos: number) => centavos / 100;
