@@ -253,6 +253,10 @@ O saldo confere: R$ 971,48 antes + R$ 77,41 do débito antecipado = R$ 1.048,89,
 
 Sem divergência com a Spec nesta etapa. A equipe perguntou se a conta manual deveria ter o "Mudar vencimento". Não deve: a 5.5 (item 6) mantém a conta manual editável como na SPEC-009, e a equipe confirmou que fica assim. O débito adiado só é recebido sozinho na nova data, e isso está coberto pelos testes automáticos e pelo roteiro local da etapa. No recebimento das contas, a forma ainda vem em "Selecione…": a forma da venda preenchida entra na etapa 3b. Com isso, **a etapa 3a está homologada**.
 
-**Observação (anterior à etapa):** na captura 7, a conta já aparece recebida, mas a faixa do caixa no topo ainda mostra o saldo de antes (R$ 971,48). Nas telas seguintes, ela mostra R$ 1.048,89. A faixa fica no layout, que é montado ao mesmo tempo que a página e não é recalculado na navegação. Quando a conferência recebe uma conta sozinha ao abrir a tela, a faixa daquela tela fica com o saldo anterior até a próxima atualização. Isso acontece com qualquer recebimento automático desde a SPEC-009, e não só com a mudança de vencimento. Propostas, para a equipe decidir:
-1. corrigir: rodar a conferência antes de montar a faixa, num PR `fix/` com o defeito reproduzido em teste;
+**Observação (anterior à etapa):** a captura 7 é a mesma tela da mudança, logo depois de salvar o vencimento para hoje, sem navegar nem recarregar. A conta já aparece recebida, mas a faixa do caixa no topo ainda mostra o saldo de antes (R$ 971,48). Nas telas seguintes, ela mostra R$ 1.048,89.
+
+O que acontece: ao salvar, a tela é montada de novo. A página roda a conferência, que recebe a conta, como manda a 5.5 (item 5). A faixa fica no layout, que é montado ao mesmo tempo que a página, e por isso leu o saldo antes do recebimento. O saldo gravado está certo. Só a faixa daquela tela fica para trás, até a próxima ação que salve algo ou até recarregar a página.
+
+A causa vem da SPEC-009 e vale para qualquer conta recebida pela conferência enquanto a tela é montada. Na prática, quase só aparece ao antecipar para hoje o vencimento de um cartão. A rotina diária roda às 6h (Brasília) e recebe os cartões do dia antes do uso. Propostas, para a equipe decidir:
+1. corrigir num PR `fix/`, com o defeito reproduzido em teste antes: quando a nova data é hoje ou antes, a própria ação de "Mudar vencimento" roda a conferência logo depois de salvar, antes de a tela ser montada de novo. A conta continua sendo recebida pela conferência, como manda a 5.5 (item 5);
 2. registrar como dívida técnica.
