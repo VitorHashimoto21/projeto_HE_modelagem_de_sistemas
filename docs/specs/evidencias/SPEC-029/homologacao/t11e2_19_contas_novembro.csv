@@ -1,0 +1,13 @@
+﻿Tipo;Descrição;Fornecedor/Cliente;Nº do documento;Categoria;Vencimento;Situação;Total;Pago;Descontos;Acréscimos;Restante;Pagamentos
+A receber;Venda nº 12 — parcela 1/3;[nome coberto];;Vendas;19/11/2026;Recebida;39,98;38,78;1,20;0,00;0,00;19/11/2026 Cartão de crédito 38,78, desconto 1,20 (Taxa da maquininha)
+A pagar;Internet — 11/2026;;;Outros;20/11/2026;Paga;120,00;140,00;0,00;20,00;0,00;19/11/2026 Pix 140,00, acréscimo 20,00 (Juros ou multa)
+A pagar;Compra de produtos;[fornecedor coberto];;Fornecedores;22/11/2026;A pagar;480,00;0,00;0,00;0,00;480,00;
+A receber;Venda nº 15 — PIX;[nome coberto];;Vendas;27/11/2026;A receber;70,00;0,00;0,00;0,00;70,00;
+A pagar;Compra nº 2 — à vista;Fornecedor anonimizado;;Fornecedores;27/11/2026;Cancelada;135,00;0,00;0,00;0,00;0,00;27/11/2026 Pix 135,00 [estornado em 28/11/2026]
+A receber;Venda nº 14 — Dinheiro;;;Vendas;27/11/2026;Recebida;60,00;60,00;0,00;0,00;0,00;27/11/2026 Dinheiro 60,00
+A pagar;Compra nº 3 — à vista;Fornecedor anonimizado;2345;Fornecedores;28/11/2026;A pagar;125,00;0,00;0,00;0,00;125,00;
+A pagar;Compra nº 4 — à vista;Fornecedor anonimizado;TESTE-1;Fornecedores;28/11/2026;Cancelada;15,00;0,00;0,00;0,00;0,00;
+A pagar;Compra nº 7 — à vista;[fornecedor coberto];T14-002;Fornecedores;29/11/2026;Paga;53,55;53,55;0,00;0,00;0,00;29/11/2026 Pix 53,55
+A pagar;Compra nº 5 — à vista;Fornecedor anonimizado;TESTE-1;Fornecedores;29/11/2026;A pagar;36,00;0,00;0,00;0,00;36,00;
+A pagar;Compra nº 6 — entrada;[fornecedor coberto];T14-001;Fornecedores;29/11/2026;Paga;20,00;20,00;0,00;0,00;0,00;29/11/2026 Pix 20,00
+Total;A receber 70,00;A pagar 641,00;;;;;;;;;;

@@ -151,3 +151,36 @@ Feito em build de produção, com as duas pessoas da semente. Foram **40 verific
 | [`s29b_05_dialogo_390_escuro.png`](s29b_05_dialogo_390_escuro.png) | O mesmo, no tema escuro |
 | [`s29b_05_dialogo_768_escuro.png`](s29b_05_dialogo_768_escuro.png) | Em 768 px, no tema escuro |
 | [`s29b_05_dialogo_1440_escuro.png`](s29b_05_dialogo_1440_escuro.png) | Em 1440 px, no tema escuro |
+
+## Homologação da etapa 2 (03/12/2026)
+
+Feita pela equipe em <https://he-homol.vercel.app> (DEVELOP, depois do merge do PR #180), em 03/12/2026, no negócio de teste, com o Dono. A taxa média da maquininha desse negócio é de 3%. É uma homologação parcial: a homologação completa (T11) fica para a etapa 4.
+
+As capturas e os dois relatórios em CSV estão em [`homologacao/`](homologacao), na ordem dos passos. Nas capturas, os nomes do Dono e da cliente foram cobertos. Nas imagens dos relatórios, também os nomes das pessoas da equipe e dos fornecedores. Nos CSVs, esses nomes foram trocados por "[nome coberto]" e "[fornecedor coberto]". O nome do negócio e os dos produtos ficaram visíveis, porque o negócio é de teste. Nas capturas de página inteira, o menu lateral aparece cortado, como nas homologações anteriores.
+
+| Passo | Resultado | Captura |
+|---|---|---|
+| **1. Venda esquecida no crédito.** R$ 119,90 em 3x, com a data de 19/10/2026 e uma cliente | ✅ | [`t11e2_01`](homologacao/t11e2_01_nova_venda_credito_3x.png) |
+| Ao finalizar, o diálogo "Registrar venda em outubro de 2026?", com o texto da 5.10 e os botões "Voltar" e "Registrar mesmo assim" | ✅ | [`t11e2_02`](homologacao/t11e2_02_dialogo_outubro.png) |
+| "Venda nº 12 registrada. A receber: R$ 79,92.", na data de 19/10/2026. A parcela 1/3, vencida em 19/11/2026, aparece "Recebida". As parcelas 2/3 (19/12/2026) e 3/3 (19/01/2027) ficam a receber. O saldo vai de R$ 795,20 a R$ 833,98 | ✅ | [`t11e2_03`](homologacao/t11e2_03_venda_credito_parcela_recebida.png) |
+| A parcela 1/3: R$ 38,78 em 19/11/2026, "Cartão de crédito · Recebido automaticamente", com R$ 1,20 de desconto da taxa da maquininha (3% de R$ 39,98) | ✅ | [`t11e2_04`](homologacao/t11e2_04_parcela_recebida_automaticamente.png) |
+| A parcela aparece entre as contas quitadas | ✅ | [`t11e2_05`](homologacao/t11e2_05_contas_quitadas_credito.png) |
+| **2. Débito de ontem.** R$ 79,90 com a data de 02/12/2026. A data é do mês atual, por isso não há o diálogo | ✅ | [`t11e2_06`](homologacao/t11e2_06_nova_venda_debito_ontem.png) |
+| "Venda nº 13 registrada.", sem nada a receber: o débito, com vencimento em 03/12/2026, já aparece "Recebida". O saldo vai a R$ 911,48 | ✅ | [`t11e2_07`](homologacao/t11e2_07_venda_debito_recebida.png) |
+| A conta do débito: R$ 77,50 em 03/12/2026, "Cartão de débito · Recebido automaticamente", com R$ 2,40 de desconto da taxa | ✅ | [`t11e2_08`](homologacao/t11e2_08_conta_debito_recebida.png) |
+| **3. Dinheiro no mês passado.** R$ 60,00 com a data de 27/11/2026 e "Recebido na data da venda" marcado | ✅ | [`t11e2_09`](homologacao/t11e2_09_nova_venda_dinheiro_mes_passado.png) |
+| O diálogo "Registrar venda em novembro de 2026?" | ✅ | [`t11e2_10`](homologacao/t11e2_10_dialogo_novembro_dinheiro.png) |
+| "Venda nº 14 registrada.", com o Dinheiro "Recebida" em 27/11/2026. O saldo vai a R$ 971,48, e o "Hoje" da faixa não muda, porque a entrada é de 27/11 | ✅ | [`t11e2_11`](homologacao/t11e2_11_venda_dinheiro_recebida.png) |
+| **PIX no mês passado.** R$ 70,00 com a data de 27/11/2026, sem "Recebido na data da venda", e "Recebimento em" no dia da venda | ✅ | [`t11e2_12`](homologacao/t11e2_12_nova_venda_pix_mes_passado.png) |
+| O diálogo de novembro também aparece | ✅ | [`t11e2_13`](homologacao/t11e2_13_dialogo_novembro_pix.png) |
+| "Venda nº 15 registrada. A receber: R$ 70,00.", e o saldo não muda | ✅ | [`t11e2_14`](homologacao/t11e2_14_venda_pix_a_receber.png) |
+| O PIX da venda nº 15 aparece entre as contas atrasadas, com o da venda nº 8 (etapa 1) | ✅ | [`t11e2_15`](homologacao/t11e2_15_contas_atrasadas.png) |
+| As contas quitadas somam R$ 299,88, com R$ 295,53 recebidos e R$ 4,35 de desconto, entre elas as vendas nº 12, 13 e 14 | ✅ | [`t11e2_16`](homologacao/t11e2_16_contas_quitadas.png) |
+| **4. Faturamento de novembro.** Os Relatórios do mês passado somam R$ 904,40 em 9 vendas, com as vendas nº 14 e 15, de 27/11. A venda nº 12 fica em outubro | ✅ | [`t11e2_17`](homologacao/t11e2_17_relatorios_novembro.png) |
+| O CSV das vendas de novembro, com as 9 vendas e o total de R$ 904,40 | ✅ | [`t11e2_18` (imagem)](homologacao/t11e2_18_vendas_novembro.png), [CSV](homologacao/t11e2_18_vendas_novembro.csv) |
+| O CSV das contas de novembro: a parcela 1/3 da venda nº 12, com o desconto da taxa; o Dinheiro da venda nº 14, recebido; e o PIX da venda nº 15, a receber | ✅ | [`t11e2_19` (imagem)](homologacao/t11e2_19_contas_novembro.png), [CSV](homologacao/t11e2_19_contas_novembro.csv) |
+| **5. 91 dias atrás.** A data de 03/09/2026 é recusada com "Use uma data entre hoje e 90 dias atrás", e o saldo não muda | ✅ | [`t11e2_20`](homologacao/t11e2_20_91_dias_recusado.png) |
+
+O saldo confere em cada passo: R$ 795,20 + R$ 38,78 (a parcela 1/3, sem a taxa) + R$ 77,50 (o débito, sem a taxa) + R$ 60,00 (o Dinheiro) = R$ 971,48. O PIX não mudou o caixa.
+
+Sem divergência com a Spec. As capturas mostram o diálogo, mas não o "Voltar", que foi conferido no roteiro local da etapa (nada é gravado). Com isso, **a etapa 2 está homologada**.
