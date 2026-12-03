@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { strFromU8, unzipSync } from "fflate";
-import { afterAll, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { PrismaClient } from "@/generated/prisma/client";
 import { comNegocio } from "@/lib/db/cliente-do-negocio";
 import { criarPrismaClient } from "@/lib/db/criar-cliente";
@@ -34,12 +34,12 @@ const mudar = (contaId: string, vencimento: string, negocioId = negocioA) => fin
 const diaLocal = (d: Date) => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(d);
 
 type Pag = { forma: string; valor: number; parcelas?: number; recebimentoEm?: string };
-async function vender(valor: number, pagamentos: Pag[]) {
+async function vender(valor: number, pagamentos: Pag[], dia?: string) {
   const item = await base.item.create({
     data: { negocioId: negocioA, tipo: "SERVICO", nome: `Serviço ${randomUUID()}`, nomeChave: randomUUID(), categoria: "BELEZA", unidadeMedida: "un", custoBase: 1, precoAtual: valor },
   });
   const r = await vendas.registrarVenda(
-    { carrinho: JSON.stringify({ id: randomUUID(), linhas: [{ itemId: item.id, quantidade: 1 }], pagamentos }) },
+    { carrinho: JSON.stringify({ id: randomUUID(), linhas: [{ itemId: item.id, quantidade: 1 }], pagamentos, ...(dia ? { dia } : {}) }) },
     { vendas: criarConsultasDeVendas(cliente(), negocioA), usuarioId: usuario, hoje: HOJE, agora: new Date() },
   );
   if (r.status !== "registrada") throw new Error(`esperava registrada: ${JSON.stringify(r)}`);
@@ -130,7 +130,7 @@ describe("T04 — mudar o vencimento da conta de venda (CA-08, INV-005)", () => 
 });
 
 describe("T04 — cartão com o vencimento mudado e a conferência (5.5, item 5)", () => {
-  it("o débito adiado só é recebido na nova data; o crédito antecipado para hoje é recebido na próxima conferência", async () => {
+  it("o débito adiado só é recebido na nova data; o crédito antecipado para hoje é recebido pela conferência da própria mudança", async () => {
     await base.negocio.update({ where: { id: negocioA }, data: { taxaCartaoMedia: 2 } });
     const [debito] = await vender(100, [{ forma: "DEBITO", valor: 100 }]);
     const novo = somarDias(HOJE, 10);
@@ -143,10 +143,75 @@ describe("T04 — cartão com o vencimento mudado e a conferência (5.5, item 5)
 
     const [p1] = await vender(200, [{ forma: "CREDITO", valor: 200, parcelas: 2 }]);
     expect((await fin().conferir(HOJE)).parcelasRecebidas).toBe(0);
+    // Correção da homologação da etapa 3a: a conferência roda na própria mudança, e a seguinte não recebe de novo.
     await mudar(p1.id, HOJE);
-    expect((await fin().conferir(HOJE)).parcelasRecebidas).toBe(1);
+    expect((await fin().conferir(HOJE)).parcelasRecebidas).toBe(0);
     const recebida = await base.contaPagarReceber.findUniqueOrThrow({ where: { id: p1.id }, include: { lancamentos: true } });
     expect([recebida.status, Number(recebida.valorPago), Number(recebida.valorDesconto), diaLocal(recebida.lancamentos[0].data)]).toEqual(["QUITADA", 98, 2, HOJE]);
+  });
+});
+
+describe("Correção da faixa do caixa (homologação da etapa 3a): a conferência roda na própria mudança", () => {
+  // A faixa do caixa é montada junto com a página, depois da ação. Se a conta só fosse recebida pela
+  // conferência da página, a faixa leria o saldo de antes. Por isso, aqui não há conferência depois da ação.
+  it("com a nova data hoje, a conta de cartão já está recebida quando a ação termina, e o saldo já inclui o recebimento", async () => {
+    await base.negocio.update({ where: { id: negocioA }, data: { taxaCartaoMedia: 2 } });
+    const [debito] = await vender(100, [{ forma: "DEBITO", valor: 100 }]);
+    const antes = await fin().saldoAtual(HOJE);
+    expect((await mudar(debito.id, HOJE)).status).toBe("salvo");
+    const recebida = await base.contaPagarReceber.findUniqueOrThrow({ where: { id: debito.id }, include: { lancamentos: true } });
+    expect(recebida.status).toBe("QUITADA");
+    expect([recebida.status, Number(recebida.valorPago), Number(recebida.valorDesconto), diaLocal(recebida.lancamentos[0].data)]).toEqual(["QUITADA", 98, 2, HOJE]);
+    expect(await fin().saldoAtual(HOJE)).toBe(antes + 9800);
+  });
+
+  it("com a nova data antes de hoje, a parcela de cartão é recebida na nova data, já na ação", async () => {
+    await base.negocio.update({ where: { id: negocioA }, data: { taxaCartaoMedia: 3 } });
+    const dia = somarDias(HOJE, -47);
+    const [, p2] = await vender(300, [{ forma: "CREDITO", valor: 300, parcelas: 3 }], dia);
+    expect(p2.status).toBe("ABERTA");
+    const antes = await fin().saldoAtual(HOJE);
+    const ontem = somarDias(HOJE, -1);
+    expect((await mudar(p2.id, ontem)).status).toBe("salvo");
+    const recebida = await base.contaPagarReceber.findUniqueOrThrow({ where: { id: p2.id }, include: { lancamentos: true } });
+    expect(recebida.status).toBe("QUITADA");
+    expect([recebida.status, Number(recebida.valorPago), Number(recebida.valorDesconto), diaLocal(recebida.lancamentos[0].data)]).toEqual(["QUITADA", 97, 3, ontem]);
+    expect(await fin().saldoAtual(HOJE)).toBe(antes + 9700);
+  });
+
+  it("com a nova data depois de hoje, nada é recebido; o PIX antecipado para hoje continua a confirmar", async () => {
+    await base.negocio.update({ where: { id: negocioA }, data: { taxaCartaoMedia: 2 } });
+    const [debito] = await vender(100, [{ forma: "DEBITO", valor: 100 }]);
+    const [pix] = await vender(50, [{ forma: "PIX", valor: 50, recebimentoEm: somarDias(HOJE, 5) }]);
+    const antes = await fin().saldoAtual(HOJE);
+    expect((await mudar(debito.id, somarDias(HOJE, 3))).status).toBe("salvo");
+    expect((await mudar(pix.id, HOJE)).status).toBe("salvo");
+    expect([(await conta(debito.id)).status, (await conta(pix.id)).status]).toEqual(["ABERTA", "ABERTA"]);
+    expect(await fin().saldoAtual(HOJE)).toBe(antes);
+  });
+
+  it("uma falha na conferência não desfaz a mudança: a conta fica com a nova data e é recebida na próxima conferência", async () => {
+    await base.negocio.update({ where: { id: negocioA }, data: { taxaCartaoMedia: 2 } });
+    const [debito] = await vender(100, [{ forma: "DEBITO", valor: 100 }]);
+    const comFalha: financeiro.DependenciasDoFinanceiro = {
+      ...depsFin(),
+      financeiro: {
+        ...fin(),
+        conferir: async () => {
+          throw new Error("falha simulada");
+        },
+      },
+    };
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      expect((await financeiro.mudarVencimento(debito.id, { vencimento: HOJE }, comFalha)).status).toBe("salvo");
+      expect(log).toHaveBeenCalledWith("[financeiro] conferência depois da mudança de vencimento falhou:", "Error");
+    } finally {
+      log.mockRestore();
+    }
+    const depois = await conta(debito.id);
+    expect([depois.status, diaLocal(depois.vencimento)]).toEqual(["ABERTA", HOJE]);
+    expect((await fin().conferir(HOJE)).parcelasRecebidas).toBe(1);
   });
 });
 

@@ -251,13 +251,17 @@ export async function registrarPagamento(contaId: string, campos: Record<string,
 /**
  * SPEC-029 (5.5): mudar o vencimento de uma conta de venda aberta ou parcial. A conta e a parcela passam
  * a ter a nova data, e a mudança fica registrada com quem mudou.
+ *
+ * Com a nova data hoje ou antes, a conferência roda aqui, logo depois de salvar (5.5, item 5). Assim a conta de
+ * cartão já sai recebida, e a faixa do caixa, montada junto com a página depois da ação, lê o saldo com o
+ * recebimento (correção da homologação da etapa 3a). Uma falha nessa conferência não desfaz a mudança, que já foi
+ * salva: a conferência da página e a rotina diária completam o recebimento.
  */
 export async function mudarVencimento(contaId: string, campos: Record<string, string>, deps: DependenciasDoFinanceiro): Promise<EstadoDoFinanceiro> {
   const v = validarNovoVencimento(campos);
   if (!v.ok) return { status: "erro", erros: v.erros };
   try {
     await deps.financeiro.mudarVencimento(contaId, v.dados.vencimento, deps.usuarioId);
-    return { status: "salvo", mensagem: M.vencimentoMudado(v.dados.vencimento), id: contaId };
   } catch (e) {
     if (e instanceof VencimentoForaDoLimite) return { status: "erro", erros: { vencimento: M.vencimentoForaDoLimite(e.diaDaVenda) } };
     if (e instanceof VencimentoIgual) return { status: "erro", erros: { vencimento: M.vencimentoIgual } };
@@ -265,6 +269,14 @@ export async function mudarVencimento(contaId: string, campos: Record<string, st
     if (e instanceof NaoEhContaDeVenda) return { status: "erro", mensagem: M.naoEhContaDeVenda };
     return { status: "erro", ...traduzir(e) };
   }
+  if (v.dados.vencimento <= deps.hoje) {
+    try {
+      await deps.financeiro.conferir(deps.hoje);
+    } catch (e) {
+      console.error("[financeiro] conferência depois da mudança de vencimento falhou:", e instanceof Error ? e.name : "erro");
+    }
+  }
+  return { status: "salvo", mensagem: M.vencimentoMudado(v.dados.vencimento), id: contaId };
 }
 
 /** Nova despesa fixa (5.5): a conta do mês (OPEN-004) é gerada na hora. */
