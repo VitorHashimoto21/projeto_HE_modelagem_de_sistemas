@@ -17,7 +17,7 @@ import { urlDoBancoDeTeste } from "../apoio/banco-de-teste";
 // SPEC-029 — etapa 1 (seção 12): contas a receber de toda forma, "Recebido agora" com a permissão,
 // recebimento automático só dos cartões e a taxa sugerida só neles (T02, T03, T07, parte).
 // Etapa 2: venda com data de até 90 dias atrás, com as contas de cartão vencidas recebidas no registro
-// (T02, T03, T06, parte).
+// (T02, T03, T06, parte). Etapa 3c: o valor ainda não recebido na prévia do cancelamento e da troca (T05).
 
 const base: PrismaClient = criarPrismaClient(urlDoBancoDeTeste());
 const HOJE = hojeLocal();
@@ -335,6 +335,53 @@ describe("cancelamento e vendas antigas (CA-12, CA-13, INV-007, INV-010)", () =>
     expect(await servicos.cancelarVenda(venda.id, { motivo: "DESISTENCIA", formaReembolso: "PIX" }, deps())).toMatchObject({ status: "cancelada", reembolsoCentavos: 6000 });
     expect(await base.contaPagarReceber.count()).toBe(0);
     expect(await saldoAtual()).toBe(0);
+  });
+});
+
+describe("T05 — o valor não recebido antes do cancelamento e da troca (5.8, CA-12)", () => {
+  it("CA-12: a prévia mostra os R$ 100,00 do Pix ainda não recebidos; o reembolso e o crédito de troca saem só dos R$ 50,00 recebidos", async () => {
+    const pagamentos: Pag[] = [{ forma: "DINHEIRO", valor: 50, recebidoAgora: true }, { forma: "PIX", valor: 100 }];
+    const id = vendaId(await vender(150, pagamentos, { podeReceber: true }));
+    expect(await deps().vendas.previaDoCancelamento(id)).toMatchObject({
+      naoRecebidoCentavos: 10000,
+      recebidoCentavos: 5000,
+      contasAbertas: { quantidade: 1, restanteCentavos: 10000 },
+    });
+    // A troca da mesma venda: o crédito é de R$ 50,00, e só a diferença é paga.
+    const item = await base.item.create({
+      data: { negocioId: negocioA, tipo: "SERVICO", nome: "Outro", nomeChave: "outro", categoria: "BELEZA", unidadeMedida: "un", custoBase: 1, precoAtual: 150 },
+    });
+    const carrinho = JSON.stringify({ id: randomUUID(), linhas: [{ itemId: item.id, quantidade: 1 }], pagamentos: [{ forma: "PIX", valor: 100 }] });
+    expect(await servicos.trocarVenda(id, { motivo: "TROCA", carrinho }, deps())).toMatchObject({ status: "cancelada", creditoCentavos: 5000, reembolsoCentavos: 0 });
+    expect((await contasDa(id)).map((c) => [c.parcela?.pagamento.forma, c.status])).toEqual([
+      ["DINHEIRO", "QUITADA"],
+      ["PIX", "CANCELADA"],
+    ]);
+  });
+
+  it("entram o restante do Pix recebido em parte e a Transferência; os cartões, que a maquininha estorna, ficam de fora", async () => {
+    const id = vendaId(
+      await vender(250, [
+        { forma: "PIX", valor: 100 },
+        { forma: "TRANSFERENCIA", valor: 40 },
+        { forma: "DEBITO", valor: 50 },
+        { forma: "CREDITO", valor: 60, parcelas: 2 },
+      ]),
+    );
+    const pix = (await contasDa(id)).find((c) => c.parcela?.pagamento.forma === "PIX")!;
+    await fin().pagar({ contaId: pix.id, valorCentavos: 3000, data: new Date(), usuarioId: usuario, forma: "PIX" });
+    expect(await deps().vendas.previaDoCancelamento(id)).toMatchObject({
+      naoRecebidoCentavos: 7000 + 4000,
+      recebidoCentavos: 3000,
+      contasAbertas: { quantidade: 5, restanteCentavos: 7000 + 4000 + 5000 + 6000 },
+    });
+  });
+
+  it("sem valor não recebido nas três formas, o valor do aviso é zero", async () => {
+    const soCartao = vendaId(await vender(80, [{ forma: "CREDITO", valor: 80, parcelas: 2 }]));
+    expect((await deps().vendas.previaDoCancelamento(soCartao)).naoRecebidoCentavos).toBe(0);
+    const recebida = vendaId(await vender(30, [{ forma: "DINHEIRO", valor: 30, recebidoAgora: true }], { podeReceber: true }));
+    expect((await deps().vendas.previaDoCancelamento(recebida)).naoRecebidoCentavos).toBe(0);
   });
 });
 

@@ -12,6 +12,7 @@ import {
   FORMAS_DE_PAGAMENTO,
   FORMAS_DE_REEMBOLSO,
   materiaisPadraoDaLinha,
+  naoRecebidoDoCancelamento,
   paraCentavos,
   recebidaNoRegistro,
   subtotalEmCentavos,
@@ -226,6 +227,8 @@ export type PreviaDoCancelamento = {
   clienteId: string | null;
   devolucoes: { itemId: string; nome: string; unidadeMedida: string; quantidade: number }[];
   contasAbertas: { quantidade: number; restanteCentavos: number };
+  /** SPEC-029 (5.8): o que ainda não foi recebido em Dinheiro, Pix e Transferência, para o aviso da 5.10. */
+  naoRecebidoCentavos: number;
   recebidoCentavos: number;
 };
 
@@ -586,13 +589,14 @@ export function criarConsultasDeVendas(cliente: ClienteDoNegocio, negocioId: str
         const atual = devolucoes.get(m.itemId) ?? { itemId: m.itemId, nome: m.item.nome, unidadeMedida: m.item.unidadeMedida, quantidade: 0 };
         devolucoes.set(m.itemId, { ...atual, quantidade: Math.round((atual.quantidade + num(m.quantidade)!) * 1000) / 1000 });
       }
-      const [r, [contas]] = await Promise.all([
+      const [r, abertas] = await Promise.all([
         recebido(cliente, v.id),
-        cliente.$queryRaw<{ quantidade: number; restante: unknown }[]>`
-          SELECT COUNT(*)::int AS quantidade, COALESCE(SUM(c."valorTotal" - c."valorPago" - c."valorDesconto" + c."valorAcrescimo"), 0) AS restante
+        cliente.$queryRaw<{ forma: string; restante: unknown }[]>`
+          SELECT pg.forma::text AS forma, c."valorTotal" - c."valorPago" - c."valorDesconto" + c."valorAcrescimo" AS restante
           FROM "ContaPagarReceber" c JOIN "Parcela" p ON p.id = c."parcelaId" JOIN "Pagamento" pg ON pg.id = p."pagamentoId"
           WHERE pg."vendaId" = ${v.id}::uuid AND c."negocioId" = ${negocioId}::uuid AND c.status IN ('ABERTA', 'PARCIAL')`,
       ]);
+      const contas = abertas.map((c) => ({ forma: c.forma, restanteCentavos: paraCentavos(num(c.restante)!) }));
       return {
         id: v.id,
         numero: v.numero,
@@ -601,7 +605,8 @@ export function criarConsultasDeVendas(cliente: ClienteDoNegocio, negocioId: str
         trocaDe: v.vendaOrigem,
         clienteId: v.cliente && !v.cliente.anonimizadoEm ? v.cliente.id : null,
         devolucoes: [...devolucoes.values()],
-        contasAbertas: { quantidade: contas.quantidade, restanteCentavos: paraCentavos(num(contas.restante)!) },
+        contasAbertas: { quantidade: contas.length, restanteCentavos: contas.reduce((s, c) => s + c.restanteCentavos, 0) },
+        naoRecebidoCentavos: naoRecebidoDoCancelamento(contas),
         recebidoCentavos: r,
       };
     },

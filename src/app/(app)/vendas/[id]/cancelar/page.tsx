@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { ArrowLeftRight } from "lucide-react";
 import { rotuloUnidade } from "@/components/catalogo/rotulos";
+import { AvisoDaPagina } from "@/components/ui/aviso";
 import { CabecalhoDePagina } from "@/components/ui/cabecalho-de-pagina";
 import { classeDoBotao } from "@/components/ui/estilos";
 import { Superficie, TituloDaSuperficie } from "@/components/ui/superficie";
@@ -12,12 +13,13 @@ import { exigirPermissao } from "@/lib/auth/servidor";
 import { vendas } from "@/lib/db";
 import { VendaNaoEncontrada } from "@/lib/db/vendas";
 import { pode } from "@/lib/dominio/permissoes";
-import { reaisDeCentavos as reais } from "@/lib/dominio/venda";
+import { avisoDoNaoRecebido, reaisDeCentavos as reais } from "@/lib/dominio/venda";
 
 export const metadata: Metadata = { title: "Cancelar venda" };
 
 // Cancelar venda (SPEC-011, 5.1): Vendas — excluir/cancelar (OPEN-005). Mostra antes o que vai
-// acontecer: estoque que volta, parcelas canceladas e o valor a devolver.
+// acontecer: estoque que volta, contas em aberto canceladas e o valor a devolver. SPEC-029 (5.8): com
+// valor ainda não recebido em Dinheiro, Pix ou Transferência, o aviso da 5.10 vem antes.
 export default async function CancelarVenda({ params }: PageProps<"/vendas/[id]/cancelar">) {
   const membro = await exigirPermissao("vendas", "excluir");
   const { id } = await params;
@@ -38,6 +40,9 @@ export default async function CancelarVenda({ params }: PageProps<"/vendas/[id]/
         descricao="A venda continua no histórico como cancelada, com quem cancelou, quando e o motivo. Ela sai do faturamento e dos cálculos da Calculadora."
       />
 
+      {/* SPEC-029 (5.8 e 5.10): antes de cancelar ou trocar, o que ainda não foi recebido em Dinheiro, Pix e Transferência. */}
+      {p.naoRecebidoCentavos > 0 && <AvisoDaPagina tom="atencao">{avisoDoNaoRecebido(p.naoRecebidoCentavos)}</AvisoDaPagina>}
+
       <Superficie aria-labelledby="titulo-efeitos">
         <TituloDaSuperficie id="titulo-efeitos" titulo="O que vai acontecer" />
         <dl className="space-y-3 text-sm">
@@ -50,7 +55,7 @@ export default async function CancelarVenda({ params }: PageProps<"/vendas/[id]/
             </dd>
           </div>
           <div>
-            <dt className="font-medium text-foreground">Parcelas do cartão canceladas</dt>
+            <dt className="font-medium text-foreground">Contas em aberto canceladas</dt>
             <dd className="text-muted-foreground">
               {p.contasAbertas.quantidade === 0
                 ? "Nenhuma em aberto."

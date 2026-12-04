@@ -4,12 +4,14 @@ import { somarDias } from "@/lib/dominio/estoque";
 import { estaAtrasada } from "@/lib/dominio/financeiro";
 import { PREDEFINICOES, pode } from "@/lib/dominio/permissoes";
 import {
+  avisoDoNaoRecebido,
   AVISO_DO_MES_ENCERRADO,
   dividirEmParcelas,
   ehCartao,
   limiteDoRecebimento,
   mesEncerrado,
   mesPorExtenso,
+  naoRecebidoDoCancelamento,
   RECEBIDO_NA_VENDA,
   recebidaNoRegistro,
   recebidoAgoraPorPadrao,
@@ -242,6 +244,24 @@ describe("SPEC-029 — T01: situação de cada pagamento no detalhe da venda (et
     expect(texto({ status: "PARCIAL", recebidoCentavos: 4000, vencimento: "2026-12-01" })).toBe("Recebido em parte: R$ 40,00 de R$ 100,00 · Atrasado desde 01/12/2026");
     expect(texto({ status: "CANCELADA" })).toBe("Cancelado");
     expect(RECEBIDO_NA_VENDA).toBe("Recebido na venda");
+  });
+
+  // Etapa 3c (5.8 e 5.10, CA-12): o aviso do valor não recebido no cancelamento e na troca.
+  it("T01: o valor não recebido soma só o Dinheiro, o Pix e a Transferência; o aviso traz o texto da 5.10", () => {
+    expect(naoRecebidoDoCancelamento([])).toBe(0);
+    expect(
+      naoRecebidoDoCancelamento([
+        { forma: "DINHEIRO", restanteCentavos: 1000 },
+        { forma: "PIX", restanteCentavos: 7000 },
+        { forma: "TRANSFERENCIA", restanteCentavos: 4000 },
+        { forma: "DEBITO", restanteCentavos: 5000 },
+        { forma: "CREDITO", restanteCentavos: 3000 },
+      ]),
+    ).toBe(12000);
+    expect(naoRecebidoDoCancelamento([{ forma: "CREDITO", restanteCentavos: 3000 }, { forma: "DEBITO", restanteCentavos: 5000 }])).toBe(0);
+    expect(avisoDoNaoRecebido(10000).replace(/\u00a0/g, " ")).toBe(
+      "R$ 100,00 desta venda ainda não teve o recebimento confirmado. Se o cliente já pagou, confirme o recebimento no Financeiro antes de cancelar: o que não foi confirmado não entra no reembolso nem no crédito de troca.",
+    );
   });
 
   // Correção da homologação da etapa 3b: "Recebida em parte" era cinza e sem ícone na venda, e amarelo no Financeiro.

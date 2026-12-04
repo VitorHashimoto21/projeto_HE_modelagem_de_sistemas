@@ -749,27 +749,30 @@ export function FrenteDeCaixa({
 
         <Superficie tom="estrutura" aria-label="Resumo da venda">
           {troca && (
-            <dl className="mb-4 space-y-1.5 text-sm">
-              <div className="flex justify-between gap-3">
-                <dt className="text-estrutura-suave">Limite (venda nº {troca.numero})</dt>
-                <dd className="font-semibold tabular-nums">{reaisDeCentavos(troca.limiteCentavos)}</dd>
-              </div>
-              <div className="flex justify-between gap-3">
-                <dt className="text-estrutura-suave">Crédito de troca</dt>
-                <dd className="font-semibold tabular-nums">− {reaisDeCentavos(credito)}</dd>
-              </div>
-              <div className="flex justify-between gap-3">
-                <dt className="text-estrutura-suave">A pagar agora</dt>
-                <dd className="font-bold tabular-nums">{reaisDeCentavos(Math.max(0, total - credito))}</dd>
-              </div>
-              <div className="flex justify-between gap-3">
-                <dt className="text-estrutura-suave">A devolver</dt>
-                <dd className="font-bold tabular-nums">{reaisDeCentavos(reembolso)}</dd>
-              </div>
+            // SPEC-029 (CA-16): o parágrafo fica fora do <dl>, que só aceita pares de termo e descrição (axe: definition-list).
+            <div className="mb-4 space-y-1.5 text-sm">
+              <dl className="space-y-1.5">
+                <div className="flex justify-between gap-3">
+                  <dt className="text-estrutura-suave">Limite (venda nº {troca.numero})</dt>
+                  <dd className="font-semibold tabular-nums">{reaisDeCentavos(troca.limiteCentavos)}</dd>
+                </div>
+                <div className="flex justify-between gap-3">
+                  <dt className="text-estrutura-suave">Crédito de troca</dt>
+                  <dd className="font-semibold tabular-nums">− {reaisDeCentavos(credito)}</dd>
+                </div>
+                <div className="flex justify-between gap-3">
+                  <dt className="text-estrutura-suave">A pagar agora</dt>
+                  <dd className="font-bold tabular-nums">{reaisDeCentavos(Math.max(0, total - credito))}</dd>
+                </div>
+                <div className="flex justify-between gap-3">
+                  <dt className="text-estrutura-suave">A devolver</dt>
+                  <dd className="font-bold tabular-nums">{reaisDeCentavos(reembolso)}</dd>
+                </div>
+              </dl>
               <p className="pt-1 text-xs text-estrutura-suave">
                 Já recebido na venda original: {reaisDeCentavos(troca.recebidoCentavos)}. O crédito usa até esse valor; o que sobrar é devolvido.
               </p>
-            </dl>
+            </div>
           )}
           <div className="flex items-baseline justify-between gap-3">
             <span className="text-sm text-estrutura-suave">Total</span>
