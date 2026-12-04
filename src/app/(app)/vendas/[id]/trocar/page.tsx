@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { rotuloUnidade } from "@/components/catalogo/rotulos";
+import { AvisoDaPagina } from "@/components/ui/aviso";
 import { CabecalhoDePagina } from "@/components/ui/cabecalho-de-pagina";
 import { FrenteDeCaixa } from "@/components/vendas/frente-de-caixa";
 import { AvisoForaPorNcm } from "@/components/vendas/fora-por-ncm";
@@ -10,6 +11,7 @@ import { vendas } from "@/lib/db";
 import { VendaNaoEncontrada } from "@/lib/db/vendas";
 import { hoje } from "@/lib/dominio/datas";
 import { pode } from "@/lib/dominio/permissoes";
+import { avisoDoNaoRecebido } from "@/lib/dominio/venda";
 
 export const metadata: Metadata = { title: "Trocar venda" };
 
@@ -44,6 +46,8 @@ export default async function TrocarVenda({ params }: PageProps<"/vendas/[id]/tr
         titulo={`Troca da venda nº ${p.numero}`}
         descricao={`Monte a venda com os itens novos. Ao confirmar, a venda nº ${p.numero} é cancelada e a troca é registrada como uma nova venda, tudo de uma vez.`}
       />
+      {/* SPEC-029 (5.8 e 5.10): o que ainda não foi recebido não vira crédito de troca. */}
+      {p.naoRecebidoCentavos > 0 && <AvisoDaPagina tom="atencao">{avisoDoNaoRecebido(p.naoRecebidoCentavos)}</AvisoDaPagina>}
       <AvisoForaPorNcm quantidade={foraPorNcm} podeCompletar={pode(membro.permissoes, "catalogo", "editar")} />
       <FrenteDeCaixa
         hoje={hoje()}

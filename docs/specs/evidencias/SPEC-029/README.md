@@ -406,3 +406,50 @@ Feita pela equipe em <https://he-homol.vercel.app> (DEVELOP, depois do merge dos
 O saldo da faixa confere: R$ 1.173,89 + R$ 67,90 = R$ 1.241,79. Entre as capturas 2 e 3, o saldo passou a R$ 1.285,44 por outros recebimentos do negócio de teste, fora destas verificações.
 
 Sem divergência. Com isso, **as duas correções estão homologadas**.
+
+## Etapa 3c — aviso do valor não recebido no cancelamento e na troca (04/12/2026)
+
+Verificação em build de produção local, com dados fictícios. Não há migração nova.
+
+O que entrou (5.8 e 5.10, CA-12):
+- a prévia do cancelamento traz o valor ainda não recebido em Dinheiro, Pix e Transferência: o restante das contas em aberto ou recebidas em parte. As contas dos cartões ficam de fora, porque a maquininha estorna;
+- com esse valor, o aviso da 5.10 aparece na tela de cancelar, antes de "O que vai acontecer", e na tela de trocar, antes da frente de caixa;
+- na tela de cancelar, "Parcelas do cartão canceladas" passou a se chamar "Contas em aberto canceladas". Desde a etapa 1, todas as contas em aberto da venda são canceladas, de qualquer forma (5.8), e o rótulo antigo falava só do cartão;
+- **acessibilidade da troca (CA-16):** o roteiro achou uma violação anterior a esta Spec na tela de trocar. O resumo da troca tinha um parágrafo dentro do `<dl>` (axe: *definition-list*). O parágrafo saiu do `<dl>`, sem mudar o visual: o axe apontava a violação nas 5 verificações da troca e agora não aponta nenhuma.
+
+O cancelamento em si não muda: as contas em aberto da venda ficam canceladas, e o reembolso e o crédito de troca saem só do recebido (INV-007, feito na etapa 1).
+
+### Testes automatizados
+
+As suítes completas passam: **788 testes de unidade e 547 de integração**, além do lint, dos tipos e do schema.
+
+| # | Teste | Onde | Cobre |
+|---|---|---|---|
+| T01 | O valor não recebido soma só o Dinheiro, o Pix e a Transferência, sem os cartões; o aviso traz o texto da 5.10 | `test/unit/vendas.test.ts` | 5.8, 5.10, CA-12 |
+| T05 | CA-12: a prévia mostra os R$ 100,00 do Pix não recebidos; o reembolso e o crédito de troca (R$ 50,00) saem só do recebido | `test/integracao/recebimento-das-vendas.test.ts` | CA-12, INV-007 |
+| T05 | Entram o restante do Pix recebido em parte e a Transferência; o débito e as parcelas do crédito ficam de fora | `test/integracao/recebimento-das-vendas.test.ts` | 5.8 |
+| T05 | Sem valor não recebido nas três formas (só cartões, ou tudo recebido), o valor do aviso é zero | `test/integracao/recebimento-das-vendas.test.ts` | 5.8 |
+
+### Roteiro no navegador
+
+Feito em build de produção. Foram **33 verificações**, todas aprovadas:
+
+1. **Venda nº 1 (CA-12)**, de R$ 150,00, com R$ 50,00 em Dinheiro recebido agora e R$ 100,00 no Pix:
+   - o cancelamento mostra o aviso com os R$ 100,00, antes de "O que vai acontecer" e das opções;
+   - a conta do Pix aparece entre as "Contas em aberto canceladas", e a devolução é só dos R$ 50,00;
+   - a troca mostra o mesmo aviso, e o crédito usa até os R$ 50,00 recebidos;
+   - ao cancelar, a conta do Pix fica cancelada, e o reembolso é de R$ 50,00.
+2. **Venda nº 2**, só com Débito e Crédito em 2x: sem o aviso, no cancelamento e na troca; as três contas continuam entre as canceladas.
+3. **Venda nº 3**, com Pix de R$ 100,00 (R$ 30,00 recebidos) e Transferência de R$ 50,00: o aviso mostra R$ 120,00, e a devolução é só dos R$ 30,00.
+4. **Telas:** cancelamento e troca em 390, 768 e 1440 px, claro e escuro, sem rolagem horizontal e sem violações no axe.
+
+| Captura | O que mostra |
+|---|---|
+| [`s29g_01_cancelamento_com_aviso_1440_claro.png`](s29g_01_cancelamento_com_aviso_1440_claro.png) | CA-12: o aviso dos R$ 100,00 não recebidos, antes de "O que vai acontecer" |
+| [`s29g_02_troca_com_aviso_1440_claro.png`](s29g_02_troca_com_aviso_1440_claro.png) | A troca da mesma venda, com o aviso |
+| [`s29g_03_cancelamento_so_cartoes_1440_claro.png`](s29g_03_cancelamento_so_cartoes_1440_claro.png) | A venda só com cartões: sem o aviso |
+| [`s29g_04_cancelamento_pix_em_parte_1440_claro.png`](s29g_04_cancelamento_pix_em_parte_1440_claro.png) | O Pix recebido em parte e a Transferência: o aviso com R$ 120,00 |
+| [`s29g_05_cancelamento_390_claro.png`](s29g_05_cancelamento_390_claro.png) | O cancelamento no celular |
+| [`s29g_05_cancelamento_390_escuro.png`](s29g_05_cancelamento_390_escuro.png) | O mesmo, no tema escuro |
+| [`s29g_05_cancelamento_768_escuro.png`](s29g_05_cancelamento_768_escuro.png) | Em 768 px, no tema escuro |
+| [`s29g_05_cancelamento_1440_escuro.png`](s29g_05_cancelamento_1440_escuro.png) | Em 1440 px, no tema escuro |

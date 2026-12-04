@@ -125,6 +125,22 @@ export const AVISO_DO_MES_ENCERRADO = {
   confirmar: "Registrar mesmo assim",
 };
 
+/**
+ * Cancelamento e troca (SPEC-029, 5.8): o valor ainda não recebido em Dinheiro, Pix e Transferência. As contas
+ * da venda em aberto ficam canceladas, e esse valor não entra no reembolso nem no crédito de troca (OPEN-011).
+ * As contas dos cartões (débito e parcelas do crédito) ficam de fora: a maquininha estorna.
+ */
+export const FORMAS_DO_AVISO_DE_CANCELAMENTO: readonly string[] = ["DINHEIRO", "PIX", "TRANSFERENCIA"];
+
+/** Soma o restante das contas em aberto ou parciais da venda nas formas do aviso (5.8). */
+export function naoRecebidoDoCancelamento(contasEmAberto: { forma: string; restanteCentavos: number }[]): number {
+  return contasEmAberto.filter((c) => FORMAS_DO_AVISO_DE_CANCELAMENTO.includes(c.forma)).reduce((s, c) => s + Math.max(0, c.restanteCentavos), 0);
+}
+
+/** Aviso antes de confirmar o cancelamento ou a troca (SPEC-029, 5.10). */
+export const avisoDoNaoRecebido = (valorCentavos: number) =>
+  `${reaisDeCentavos(valorCentavos)} desta venda ainda não teve o recebimento confirmado. Se o cliente já pagou, confirme o recebimento no Financeiro antes de cancelar: o que não foi confirmado não entra no reembolso nem no crédito de troca.`;
+
 export const paraCentavos = (reais: number) => Math.round(reais * 100);
 export const paraReais = (centavos: number) => centavos / 100;
 
