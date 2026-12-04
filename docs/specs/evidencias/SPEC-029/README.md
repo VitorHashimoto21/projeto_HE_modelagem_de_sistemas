@@ -453,3 +453,28 @@ Feito em build de produção. Foram **33 verificações**, todas aprovadas:
 | [`s29g_05_cancelamento_390_escuro.png`](s29g_05_cancelamento_390_escuro.png) | O mesmo, no tema escuro |
 | [`s29g_05_cancelamento_768_escuro.png`](s29g_05_cancelamento_768_escuro.png) | Em 768 px, no tema escuro |
 | [`s29g_05_cancelamento_1440_escuro.png`](s29g_05_cancelamento_1440_escuro.png) | Em 1440 px, no tema escuro |
+
+## Homologação da etapa 3c (04/12/2026)
+
+Feita pela equipe em <https://he-homol.vercel.app> (DEVELOP, depois do merge do PR #189), em 04/12/2026, no negócio de teste, com o Dono. As capturas estão em [`homologacao/`](homologacao), na ordem dos passos. O nome do Dono foi coberto no menu, no "por …" das vendas e no quadro do cancelamento. O nome do negócio e os dos produtos ficaram visíveis.
+
+| Passo | Resultado | Captura |
+|---|---|---|
+| **Venda nº 24 (CA-12)**, de R$ 150,00, com R$ 50,00 em Dinheiro recebido agora e R$ 100,00 no PIX a receber: "A receber: R$ 100,00" | ✅ | [`t11e3c_01`](homologacao/t11e3c_01_venda_dinheiro_e_pix.png), [`t11e3c_02`](homologacao/t11e3c_02_venda_registrada.png) |
+| No cancelamento, o aviso da 5.10: "R$ 100,00 desta venda ainda não teve o recebimento confirmado…", antes de "O que vai acontecer". A conta do PIX está entre as "Contas em aberto canceladas", e a devolução é de R$ 50,00 | ✅ | [`t11e3c_03`](homologacao/t11e3c_03_cancelamento_com_aviso.png) |
+| Na troca, o mesmo aviso; "Já recebido na venda original: R$ 50,00" | ✅ | [`t11e3c_04`](homologacao/t11e3c_04_troca_com_aviso.png) |
+| Troca por 2 unidades de R$ 25,00: o crédito de troca é de R$ 50,00, "Coberto pelo crédito de troca.", sem nada a pagar nem a devolver | ✅ | [`t11e3c_05`](homologacao/t11e3c_05_troca_coberta_pelo_credito.png) |
+| **Venda nº 25**, a da troca, paga com "Crédito de troca", que não entra de novo no caixa | ✅ | [`t11e3c_06`](homologacao/t11e3c_06_venda_de_troca.png) |
+| A venda nº 24 fica cancelada: o Dinheiro continua recebido, o PIX aparece "Cancelado", o reembolso é "Nenhum", e ela foi trocada pela venda nº 25 | ✅ | [`t11e3c_07`](homologacao/t11e3c_07_venda_trocada_cancelada.png) |
+| **Venda nº 26**, só no Crédito em 2x (R$ 119,90): no cancelamento, sem o aviso, com as 2 parcelas entre as contas canceladas e nada a devolver | ✅ | [`t11e3c_08`](homologacao/t11e3c_08_venda_no_credito.png), [`t11e3c_09`](homologacao/t11e3c_09_venda_no_credito_registrada.png), [`t11e3c_10`](homologacao/t11e3c_10_cancelamento_sem_aviso.png) |
+
+O saldo confere: R$ 1.304,84 + R$ 50,00 do Dinheiro da venda nº 24 = R$ 1.354,84. A troca não mexe no caixa: o crédito de R$ 50,00 é o que já estava nele, e não há reembolso. Os campos de data aparecem como mês/dia/ano porque o navegador da homologação estava em inglês.
+
+Sem divergência com a Spec nesta etapa. Com isso, **a etapa 3c está homologada**.
+
+**Pergunta da equipe: editar o preço e os materiais na troca.** Na tela da troca, os itens não têm "Editar preço" nem "Editar materiais", como na venda comum. É assim por decisão da [SPEC-017](../../SPEC-017.md) (OPEN-008): a nova venda da troca usa o preço e os materiais do catálogo, e o servidor recusa ajustes no carrinho da troca. Quando os itens não fecham com o crédito, o sistema acerta a diferença:
+- itens abaixo do crédito: a diferença é devolvida ao cliente ("A devolver");
+- itens acima do crédito, até o valor da venda original: o cliente paga a diferença ("Pagamento da diferença");
+- acima do valor da venda original: a troca é recusada (SPEC-011), e o resto vira outra venda.
+
+Permitir esses ajustes na troca seria uma mudança da SPEC-017, fora da SPEC-029.

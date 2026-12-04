@@ -495,6 +495,13 @@ Duas observações, decididas pela equipe. O selo da situação no detalhe da ve
   - Roteiro no navegador: 33 verificações.
   - Telas em 390, 768 e 1440 px, claro e escuro, sem rolagem horizontal e sem violações no axe.
 
+**Homologação da etapa 3c (04/12/2026)** ([evidências](evidencias/SPEC-029/README.md#homologação-da-etapa-3c-04122026)). Feita pela equipe no negócio de teste, sem divergência:
+- a venda do CA-12, com o aviso dos R$ 100,00 no cancelamento e na troca, e a devolução de R$ 50,00;
+- a troca coberta pelo crédito de R$ 50,00, com a conta do PIX cancelada e sem reembolso;
+- a venda só no crédito, sem o aviso.
+
+A equipe perguntou por que a troca não tem "Editar preço" nem "Editar materiais". É a decisão da SPEC-017 (OPEN-008): a troca usa o preço e os materiais do catálogo, e a diferença entre os itens e o crédito é paga ou devolvida.
+
 ---
 
 ## 10. Requisitos não funcionais aplicáveis
@@ -613,7 +620,7 @@ A SPEC-029 estará concluída quando:
 **Implementação por etapas** (referência: até cerca de 400 linhas por revisão). Divisão prevista, que pode ser ajustada na implementação, como nas SPEC-027 e SPEC-028:
 1. o banco (a forma Transferência) e a gravação da venda com as contas de toda forma, junto da tela da venda (data de recebimento e "Recebido agora"), para a regra nova não chegar à homologação sem a tela. Entraram também o recebimento automático só nos cartões (com o débito), a taxa só neles, a origem "Venda" e a Transferência no gráfico (nota da etapa 1). **Feita em 01/12/2026 e homologada em 02/12/2026**;
 2. a venda com data de até 90 dias, com as contas de cartão vencidas recebidas na hora e o aviso do mês encerrado. **Feita em 02/12/2026 e homologada em 03/12/2026**;
-3. o Financeiro e as ligações: a tabela das mudanças de vencimento e o "Mudar vencimento", o detalhe da venda com a situação de cada pagamento, o aviso do cancelamento, a forma pré-preenchida no recebimento e a exportação. Dividida em três partes (nota da etapa 3a): 3a, o "Mudar vencimento" e a exportação da tabela nova, **feita e homologada em 03/12/2026**; 3b, o detalhe da venda e a forma preenchida, **feita e homologada em 03/12/2026**; 3c, o aviso no cancelamento e na troca, **feita em 04/12/2026**;
+3. o Financeiro e as ligações: a tabela das mudanças de vencimento e o "Mudar vencimento", o detalhe da venda com a situação de cada pagamento, o aviso do cancelamento, a forma pré-preenchida no recebimento e a exportação. Dividida em três partes (nota da etapa 3a): 3a, o "Mudar vencimento" e a exportação da tabela nova, **feita e homologada em 03/12/2026**; 3b, o detalhe da venda e a forma preenchida, **feita e homologada em 03/12/2026**; 3c, o aviso no cancelamento e na troca, **feita e homologada em 04/12/2026**;
 4. o roteiro final, os documentos (modelo lógico, de domínio e casos de uso) e a homologação.
 
 **Regra fundamental:** a implementação obedece a esta Spec aprovada. Se surgir conflito entre código, Spec e documentos de modelagem, o comportamento não é alterado em silêncio. A divergência é registrada com duas propostas, (1) corrigir a implementação ou (2) alterar a baseline, e a decisão é da equipe.
