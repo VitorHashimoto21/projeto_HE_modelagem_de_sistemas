@@ -14,7 +14,7 @@
 > - ao cancelar a venda, a **conta não recebida é cancelada**, sem reembolso (OPEN-011);
 > - as **vendas já registradas ficam como estão** (OPEN-012).
 >
-> A baseline foi ajustada: RN45 nova; RF24, RF28, RF33, RN09, RN10 e RN12 alterados. **Em implementação por etapas** (seção 14): a etapa 1 (contas de toda forma, Transferência, data de recebimento e "Recebido agora") foi feita em 01/12/2026; as notas estão no fim da seção 9. Gerada conforme `docs/Prompt_SDD_Specs.pdf` (prompt complementar), a pedido da equipe. Origem: recomendações da usuária com CNPJ que usa o HE no dia a dia (14/11/2026), mais o pedido de 21/11/2026 de lançar no dia certo uma venda esquecida (pendência 11 do Mapa). É a segunda Spec dessas recomendações e usa o desconto da SPEC-028.
+> A baseline foi ajustada: RN45 nova; RF24, RF28, RF33, RN09, RN10 e RN12 alterados. **Em implementação por etapas** (seção 14): as etapas 1 a 3 foram feitas e homologadas de 01/12/2026 a 04/12/2026, e a etapa 4 (roteiro final, desempenho e documentos), em 04/12/2026. **Falta a homologação final (T11)**, com vendas do negócio de teste. As notas estão no fim da seção 9. Gerada conforme `docs/Prompt_SDD_Specs.pdf` (prompt complementar), a pedido da equipe. Origem: recomendações da usuária com CNPJ que usa o HE no dia a dia (14/11/2026), mais o pedido de 21/11/2026 de lançar no dia certo uma venda esquecida (pendência 11 do Mapa). É a segunda Spec dessas recomendações e usa o desconto da SPEC-028.
 >
 > **Mapa:** [`MAPA_DE_SPECS.md`](../MAPA_DE_SPECS.md)
 > - **Altera:**
@@ -502,6 +502,23 @@ Duas observações, decididas pela equipe. O selo da situação no detalhe da ve
 
 A equipe perguntou por que a troca não tem "Editar preço" nem "Editar materiais". É a decisão da SPEC-017 (OPEN-008): a troca usa o preço e os materiais do catálogo, e a diferença entre os itens e o crédito é paga ou devolvida.
 
+**Etapa 4 (04/12/2026)** — roteiro final, desempenho e documentos ([evidências](evidencias/SPEC-029/README.md#etapa-4--roteiro-final-e-documentos-04122026)):
+- **Sem código novo.** As suítes completas passam: 788 testes unitários e 547 de integração.
+- **Roteiro final (T09 e T10).** Em build de produção, um roteiro de ponta a ponta percorre:
+  - o Pix a confirmar com a faixa do caixa, o Dinheiro recebido agora e a data combinada com o Painel;
+  - o "Mudar vencimento" e o débito antecipado, recebido com a taxa;
+  - o Pix vencido, a Transferência, a venda esquecida com o diálogo do mês encerrado e o limite de 90 dias;
+  - o cancelamento e a troca com o aviso, a venda anterior à Spec e a Colaboradora com e sem o Financeiro.
+
+  Foram 90 verificações, todas aprovadas. As telas da 5.1, 5.5, 5.6, 5.7 e 5.8 foram conferidas em 390, 768 e 1440 px, claro e escuro: sem rolagem horizontal e sem violações no axe (CA-16).
+- **Desempenho (RNF06).** Num banco à parte com 5.168 contas de venda, a lista filtrada pela origem "Venda" levou de 7 a 61 ms (meta: 1 s), e registrar uma venda com 10 pagamentos, um deles no Crédito em 12x, levou de 60 a 89 ms (meta: 2 s).
+- **Documentos (seção 8).**
+  - O modelo lógico ganhou a forma Transferência e a tabela `MUDANCA_VENCIMENTO`, e as decisões de modelagem passam a dizer que toda forma gera parcela e conta. A imagem exportada não foi regerada nesta etapa: o Mermaid CLI não rodou neste ambiente.
+  - O modelo de domínio ganhou a `MudancaVencimento`, a forma Transferência e o "Recebido agora", com as regras e as jornadas.
+  - O diagrama de casos de uso ganhou as contas a receber da venda, o "Recebido agora" e o "Mudar vencimento", com as permissões.
+- **Divergência registrada.** O diagrama de sequência do registro da venda (`DIAGRAMAS_COMPORTAMENTAIS.md`) ainda mostra o fluxo anterior às SPEC-028 e SPEC-029, e a seção 8 não o lista. As propostas estão nas evidências: (1) atualizá-lo num PR `docs/` (recomendada) ou (2) mantê-lo com uma nota. A decisão é da equipe.
+- **Homologação final (T11).** O roteiro para a equipe está em [`evidencias/SPEC-029/homologacao.md`](evidencias/SPEC-029/homologacao.md). Ele traz vendas do negócio de teste: o Pix a confirmar, o Dinheiro recebido agora, o débito com a taxa, um pagamento com data combinada e uma venda esquecida do mês anterior. É o último item da Definition of Done.
+
 ---
 
 ## 10. Requisitos não funcionais aplicáveis
@@ -610,17 +627,17 @@ Decididas pela equipe na entrevista de 30/11/2026 a 01/12/2026:
 A SPEC-029 estará concluída quando:
 
 - [x] as questões OPEN-001 a OPEN-012 tiverem sido decididas e registradas (01/12/2026), com a baseline ajustada: RN45 incluída; RF24, RF28, RF33, RN09, RN10 e RN12 alterados;
-- [ ] todos os critérios de aceitação (CA-01 a CA-16) estiverem implementados;
-- [ ] todos os invariantes (INV-001 a INV-010) estiverem preservados;
-- [ ] os testes derivados (T01 a T11) estiverem aprovados, com o CI verde em cada PR;
-- [ ] os RNFs aplicáveis (RNF01, RNF02, RNF05, RNF06) tiverem sido verificados como descrito na seção 10;
-- [ ] não existir divergência conhecida entre a implementação e esta Spec;
-- [ ] toda divergência em relação à baseline tiver sido explicitamente analisada e registrada nos documentos.
+- [x] todos os critérios de aceitação (CA-01 a CA-16) estiverem implementados;
+- [x] todos os invariantes (INV-001 a INV-010) estiverem preservados;
+- [ ] os testes derivados (T01 a T11) estiverem aprovados, com o CI verde em cada PR: T01 a T10 aprovados; falta a T11 (homologação final);
+- [x] os RNFs aplicáveis (RNF01, RNF02, RNF05, RNF06) tiverem sido verificados como descrito na seção 10;
+- [x] não existir divergência conhecida entre a implementação e esta Spec;
+- [x] toda divergência em relação à baseline tiver sido explicitamente analisada e registrada nos documentos: a do diagrama de sequência da venda está nas notas da etapa 4, com as propostas, para a decisão da equipe.
 
 **Implementação por etapas** (referência: até cerca de 400 linhas por revisão). Divisão prevista, que pode ser ajustada na implementação, como nas SPEC-027 e SPEC-028:
 1. o banco (a forma Transferência) e a gravação da venda com as contas de toda forma, junto da tela da venda (data de recebimento e "Recebido agora"), para a regra nova não chegar à homologação sem a tela. Entraram também o recebimento automático só nos cartões (com o débito), a taxa só neles, a origem "Venda" e a Transferência no gráfico (nota da etapa 1). **Feita em 01/12/2026 e homologada em 02/12/2026**;
 2. a venda com data de até 90 dias, com as contas de cartão vencidas recebidas na hora e o aviso do mês encerrado. **Feita em 02/12/2026 e homologada em 03/12/2026**;
 3. o Financeiro e as ligações: a tabela das mudanças de vencimento e o "Mudar vencimento", o detalhe da venda com a situação de cada pagamento, o aviso do cancelamento, a forma pré-preenchida no recebimento e a exportação. Dividida em três partes (nota da etapa 3a): 3a, o "Mudar vencimento" e a exportação da tabela nova, **feita e homologada em 03/12/2026**; 3b, o detalhe da venda e a forma preenchida, **feita e homologada em 03/12/2026**; 3c, o aviso no cancelamento e na troca, **feita e homologada em 04/12/2026**;
-4. o roteiro final, os documentos (modelo lógico, de domínio e casos de uso) e a homologação.
+4. o roteiro final, os documentos (modelo lógico, de domínio e casos de uso) e a homologação. **Feita em 04/12/2026**; falta a homologação final (T11).
 
 **Regra fundamental:** a implementação obedece a esta Spec aprovada. Se surgir conflito entre código, Spec e documentos de modelagem, o comportamento não é alterado em silêncio. A divergência é registrada com duas propostas, (1) corrigir a implementação ou (2) alterar a baseline, e a decisão é da equipe.

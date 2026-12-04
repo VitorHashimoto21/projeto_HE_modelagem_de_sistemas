@@ -183,7 +183,8 @@ classDiagram
     }
 
     class Venda {
-        +data
+        +data  hoje ou ate 90 dias atras
+        +numero  na ordem de registro
         +valorTotal
         +status  Concluida | Cancelada
         +motivoCancelamento
@@ -197,15 +198,16 @@ classDiagram
     }
 
     class Pagamento {
-        +formaPagamento  Dinheiro | PIX | Debito | Credito | CreditoTroca
+        +formaPagamento  Dinheiro | PIX | Transferencia | Debito | Credito | CreditoTroca
         +valor
         +numeroParcelas  1 a 12, so Credito
+        +recebidoAgora  so Dinheiro, PIX e Transferencia (SPEC-029)
     }
 
     class Parcela {
         +numero
         +valor
-        +vencimento
+        +vencimento  mensal no Credito, dia seguinte no Debito, data de recebimento nas outras
     }
 
     class LancamentoFinanceiro {
@@ -228,6 +230,12 @@ classDiagram
         +vencimento
         +status  Aberta | Parcial | Quitada | Cancelada
         +competencia  se gerada por despesa fixa
+    }
+
+    class MudancaVencimento {
+        +vencimentoAnterior
+        +vencimentoNovo  diferente do anterior
+        +mudadaEm
     }
 
     Negocio "1" --> "N" MembroNegocio : possui
@@ -261,11 +269,13 @@ classDiagram
     Venda "1" --> "N" ItemVenda : contem
     ItemVenda "N" --> "1" Item : refere-se a
     Venda "1" --> "N" Pagamento : e paga por
-    Pagamento "1" --> "N" Parcela : gera quando Credito
+    Pagamento "1" --> "N" Parcela : gera, exceto o CreditoTroca
 
-    Venda "1" --> "N" LancamentoFinanceiro : dispara
+    Venda "1" --> "N" LancamentoFinanceiro : reembolsa no cancelamento
     Parcela "1" --> "1" ContaPagarReceber : origina
     ContaPagarReceber "1" --> "N" LancamentoFinanceiro : quitada por
+    ContaPagarReceber "1" --> "N" MudancaVencimento : registra
+    Usuario "1" --> "N" MudancaVencimento : muda o vencimento
 
     Negocio "1" --> "N" Fornecedor : compra de
     Fornecedor "0..1" --> "N" ContaPagarReceber : recebe o pagamento de
@@ -286,8 +296,8 @@ classDiagram
 | `MovimentacaoEstoque` | O mínimo sugerido (e o alerta baseado nele) só é calculado após o item completar 1 ciclo de Entrada + Saída; um mínimo manual alerta desde já (RN07). É o próprio registro de auditoria do estoque: nunca é alterada nem apagada e guarda o saldo antes e depois (RNF05). Baixas e estornos de venda apontam para a `Venda`, e o cancelamento devolve exatamente o que foi baixado (RN25). |
 | `MaterialServico` | Quantidade sugerida automaticamente como 1, editável pelo usuário (RF13). |
 | `HistoricoPreco` | Cada novo registro representa uma confirmação explícita do usuário; o mais recente é o `precoAtual` do `Item` (RN15, RN16). |
-| `Pagamento` | Dinheiro/PIX/Débito geram `LancamentoFinanceiro` imediato; Cartão de Crédito gera `Parcela(s)` → `ContaPagarReceber` (RN09, RN10). |
-| `Parcela` | Vencimentos gerados mensalmente a partir da data da `Venda`, limitado a 12 parcelas (RF27, RF28); diferença de centavos na 1ª parcela (RN11). Não tem status próprio: a situação é a da `ContaPagarReceber` (RN22). |
+| `Pagamento` | Toda forma gera `Parcela(s)` → `ContaPagarReceber`, menos o crédito de troca (RN09, RN10, RN45, SPEC-029): o Crédito, uma por mês; o Débito, uma, vencendo no dia seguinte; Dinheiro, PIX e Transferência, uma, vencendo na data de recebimento escolhida (padrão: o dia da venda). O caixa só muda com o recebimento da conta: no Financeiro, com "Recebido agora" no registro (Dinheiro, PIX e Transferência, só com *Financeiro: criar*) ou, nos cartões, sozinho no vencimento, com a taxa da maquininha. As vendas registradas antes da SPEC-029 ficam com o lançamento imediato (OPEN-012). |
+| `Parcela` | No Crédito, vencimentos gerados mensalmente a partir da data da `Venda`, limitado a 12 parcelas (RF27, RF28); diferença de centavos na 1ª parcela (RN11). Nas outras formas, uma parcela. O vencimento acompanha o da conta quando ele é mudado (SPEC-029). Não tem status próprio: a situação é a da `ContaPagarReceber` (RN22). |
 | `ContaPagarReceber` | Cada pagamento/recebimento (total ou parcial) gera um `LancamentoFinanceiro` com a categoria da conta (RN22). |
 | `Subcategoria` | Criada pelo próprio negócio dentro de uma categoria fixa, com nome único na categoria; só organiza o catálogo: a margem sugerida continua pela categoria (RF79, RN33). O item tem no máximo uma, opcional e da mesma categoria; excluir a subcategoria deixa os itens sem ela (SPEC-020). |
 | `ProdutoFisico.ncm` | Código da mercadoria na nota fiscal, conferido na tabela `Ncm` vigente ao ser informado ou trocado. Não é chave estrangeira: o código fica no produto mesmo depois de sair da tabela, com aviso de revisão. Opcional, mas obrigatório quando o `Negocio` emite nota fiscal de produtos; não muda preço, margem nem estoque (RF08, RN34, SPEC-021). |
@@ -299,8 +309,9 @@ classDiagram
 | `Negocio` (dados fiscais) | CNPJ, CNAE e regime obtidos da Receita (RF58); um Anexo do Simples por negócio (RN24); MEI usa DAS como despesa fixa (RF60). |
 | `DespesaFixa` | Base de Desp. Fixas% no markup (RF49) e do ponto de equilíbrio/semáforo do Dashboard (RF55–RF57). |
 | `Item.comissaoPercentual` | Opcional (padrão 0%); entra como despesa variável junto da taxa média de cartão do `Negocio` (RF51, RF52, RN20). |
-| `LancamentoFinanceiro` | Relação 1:N com `Venda`: pagamento misto pode gerar mais de um lançamento imediato. |
-| `Venda` | Nunca é apagada; cancelamento muda o status, devolve estoque, cancela contas abertas e estorna o recebido (RN25). Troca gera nova venda ligada à original, paga com crédito de troca limitado ao recebido (RN26). |
+| `LancamentoFinanceiro` | Relação 1:N com `Venda`. Até a SPEC-029, o pagamento misto gerava um lançamento imediato por forma, e essas vendas ficam como estão. Desde a SPEC-029, os recebimentos vêm das contas, e a venda só aponta o reembolso do cancelamento. |
+| `Venda` | A data vai de hoje a 90 dias atrás; num mês já encerrado, um aviso pede a confirmação, e as parcelas de cartão já vencidas são recebidas no registro (SPEC-029). Nunca é apagada; cancelamento muda o status, devolve estoque, cancela contas abertas e estorna o recebido (RN25), com um aviso antes do valor em Dinheiro, PIX e Transferência ainda não recebido (SPEC-029). Troca gera nova venda ligada à original, paga com crédito de troca limitado ao recebido (RN26). |
+| `MudancaVencimento` | Só nas contas de venda em aberto ou recebidas em parte, com *Financeiro: editar*: a nova data vai do dia da venda a 12 meses depois e é diferente da atual. A conta e a parcela mudam juntas. Cada mudança guarda a data anterior, a nova, quem mudou e quando, e nunca é alterada nem apagada (RNF05, SPEC-029). |
 | `DespesaFixa` (contas) | Gera uma conta a pagar por mês (competência), sem duplicar; o DAS do MEI é uma despesa fixa mantida pelo sistema (RF60, RF67). |
 | `Convite` | O convidado pode ainda não ter conta; ao aceitar, vira `MembroNegocio` com o papel do convite. Convites pendentes contam no limite do plano gratuito (RF72, RF47). |
 | `Negocio` (Autônomo) | Autônomo sem CNPJ informa o próprio Imposto% usado na Calculadora (RF59, RF38). |
@@ -370,7 +381,7 @@ flowchart TD
     G --> G1[Adicionar Itens - somente com preco oficial]
     G1 --> G2{Informar Cliente?}
     G2 -->|Sim| G3[Buscar/Cadastrar Cliente]
-    G2 -->|Nao| G4[Selecionar Pagamento]
+    G2 -->|Nao| G4[Selecionar Pagamento - forma, data de recebimento ou Recebido agora]
     G3 --> G4
     G4 --> G5{Multiplas formas?}
     G5 -->|Sim| G6[Dividir valores entre formas]
@@ -379,10 +390,13 @@ flowchart TD
     G8 -->|Nao| G6
     G8 -->|Sim| G9[Confirmar Venda]
     G7 --> G9
-    G9 --> G11{Estoque disponivel para todos os itens e materiais?}
+    G9 --> G9a{Data num mes ja encerrado?}
+    G9a -->|Sim| G9b[Aviso - Registrar mesmo assim ou Voltar]
+    G9b --> G11
+    G9a -->|Nao| G11{Estoque disponivel para todos os itens e materiais?}
     G11 -->|Nao| G12[Exibir Estoque Insuficiente e impedir a venda]
     G12 --> G1
-    G11 -->|Sim| G10[Baixa de Estoque + Lancamento Financeiro automaticos]
+    G11 -->|Sim| G10[Baixa de Estoque + Contas a Receber automaticas - caixa so com o recebimento]
     G --> G13[Historico de Vendas]
     G13 --> G14[Cancelar Venda - motivo obrigatorio]
     G14 --> G15{Troca por item de valor menor ou igual?}
@@ -393,6 +407,7 @@ flowchart TD
     H --> H1[Fluxo de Caixa]
     H --> H2[Contas a Pagar/Receber]
     H2 --> H3[Marcar como Pago/Recebido - total ou parcial, gera lancamento no caixa]
+    H2 --> H6[Mudar vencimento da conta de venda - com o historico]
     H --> H4[Despesas Fixas Mensais - geram contas a pagar todo mes]
     H --> H5[Projecao de Caixa - proximos 6 meses]
 
@@ -434,7 +449,7 @@ flowchart TD
     E2 --> E3[Confirmar Venda]
     E3 --> E5{Estoque disponivel?}
     E5 -->|Nao| E6[Exibir Estoque Insuficiente e impedir a venda]
-    E5 -->|Sim| E4[Baixa de Estoque automatica]
+    E5 -->|Sim| E4[Baixa de Estoque + Contas a Receber automaticas - sem Recebido agora]
 
     C -.-> F[[Financeiro - acesso bloqueado]]
     C -.-> F1[[Lancar Despesas Operacionais - conforme permissao granular]]
