@@ -478,3 +478,107 @@ Sem divergência com a Spec nesta etapa. Com isso, **a etapa 3c está homologada
 - acima do valor da venda original: a troca é recusada (SPEC-011), e o resto vira outra venda.
 
 Permitir esses ajustes na troca seria uma mudança da SPEC-017, fora da SPEC-029.
+
+## Etapa 4 — roteiro final e documentos (04/12/2026)
+
+A última etapa da implementação. Não muda o código: traz o roteiro final de ponta a ponta (T09 e T10), a medição de desempenho (RNF06), os documentos de modelagem e o roteiro da homologação final (T11).
+
+### Testes automatizados
+
+As suítes completas, na DEVELOP com as etapas 1 a 3c e as correções dos PRs #185 e #187: **788 testes unitários e 547 de integração**, além de lint e tipos. Os testes T01 a T08 das etapas anteriores estão nas seções acima.
+
+**Desempenho (RNF06):** a medição foi feita num banco à parte, com as regras de gravação de verdade. A base tinha 2.508 vendas dos últimos 90 dias, com 5.168 contas a receber de venda nas formas PIX, Transferência, Débito, Dinheiro e Crédito, abertas, quitadas e atrasadas. Cada caso rodou 4 vezes.
+- **Lista de contas filtrada pela origem "Venda":** de 7 a 61 ms, para uma meta de até 1 s. Valeu para todas as contas, as em aberto, as atrasadas e com a forma PIX.
+- **Registrar uma venda com 10 pagamentos, um deles no Crédito em 12x** (21 contas): de 60 a 89 ms, para uma meta de até 2 s.
+
+### Roteiro final no navegador (T09 e T10)
+
+Feito em build de produção, com a semente da etapa 1: o Studio Exemplo, com a taxa média da maquininha de 2,00%, o Dono Exemplo, a Colaboradora Exemplo, a Manicure (R$ 100,00) e o Esmalte Exemplo (R$ 50,00). O navegador estava em português, no horário de Brasília. Foram **90 verificações**, todas aprovadas:
+
+1. **Pix a confirmar e a faixa do caixa (CA-01, CA-11):**
+   - a venda nº 1, de R$ 100,00 no PIX sem "Recebido agora", cria a conta "Venda nº 1 — PIX", de R$ 100,00, vencendo hoje e em aberto;
+   - o caixa e a faixa (saldo e "Hoje") não mudam;
+   - no recebimento, a forma vem com Pix. A conta fica quitada, e o saldo e o "Hoje" da faixa sobem R$ 100,00.
+2. **Dinheiro recebido agora (CA-02):** "Recebido agora" vem marcado. A conta nasce quitada, e o caixa ganha R$ 50,00 hoje, em Dinheiro, registrado pelo Dono.
+3. **Data combinada e "Mudar vencimento" (CA-04, CA-08):**
+   - a venda nº 3 tem R$ 50,00 no PIX com "Recebido agora" e R$ 50,00 no PIX com recebimento em 10/12/2026. Nascem duas contas: a primeira quitada e a segunda em aberto, vencendo em 10/12/2026;
+   - no Painel, "Caixa nos próximos meses" traz os R$ 50,00 de entrada em dezembro;
+   - a data antes do dia da venda é recusada com a mensagem da 5.10;
+   - o vencimento muda para 15/12/2026 na conta e na parcela, e o detalhe mostra "Vencimento mudado de 10/12/2026 para 15/12/2026 em 04/12/2026 por Dono Exemplo";
+   - a conta quitada não tem "Mudar vencimento".
+4. **Débito com a taxa (CA-05):**
+   - a venda nº 4, de R$ 100,00 no Débito, cria a conta vencendo amanhã, e o caixa não muda;
+   - com o vencimento antecipado para hoje, a conferência recebe a conta: R$ 98,00 no caixa, desconto de R$ 2,00 com "Taxa da maquininha", forma Débito e "Recebido automaticamente";
+   - a faixa da mesma tela já mostra o saldo novo (R$ 298,00).
+5. **Pix vencido e Transferência (CA-06, CA-07):**
+   - a venda nº 5, de 02/12/2026, tem R$ 50,00 no PIX e R$ 50,00 na Transferência;
+   - o detalhe mostra a Transferência e o PIX "Atrasado desde 02/12/2026";
+   - depois da conferência, o PIX continua em aberto e aparece entre as atrasadas;
+   - no recebimento da Transferência, a forma vem com Transferência;
+   - o gráfico "Como os clientes pagam" do Painel mostra a Transferência.
+6. **Venda esquecida e mês encerrado (CA-09, CA-10):**
+   - R$ 300,00 no Crédito em 3x, com a data de 18/10/2026 (47 dias atrás), mostram o diálogo "Registrar venda em outubro de 2026?";
+   - com "Voltar", nada é gravado;
+   - com "Registrar mesmo assim", a venda nº 6 fica com a data de 18/10/2026, e as parcelas vencem em 18/11/2026, 18/12/2026 e 18/01/2027;
+   - a primeira, já vencida, é recebida no registro, com a data de 18/11/2026: R$ 98,00 no caixa e R$ 2,00 de taxa;
+   - uma data de 91 dias atrás é recusada com "Use uma data entre hoje e 90 dias atrás", e nada é gravado.
+7. **Cancelamento e troca (CA-12):**
+   - a venda nº 7, de R$ 150,00, tem R$ 50,00 em Dinheiro recebido e R$ 100,00 no PIX ainda não recebido;
+   - o cancelamento mostra o aviso dos R$ 100,00 e devolve só os R$ 50,00 já recebidos;
+   - a troca mostra o mesmo aviso, e o crédito usa até R$ 50,00;
+   - cancelada a venda, a conta do PIX fica cancelada, e o reembolso é de R$ 50,00.
+8. **Venda anterior à Spec (CA-13):** uma venda no PIX gravada como antes da SPEC-029, sem conta, mostra "Recebido na venda".
+9. **Colaboradora (CA-03, CA-08):**
+   - com o papel padrão, ela não vê "Recebido agora". A conta do Dinheiro da venda nº 8 nasce em aberto, e o caixa não muda;
+   - com o Financeiro só para ver (permissões personalizadas), ela vê o histórico das mudanças, mas não vê "Mudar vencimento" nem o recebimento;
+   - no detalhe da venda, ela não vê "Registrar recebimento".
+
+**Telas (T10, CA-16):** nova venda com quatro formas, diálogo do mês encerrado, detalhe da venda, cancelamento com o aviso e "Mudar vencimento", em 390, 768 e 1440 px, claro e escuro. Nas 30 combinações, o axe não encontrou violações. Nas 24 páginas (o diálogo fica de fora), não há rolagem horizontal. As capturas mostram a página inteira, com a janela do tamanho da página, para o menu fixo ficar no lugar.
+
+Ficaram nos testes de integração das etapas anteriores:
+- o pedido forjado com "Recebido agora" (CA-03, T02);
+- o débito recebido pela conferência do dia seguinte e com a taxa zero (CA-05, T03);
+- a baixa de estoque na data da venda (CA-09, T03);
+- o faturamento e o RBT12 da venda num mês encerrado e da venda não recebida (CA-10, CA-14, T06);
+- o modo suporte e o negócio suspenso (CA-15, T07).
+
+| Captura | O que mostra |
+|---|---|
+| [`s29h_01_nova_venda_1440_claro.png`](s29h_01_nova_venda_1440_claro.png) | Nova venda com Dinheiro recebido agora, PIX com data combinada, Transferência e Crédito em 2x |
+| [`s29h_01_nova_venda_390_escuro.png`](s29h_01_nova_venda_390_escuro.png) | A mesma tela no celular, no tema escuro |
+| [`s29h_02_dialogo_1440_claro.png`](s29h_02_dialogo_1440_claro.png) | O diálogo "Registrar venda em outubro de 2026?" |
+| [`s29h_02_dialogo_390_escuro.png`](s29h_02_dialogo_390_escuro.png) | O diálogo no celular, no tema escuro |
+| [`s29h_03_detalhe_da_venda_1440_escuro.png`](s29h_03_detalhe_da_venda_1440_escuro.png) | A venda nº 3: um PIX recebido e outro a receber em 15/12/2026 |
+| [`s29h_03_detalhe_da_venda_390_claro.png`](s29h_03_detalhe_da_venda_390_claro.png) | O mesmo detalhe no celular |
+| [`s29h_04_cancelamento_390_claro.png`](s29h_04_cancelamento_390_claro.png) | O cancelamento da venda nº 5, com o aviso dos R$ 100,00 não recebidos |
+| [`s29h_04_cancelamento_768_escuro.png`](s29h_04_cancelamento_768_escuro.png) | O mesmo cancelamento em 768 px, no tema escuro |
+| [`s29h_05_mudar_vencimento_1440_claro.png`](s29h_05_mudar_vencimento_1440_claro.png) | A conta do PIX da venda nº 3, com a forma Pix no recebimento, o histórico e "Mudar vencimento" |
+| [`s29h_05_mudar_vencimento_768_escuro.png`](s29h_05_mudar_vencimento_768_escuro.png) | A mesma conta em 768 px, no tema escuro |
+
+### Documentos
+
+- **Modelo lógico** (`docs/dominio_fluxogramas/MODELO_LOGICO_BANCO.md`):
+  - a forma `TRANSFERENCIA` no pagamento;
+  - a tabela `MUDANCA_VENCIMENTO`, ligada ao negócio, à conta e a quem mudou;
+  - a parcela de toda forma e a ligação da venda com o caixa só pelo reembolso;
+  - duas decisões de modelagem novas e duas atualizadas.
+
+  A imagem exportada (`docs/img/modelo_logico_bd.png`) **não foi regerada**: o Mermaid CLI não rodou neste ambiente. Ela continua até a SPEC-027, e a nota do documento diz isso. Vale o bloco, que o GitHub desenha na própria página.
+- **Modelo de domínio** (`MODELO_DOMINIO_E_JORNADAS.md`):
+  - a forma Transferência, o "Recebido agora" e o vencimento de cada forma;
+  - a classe `MudancaVencimento`, com as relações e as regras;
+  - as notas do `Pagamento`, da `Parcela`, do `LancamentoFinanceiro` e da `Venda`;
+  - na jornada do Dono, a data de recebimento, o aviso do mês encerrado, as contas a receber da venda e o "Mudar vencimento". Na do Colaborador, as contas a receber sem "Recebido agora".
+- **Casos de uso** (`DIAGRAMA_CASO_DE_USO.md`): "Gerar Contas a Receber da Venda" no lugar de "Gerar Lançamento Financeiro", "Marcar Recebido Agora" e "Mudar Vencimento da Conta de Venda", com as permissões de cada papel, do suporte e do negócio suspenso.
+- **Homologação final (T11):** o roteiro para a equipe está em [`homologacao.md`](homologacao.md). Ele traz vendas do negócio de teste: o Pix a confirmar, o Dinheiro recebido agora, o débito com a taxa, um pagamento com data combinada e uma venda esquecida do mês anterior.
+
+**Divergência encontrada: o diagrama de sequência do registro da venda.** O Diagrama 2 de `DIAGRAMAS_COMPORTAMENTAIS.md` ainda mostra o fluxo anterior às SPEC-028 e SPEC-029:
+- o lançamento imediato no caixa para Dinheiro, PIX e Débito;
+- conta a receber só no Crédito;
+- a taxa do cartão "não descontada no MVP".
+
+No Diagrama 4 (cancelamento e troca), o pagamento do restante "gera lançamento ou contas". A seção 8 da SPEC-029 não lista esse documento, e por isso ele não mudou nesta etapa. Os requisitos (RN09, RN10, RN11 e RN45) e o código já seguem a regra nova. Propostas:
+1. atualizar os dois diagramas para o fluxo das SPEC-028 e SPEC-029, num PR `docs/` (recomendada);
+2. manter os diagramas como estão, com uma nota dizendo que descrevem o fluxo anterior à SPEC-028.
+
+A decisão é da equipe.

@@ -32,10 +32,12 @@ flowchart LR
         UC11a("Registrar Pagamento")
         UC11b("Parcelar no Cartao de Credito")
         UC11c("Dar Baixa Automatica no Estoque")
-        UC11d("Gerar Lancamento Financeiro")
+        UC11d("Gerar Contas a Receber da Venda")
+        UC11e("Marcar Recebido Agora")
         UC12("Consultar Fluxo de Caixa")
         UC12a("Registrar Despesa Operacional")
         UC13("Gerenciar Contas a Pagar e Receber")
+        UC13a("Mudar Vencimento da Conta de Venda")
         UC14("Consultar Dashboard")
         UC15("Gerenciar Plano do Negocio")
         UC16("Gerenciar Despesas Fixas e Parametros de Precificacao")
@@ -63,6 +65,7 @@ flowchart LR
     Dono --- UC11
     Dono --- UC12
     Dono --- UC13
+    Dono --- UC13a
     Dono --- UC14
     Dono --- UC15
     Dono --- UC12a
@@ -85,6 +88,7 @@ flowchart LR
     Gerente --- UC11
     Gerente --- UC12
     Gerente --- UC13
+    Gerente --- UC13a
     Gerente --- UC14
     Gerente --- UC12a
     Gerente --- UC16
@@ -106,12 +110,16 @@ flowchart LR
     Colaborador -.->|extend via permissao customizada| UC12a
     Colaborador -.->|extend via permissao customizada| UC18
     Colaborador -.->|extend via permissao customizada| UC20
+    Colaborador -.->|extend via permissao customizada| UC11e
+    Colaborador -.->|extend via permissao customizada| UC13a
 
     UC6 -.->|include| UC6a
     UC11 -.->|include| UC11a
     UC11 -.->|include| UC11c
     UC11 -.->|include| UC11d
     UC11a -.->|extend se Credito| UC11b
+    UC11a -.->|extend se Dinheiro, PIX ou Transferencia| UC11e
+    UC13 -.->|extend se conta de venda aberta| UC13a
     UC10 -.->|extend| UC10a
     UC10a -.->|include| UC10b
     UC20 -.->|include| UC7
@@ -133,6 +141,8 @@ flowchart LR
 |---|---|
 | **Dono** | Todos os casos de uso principais, incluindo Cadastrar Negócio (consulta CNPJ), Convidar Colaborador, Definir Permissões e Gerenciar Plano do Negócio (exclusivos do Dono). |
 | **Gerente** | Todos, exceto Cadastrar Negócio, Convidar Colaborador, Definir Permissões e Gerenciar Plano do Negócio. |
-| **Colaborador** | Autenticar-se, Alternar entre Negócios, Registrar Entrada/Saída de Estoque, Consultar Alertas de Estoque Baixo, Registrar Venda, Consultar Dashboard (restrito a vendas do dia e alertas de estoque — RF63; sem semáforo). Acesso a Calcular Preço de Venda, Registrar Despesa Operacional, Cancelar ou Trocar Venda e às compras apenas via permissão customizada (RF06). |
+| **Colaborador** | Autenticar-se, Alternar entre Negócios, Registrar Entrada/Saída de Estoque, Consultar Alertas de Estoque Baixo, Registrar Venda, Consultar Dashboard (restrito a vendas do dia e alertas de estoque — RF63; sem semáforo). Acesso a Calcular Preço de Venda, Registrar Despesa Operacional, Cancelar ou Trocar Venda, às compras, a Marcar Recebido Agora e a Mudar Vencimento da Conta de Venda apenas via permissão customizada (RF06). |
 
 **Compras de fornecedores (SPEC-027):** registrar exige *Estoque: criar* e *Financeiro: criar*; ver as compras, *Estoque: ver* e *Financeiro: ver*; corrigir o fornecedor e o documento, *Financeiro: editar*; cancelar, *Estoque: excluir* e *Financeiro: excluir*. Por padrão, o Dono e o Gerente fazem tudo, e o Colaborador não vê as compras. O suporte do HE vê as compras com o fornecedor mascarado e nunca registra, corrige nem cancela (RN37).
+
+**Recebimento das vendas (SPEC-029):** toda venda gera as contas a receber dos seus pagamentos, de qualquer forma, com *Vendas: criar*. "Recebido agora" (Dinheiro, PIX e Transferência) e confirmar o recebimento no Financeiro exigem *Financeiro: criar* (OPEN-009); mudar o vencimento de uma conta de venda aberta, *Financeiro: editar*; ver as contas e o histórico das mudanças, *Financeiro: ver*. As contas de cartão (débito e crédito) são recebidas sozinhas no vencimento, com a taxa da maquininha. Por padrão, o Dono e o Gerente fazem tudo, e o Colaborador registra a venda sem "Recebido agora" e não vê as contas. O suporte do HE vê as contas das vendas e as mudanças de vencimento e nunca confirma recebimento nem muda vencimento; no negócio suspenso, tudo isso é recusado (CA-15).
