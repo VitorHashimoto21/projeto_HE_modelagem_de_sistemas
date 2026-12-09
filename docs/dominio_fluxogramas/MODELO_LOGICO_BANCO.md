@@ -1,6 +1,6 @@
 # Modelo Lógico de Banco de Dados (DER) — HE (HealthEnterprise)
 
-> **Atualizado em 29/11/2026** (SPEC-027, etapa 4) com as compras de fornecedores (`COMPRA` e `ITEM_COMPRA`), as ligações delas com o estoque, as contas, o caixa e o histórico de custo, e os campos da SPEC-028 (desconto, acréscimo e o momento do registro no caixa). A atualização anterior, de 07/11/2026 (SPEC-019, etapa 4b), trouxe fornecedores, histórico de custo, histórico do plano, suporte, pedidos da plataforma e suspensão. O `prisma/schema.prisma` continua sendo a fonte da verdade.
+> **Atualizado em 04/12/2026** (SPEC-029, etapa 4) com o recebimento das vendas pelo contas a receber: a forma `TRANSFERENCIA`, a parcela e a conta a receber de toda forma de pagamento da venda e a tabela `MUDANCA_VENCIMENTO`. A atualização anterior, de 29/11/2026 (SPEC-027, etapa 4), trouxe as compras de fornecedores (`COMPRA` e `ITEM_COMPRA`), as ligações delas com o estoque, as contas, o caixa e o histórico de custo, e os campos da SPEC-028 (desconto, acréscimo e o momento do registro no caixa). O `prisma/schema.prisma` continua sendo a fonte da verdade.
 
 Este documento especifica a estrutura relacional do banco de dados (Modelo Lógico) do sistema **HealthEnterprise (HE)**, derivado do Modelo de Domínio Conceitual e preparado para a implementação no Prisma ORM (PostgreSQL).
 
@@ -38,8 +38,8 @@ erDiagram
     VENDA ||--|{ ITEM_VENDA : "contem"
     ITEM ||--o{ ITEM_VENDA : "compoe"
     VENDA ||--|{ PAGAMENTO : "recebe"
-    VENDA |o--o{ LANCAMENTO_FINANCEIRO : "gera"
-    PAGAMENTO ||--o{ PARCELA : "gera_se_credito"
+    VENDA |o--o{ LANCAMENTO_FINANCEIRO : "reembolsa"
+    PAGAMENTO ||--o{ PARCELA : "gera_parcelas"
     PARCELA |o--o| CONTA_PAGAR_RECEBER : "origina"
     CONTA_PAGAR_RECEBER |o--o{ LANCAMENTO_FINANCEIRO : "quitada_por"
     CNAE_ANEXO ||..o{ NEGOCIO : "sugere_anexo"
@@ -69,6 +69,10 @@ erDiagram
     PEDIDO_PLATAFORMA |o--o{ REGISTRO_SUPORTE : "registra"
     NEGOCIO ||--o{ PEDIDO_PLATAFORMA : "recebe"
     USUARIO ||--o{ PEDIDO_PLATAFORMA : "pede_ou_decide"
+
+    NEGOCIO ||--o{ MUDANCA_VENCIMENTO : "audita"
+    CONTA_PAGAR_RECEBER ||--o{ MUDANCA_VENCIMENTO : "muda_vencimento"
+    USUARIO ||--o{ MUDANCA_VENCIMENTO : "muda"
 
     NEGOCIO ||--o{ COMPRA : "registra"
     FORNECEDOR ||--o{ COMPRA : "vende"
@@ -381,7 +385,7 @@ erDiagram
         uuid id PK
         uuid negocio_id FK
         uuid venda_id FK
-        enum forma "DINHEIRO | PIX | DEBITO | CREDITO | CREDITO_TROCA"
+        enum forma "DINHEIRO | PIX | TRANSFERENCIA | DEBITO | CREDITO | CREDITO_TROCA"
         decimal valor
         int parcelas
     }
@@ -439,6 +443,16 @@ erDiagram
         uuid cliente_id FK "so RECEBER (SPEC-026)"
         string numero_documento
         uuid criada_por_id FK
+    }
+
+    MUDANCA_VENCIMENTO {
+        uuid id PK
+        uuid negocio_id FK
+        uuid conta_id FK "conta de venda (SPEC-029)"
+        datetime vencimento_anterior
+        datetime vencimento_novo "CHECK diferente do anterior"
+        uuid usuario_id FK "quem mudou"
+        datetime criada_em
     }
 
     COMPRA {
@@ -553,8 +567,8 @@ erDiagram
 | `ITEM.ncm` sem chave estrangeira, e as tabelas globais `NCM` e `TABELA_NCM` | O código fica no item mesmo depois de sair da tabela, com aviso de revisão (SPEC-021, OPEN-002); `CHECK` de 8 dígitos e de que só `PRODUTO_FISICO` tem NCM. `NCM` é a tabela oficial do Siscomex, com vigência e sem `negocio_id`, carregada de arquivo versionado como os parâmetros fiscais (ADR-004); a carga nunca apaga códigos. `TABELA_NCM` tem uma linha com a data e o ato do arquivo carregado. As duas têm RLS ligado, sem políticas. `NEGOCIO.emite_nota_de_produto` torna o NCM obrigatório e tira da venda o produto sem NCM (RF80, RN35). |
 | `CLIENTE` com documento, inscrições, contato e endereço, todos opcionais além do nome | Dados do destinatário da nota fiscal (RF81, SPEC-022). `CHECK` de formato e de coerência com o tipo (CPF só em pessoa física, CNPJ com letras ou dígitos só em empresa; campos de empresa só em empresa; número da inscrição estadual só com `CONTRIBUINTE`; CEP de 8 dígitos; UF da lista). Índice único `(negocio_id, documento)`: ao anonimizar, o documento fica nulo, e o Postgres aceita vários nulos, então a unicidade vale entre os ativos. `Cliente_anonimizado_sem_dados` garante que o anonimizado não guarda nenhum dado pessoal (RN27, RN36). O antigo `contato` foi migrado para `email` ou `telefone` e removido. |
 | `MATERIAL_SERVICO` referencia `ITEM` duas vezes | `servico_id` aponta para um item `SERVICO` e `material_id` para um item `PRODUTO_FISICO` (RF12). |
-| `VENDA` 1:N `LANCAMENTO_FINANCEIRO` | Pagamento misto pode gerar mais de um lançamento imediato (RN09). |
-| `PARCELA` 1:1 `CONTA_PAGAR_RECEBER` | Cada parcela de cartão gera sua própria conta a receber com vencimento mensal (RN10, RF28). A parcela não tem status próprio: a situação é o status da conta (RN22). |
+| `VENDA` 1:N `LANCAMENTO_FINANCEIRO` | Até a SPEC-029, o pagamento misto gerava um lançamento imediato por forma (RN09 antiga); essas vendas ficam como estão (SPEC-029, OPEN-012). Desde a SPEC-029, a venda não grava lançamento direto: o caixa recebe pelas contas. O `venda_id` continua no reembolso do cancelamento. |
+| `PARCELA` 1:1 `CONTA_PAGAR_RECEBER` | Cada parcela gera sua própria conta a receber (RN10, RF28). Desde a SPEC-029, toda forma tem parcela e conta, menos o crédito de troca: o crédito, uma por mês; o débito, uma, vencendo no dia seguinte; Dinheiro, PIX e Transferência, uma, vencendo na data de recebimento escolhida (RN09, RN45). A parcela não tem status próprio: a situação é o status da conta (RN22). |
 | `VENDA.status` + `VENDA.venda_origem_id` | Venda nunca é apagada; cancelamento muda o status (RN25) e a troca gera nova venda ligada à original (RF66, RN26). |
 | `DESPESA_FIXA` 1:N `CONTA_PAGAR_RECEBER` | Uma conta a pagar por mês (`competencia`), com unicidade `(despesa_fixa_id, competencia)` (RF67). |
 | Campos `excluido_em` / `anonimizado_em` / `encerrado_em` | Exclusão de conta por anonimização com retenção fiscal de 5 anos (RN27). |
@@ -581,11 +595,18 @@ erDiagram
 | `compra_id` em `MOVIMENTACAO_ESTOQUE`, `CONTA_PAGAR_RECEBER`, `HISTORICO_CUSTO` e `LANCAMENTO_FINANCEIRO` | Cada efeito da compra aponta para ela (RNF05): as entradas, as contas a pagar, os registros de custo e, no cancelamento, a saída `SAIDA_ESTORNO` e os estornos dos pagamentos. `CHECK`s: só a entrada e a saída do cancelamento apontam a compra, e a saída do cancelamento sempre aponta; a conta da compra é a pagar, sem parcela de venda nem despesa fixa; o lançamento só aponta a compra no estorno de pagamento de conta. A conta da compra não é editada nem cancelada sozinha pelo Financeiro. |
 | Cancelamento da compra (SPEC-027, OPEN-006) | Marca a compra como cancelada, com quem, quando e o motivo; tira os produtos do estoque (`SAIDA_ESTORNO`, fora do consumo do mínimo sugerido); cancela as contas e estorna os pagamentos na data de cada pagamento; devolve o custo anterior quando ele ainda é o que a compra gravou. Tudo numa transação, com a linha da compra travada. |
 | Desconto e acréscimo no pagamento (SPEC-028) | O lançamento guarda o valor que entrou ou saiu do caixa, e o desconto e o acréscimo com o motivo. A conta soma os descontos e acréscimos (`valor_desconto`, `valor_acrescimo`) e abate valor + desconto − acréscimo. `registrado_em` guarda quando o lançamento foi gravado; o estorno de pagamento fica na data do pagamento original. |
+| Recebimento das vendas (SPEC-029) | A forma `TRANSFERENCIA` entrou no enum. O caixa só recebe com o recebimento da conta: confirmado no Financeiro, com "Recebido agora" no registro da venda ou, nos cartões, pela conferência diária com a taxa da maquininha. Sem migração de dados: as vendas anteriores continuam sem conta (OPEN-012). |
+| `MUDANCA_VENCIMENTO` só inclusão (SPEC-029) | Cada mudança do vencimento de uma conta de venda aberta, com a data anterior, a nova e quem mudou (RNF05). A conta e a parcela mudam na mesma transação. Gatilhos: `he_somente_insercao`, `he_mesmo_negocio` (a conta é do mesmo negócio) e `he_negocio_suspenso`. `CHECK`: a nova data é diferente da anterior. RLS ligado, como nas outras tabelas. |
 | `NEGOCIO.suspenso_em` + gatilho `he_negocio_suspenso` | Negócio suspenso fica somente leitura: o gatilho recusa a gravação nas tabelas dos módulos e no próprio negócio (menos o plano e a suspensão). Ficam livres a equipe, os convites, o histórico de planos, o suporte e os pedidos (SPEC-019, INV-008). `CHECK`: negócio encerrado não fica suspenso. |
 
 ---
 
 ## 🖼️ Imagem Exportada
-> Imagem gerada a partir do bloco Mermaid acima, regerada em 29/11/2026 (até a SPEC-027, com os campos da SPEC-028). Ao alterar o diagrama, regere a imagem: copie o conteúdo do bloco, sem as linhas `` ```mermaid `` e `` ``` ``, para `diagrama.mmd` e rode `npx @mermaid-js/mermaid-cli@11.4.2 -i diagrama.mmd -o ../img/modelo_logico_bd.png -b white -w 13720`. A largura de 13720 px deixa o texto legível em tamanho real. Depois, corte a faixa em branco que sobra embaixo. Se a imagem e o bloco divergirem, vale o bloco, que o GitHub desenha na própria página.
+> Imagem gerada a partir do bloco Mermaid acima, regerada em 09/12/2026 (até a SPEC-029). Ao alterar o diagrama, regere a imagem:
+> 1. copie o conteúdo do bloco, sem as linhas `` ```mermaid `` e `` ``` ``, para `diagrama.mmd` e gere o SVG: `npx @mermaid-js/mermaid-cli@11.4.2 -i diagrama.mmd -o diagrama.svg`;
+> 2. converta o SVG para PNG com 13.704 px de largura, que deixa o texto legível em tamanho real. Nesse tamanho, o Chromium headless não pinta a imagem inteira de uma vez: o PNG direto do Mermaid CLI (`-o modelo_logico_bd.png -w 13720`) sai em branco embaixo, e a imagem de 29/11/2026 ficou cortada assim. Por isso, abra o SVG no Chromium com a escala de 13.704 ÷ a largura do SVG, capture a página em faixas de 1.000 px, rolando, e junte as capturas;
+> 3. corte a faixa em branco que sobra embaixo e confira que as tabelas de baixo, como a `LANCAMENTO_FINANCEIRO`, aparecem inteiras.
+>
+> Se a imagem e o bloco divergirem, vale o bloco, que o GitHub desenha na própria página.
 
 ![Modelo Lógico de Banco de Dados](../img/modelo_logico_bd.png)

@@ -132,7 +132,11 @@ sequenceDiagram
 
 ## Diagrama 2: Diagrama de Sequência de Registro de Venda (Integração ERP)
 
-Este diagrama detalha a interação transacional exigida pelas regras de negócio: validar previamente o estoque (RF18/RN06), dar baixa automática em estoque físico e nos materiais de serviços (RN05), gerar lançamentos imediatos para pagamentos à vista (RN09) e dividir pagamentos de cartão de crédito em parcelas, cada uma originando sua conta a receber (RN10). Taxa de cartão e comissão não são descontadas nem repassadas no MVP (RN11, RN20). Só itens com preço oficial podem entrar no carrinho (RN23), e o valor e o custo de cada item são definidos pelo servidor, não pelo cliente.
+Este diagrama detalha a interação transacional exigida pelas regras de negócio: validar previamente o estoque (RF18/RN06), dar baixa automática em estoque físico e nos materiais de serviços (RN05), na data da venda, e gerar as contas a receber de todos os pagamentos (RN09, RN10, RN45). Desde a SPEC-029, o caixa só recebe com o recebimento da conta:
+- Dinheiro, PIX e Transferência vencem na data de recebimento escolhida (padrão: o dia da venda). Com "Recebido agora", só para quem tem *Financeiro: criar*, a conta já nasce recebida;
+- o Débito vence no dia seguinte, e o Crédito, uma parcela por mês (RN11). As contas de cartão são recebidas sozinhas no vencimento, com a taxa média da maquininha como desconto (RN44, SPEC-028).
+
+A venda pode ter a data de até 90 dias atrás. Num mês já encerrado, a tela pede a confirmação antes de enviar, e as contas de cartão já vencidas são recebidas no próprio registro. A comissão não gera desconto nem repasse no MVP (RN20). Só itens com preço oficial podem entrar no carrinho (RN23), e o valor e o custo de cada item são definidos pelo servidor, não pelo cliente.
 
 ```mermaid
 sequenceDiagram
@@ -143,12 +147,16 @@ sequenceDiagram
     participant ORM as ⛓️ Prisma Client
     participant DB as 🗄️ Banco de Dados (PostgreSQL)
 
-    Operador->>UI: Adiciona itens (somente com preço oficial — RN23), escolhe forma(s) de pagamento e clica em "Finalizar Venda"
+    Operador->>UI: Adiciona itens (somente com preço oficial — RN23), escolhe a data da venda e as formas de pagamento (data de recebimento ou "Recebido agora" em Dinheiro, PIX e Transferência) e clica em "Finalizar venda"
     UI->>UI: Valida soma dos pagamentos == total da venda (RF26)
-    UI->>Action: registrarVenda(negocioId, itensCarrinho, pagamentos)
+    opt Data da venda num mês já encerrado (SPEC-029, OPEN-006)
+        UI-->>Operador: Diálogo "Registrar venda em outubro de 2026?" — com "Voltar", nada é enviado
+        Operador->>UI: Registrar mesmo assim
+    end
+    UI->>Action: registrarVenda(negocioId, itensCarrinho, pagamentos, dataDaVenda)
 
-    note right of Action: Validações no servidor (ADR-003): preço oficial de cada item (RN23) e soma dos pagamentos == total recalculado (RF26)
-    alt Item sem preço oficial ou soma divergente
+    note right of Action: Validações no servidor (ADR-003): preço oficial de cada item (RN23), soma dos pagamentos == total recalculado (RF26),<br/>data da venda de hoje a 90 dias atrás, data de recebimento do dia da venda a 12 meses depois,<br/>"Recebido agora" só em Dinheiro, PIX e Transferência e só com Financeiro: criar (SPEC-029)
+    alt Item sem preço oficial, soma divergente, data fora do limite ou "Recebido agora" sem a permissão
         Action-->>UI: Erro de validação (nada é gravado)
     end
 
@@ -166,13 +174,13 @@ sequenceDiagram
             Action-->>UI: Erro "Estoque insuficiente para o item [Nome do Item]"
             UI-->>Operador: Exibe alerta e mantém o carrinho (nenhuma baixa, nenhum lançamento)
         else Estoque suficiente para todos os itens
-            Action->>ORM: Venda.create(dados da venda + ItemVenda com precoUnitario = precoAtual e custoUnitario = custo total atual — RF62)
+            Action->>ORM: Venda.create(número seguinte do negócio, data da venda + ItemVenda com precoUnitario = precoAtual e custoUnitario = custo total atual — RF62)
             ORM->>DB: INSERT INTO Venda, ItemVenda
             DB-->>ORM: vendaId gerado
 
             loop Para cada Item do carrinho (o saldo já foi baixado no passo condicional)
                 alt Produto Físico
-                    Action->>ORM: MovimentacaoEstoque.create(tipo: SAIDA_VENDA, vendaId, saldoAnterior, saldoPosterior)
+                    Action->>ORM: MovimentacaoEstoque.create(tipo: SAIDA_VENDA, vendaId, data da venda, saldoAnterior, saldoPosterior)
                     ORM->>DB: INSERT INTO MovimentacaoEstoque
                 else Serviço com materiais (RN05)
                     loop Para cada material vinculado
@@ -182,18 +190,19 @@ sequenceDiagram
                 end
             end
 
-            loop Para cada forma de pagamento da venda
-                alt Pagamento imediato (Dinheiro, PIX ou Débito) — RN09
-                    Action->>ORM: LancamentoFinanceiro.create(tipo: ENTRADA, categoria: VENDAS)
-                    ORM->>DB: INSERT INTO LancamentoFinanceiro (entra no saldo de caixa)
-                else Cartão de Crédito (1 a 12x) — RN10, RN11
-                    loop Para cada parcela (1 a N, vencimento mensal a partir da data da venda)
-                        Action->>ORM: Parcela.create(valor = valor ÷ N em centavos, diferença na 1ª parcela — RN11)
-                        Action->>ORM: ContaPagarReceber.create(tipo: RECEBER, categoria: VENDAS, parcelaId, vencimento, status: ABERTA)
-                        ORM->>DB: INSERT INTO Parcela, ContaPagarReceber (fora do saldo até o recebimento — RN14)
+            loop Para cada forma de pagamento da venda (RN09, RN10, RN45)
+                Action->>ORM: Pagamento.create(forma, valor, parcelas)
+                loop Para cada parcela — Crédito: 1 a N, mensais, diferença de centavos na 1ª (RN11). Débito: uma, no dia seguinte. Dinheiro, PIX e Transferência: uma, na data de recebimento
+                    Action->>ORM: Parcela.create(valor, vencimento) + ContaPagarReceber.create(tipo: RECEBER, categoria: VENDAS, parcelaId, vencimento, status: ABERTA)
+                    ORM->>DB: INSERT INTO Parcela, ContaPagarReceber (fora do saldo até o recebimento — RN14)
+                    alt "Recebido agora" (Dinheiro, PIX ou Transferência)
+                        Action->>ORM: LancamentoFinanceiro.create(ENTRADA, contaId, data da venda, forma, quem vendeu) + conta QUITADA
+                    else Cartão já vencido, na venda com data passada (SPEC-029, OPEN-005)
+                        Action->>ORM: LancamentoFinanceiro.create(ENTRADA, contaId, data do vencimento, valor − taxa, desconto TAXA_MAQUININHA, sem usuário) + conta QUITADA
                     end
                 end
             end
+            note right of Action: As outras contas ficam em aberto. Dinheiro, PIX e Transferência são recebidos no Financeiro.<br/>Os cartões são recebidos pela conferência diária no vencimento, com a taxa (SPEC-028, SPEC-029)
 
             Action->>ORM: Commit da Transação
             ORM->>DB: COMMIT
@@ -239,9 +248,9 @@ stateDiagram-v2
 
 ## Diagrama 4: Diagrama de Sequência de Cancelamento e Troca de Venda
 
-Cancelamento total de uma venda por Dono ou Gerente (ou Colaborador com permissão granular), com motivo obrigatório (RF65). Tudo ocorre em uma única transação (RN25): a venda passa a `CANCELADA` (nunca é apagada), o estoque volta por `ENTRADA_ESTORNO`, as contas a receber abertas são canceladas e os valores já recebidos são estornados. Opcionalmente, o operador faz uma **troca** por itens de valor menor ou igual (RF66): a nova venda usa o crédito de troca, limitado ao valor já recebido (RN26), e só a diferença é reembolsada.
+Cancelamento total de uma venda por Dono ou Gerente (ou Colaborador com permissão granular), com motivo obrigatório (RF65). Tudo ocorre em uma única transação (RN25): a venda passa a `CANCELADA` (nunca é apagada), o estoque volta por `ENTRADA_ESTORNO`, as contas a receber abertas são canceladas e os valores já recebidos são estornados. O valor de uma conta ainda não recebida não é reembolsado nem vira crédito de troca, e a prévia avisa disso antes (SPEC-029, OPEN-011 e 5.8). Opcionalmente, o operador faz uma **troca** por itens de valor menor ou igual (RF66): a nova venda usa o crédito de troca, limitado ao valor já recebido (RN26), e só a diferença é reembolsada.
 
-**Exemplo:** venda de R$ 100,00 em PIX trocada por item de R$ 70,00 → crédito de troca R$ 70,00 (sem lançamento), estorno/reembolso R$ 30,00 (lançamento de saída). Saldo de caixa final da operação: R$ 70,00.
+**Exemplo:** venda de R$ 100,00 em PIX, com o recebimento confirmado, trocada por item de R$ 70,00 → crédito de troca R$ 70,00 (sem lançamento), estorno/reembolso R$ 30,00 (lançamento de saída). Saldo de caixa final da operação: R$ 70,00.
 
 ```mermaid
 sequenceDiagram
@@ -252,7 +261,9 @@ sequenceDiagram
     participant ORM as ⛓️ Prisma Client
     participant DB as 🗄️ Banco de Dados (PostgreSQL)
 
-    Operador->>UI: Seleciona a venda, informa o motivo e (opcional) os itens de troca
+    Operador->>UI: Abre o cancelamento da venda
+    UI-->>Operador: Prévia — estoque que volta, contas em aberto canceladas, o que devolver e o aviso do valor ainda não recebido em Dinheiro, PIX e Transferência (SPEC-029)
+    Operador->>UI: Informa o motivo e (opcional) os itens de troca
     UI->>Action: cancelarVenda(vendaId, motivo, itensTroca?, formaReembolso)
     Action->>Action: Verifica papel (Dono/Gerente ou permissão granular — RF65, ADR-003)
 
@@ -268,7 +279,7 @@ sequenceDiagram
         note right of Action: Devolve exatamente o que foi baixado, mesmo que a receita do serviço tenha mudado depois da venda (RN25)
 
         Action->>ORM: ContaPagarReceber.updateMany(contas abertas/parciais da venda → CANCELADA)
-        Action->>Action: Recebido = lançamentos de entrada da venda + recebimentos das suas contas
+        Action->>Action: Recebido = recebimentos das contas da venda + lançamentos de entrada diretos (só nas vendas anteriores à SPEC-029)
 
         alt Com troca (RF66, RN26)
             Action->>Action: Valida valor da troca <= valor da venda original
@@ -276,7 +287,7 @@ sequenceDiagram
             Action->>ORM: Venda.create(nova venda, vendaOrigemId, ItemVenda, Pagamento CREDITO_TROCA = crédito)
             Action->>ORM: Valida estoque e dá baixa dos itens da troca (RF18, RN06)
             opt Crédito menor que o valor da troca
-                Action->>ORM: Pagamento do restante por forma normal (gera lançamento ou contas — RN09, RN10)
+                Action->>ORM: Pagamento do restante por forma normal (gera as contas a receber, como na venda — RN09, RN10, RN45)
             end
             Action->>Action: Reembolso = Recebido − crédito de troca
         else Sem troca
