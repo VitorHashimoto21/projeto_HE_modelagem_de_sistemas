@@ -513,7 +513,7 @@ A equipe perguntou por que a troca não tem "Editar preço" nem "Editar materiai
   Foram 90 verificações, todas aprovadas. As telas da 5.1, 5.5, 5.6, 5.7 e 5.8 foram conferidas em 390, 768 e 1440 px, claro e escuro: sem rolagem horizontal e sem violações no axe (CA-16).
 - **Desempenho (RNF06).** Num banco à parte com 5.168 contas de venda, a lista filtrada pela origem "Venda" levou de 7 a 61 ms (meta: 1 s), e registrar uma venda com 10 pagamentos, um deles no Crédito em 12x, levou de 60 a 89 ms (meta: 2 s).
 - **Documentos (seção 8).**
-  - O modelo lógico ganhou a forma Transferência e a tabela `MUDANCA_VENCIMENTO`, e as decisões de modelagem passam a dizer que toda forma gera parcela e conta. A imagem exportada não foi regerada nesta etapa: o Mermaid CLI não rodou neste ambiente.
+  - O modelo lógico ganhou a forma Transferência e a tabela `MUDANCA_VENCIMENTO`, e as decisões de modelagem passam a dizer que toda forma gera parcela e conta. A imagem exportada foi regerada em 09/12/2026 e agora mostra o diagrama inteiro: a de 29/11/2026 estava cortada embaixo, sem a `LANCAMENTO_FINANCEIRO` (nota na DT-03).
   - O modelo de domínio ganhou a `MudancaVencimento`, a forma Transferência e o "Recebido agora", com as regras e as jornadas.
   - O diagrama de casos de uso ganhou as contas a receber da venda, o "Recebido agora" e o "Mudar vencimento", com as permissões.
 - **Divergência resolvida.** O diagrama de sequência do registro da venda (`DIAGRAMAS_COMPORTAMENTAIS.md`) ainda mostrava o fluxo anterior às SPEC-028 e SPEC-029, e a seção 8 não o lista. As duas propostas estão nas evidências. Em 09/12/2026, a equipe escolheu a 1: os diagramas da venda e do cancelamento foram atualizados no mesmo PR.

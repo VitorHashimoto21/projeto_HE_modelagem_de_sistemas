@@ -602,6 +602,11 @@ erDiagram
 ---
 
 ## 🖼️ Imagem Exportada
-> Imagem gerada a partir do bloco Mermaid acima, regerada em 29/11/2026 (até a SPEC-027, com os campos da SPEC-028); ainda sem as mudanças da SPEC-029. Ao alterar o diagrama, regere a imagem: copie o conteúdo do bloco, sem as linhas `` ```mermaid `` e `` ``` ``, para `diagrama.mmd` e rode `npx @mermaid-js/mermaid-cli@11.4.2 -i diagrama.mmd -o ../img/modelo_logico_bd.png -b white -w 13720`. A largura de 13720 px deixa o texto legível em tamanho real. Depois, corte a faixa em branco que sobra embaixo. Se a imagem e o bloco divergirem, vale o bloco, que o GitHub desenha na própria página.
+> Imagem gerada a partir do bloco Mermaid acima, regerada em 09/12/2026 (até a SPEC-029). Ao alterar o diagrama, regere a imagem:
+> 1. copie o conteúdo do bloco, sem as linhas `` ```mermaid `` e `` ``` ``, para `diagrama.mmd` e gere o SVG: `npx @mermaid-js/mermaid-cli@11.4.2 -i diagrama.mmd -o diagrama.svg`;
+> 2. converta o SVG para PNG com 13.704 px de largura, que deixa o texto legível em tamanho real. Nesse tamanho, o Chromium headless não pinta a imagem inteira de uma vez: o PNG direto do Mermaid CLI (`-o modelo_logico_bd.png -w 13720`) sai em branco embaixo, e a imagem de 29/11/2026 ficou cortada assim. Por isso, abra o SVG no Chromium com a escala de 13.704 ÷ a largura do SVG, capture a página em faixas de 1.000 px, rolando, e junte as capturas;
+> 3. corte a faixa em branco que sobra embaixo e confira que as tabelas de baixo, como a `LANCAMENTO_FINANCEIRO`, aparecem inteiras.
+>
+> Se a imagem e o bloco divergirem, vale o bloco, que o GitHub desenha na própria página.
 
 ![Modelo Lógico de Banco de Dados](../img/modelo_logico_bd.png)

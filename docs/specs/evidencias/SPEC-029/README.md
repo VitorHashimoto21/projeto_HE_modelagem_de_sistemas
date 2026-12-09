@@ -563,7 +563,7 @@ Ficaram nos testes de integração das etapas anteriores:
   - a parcela de toda forma e a ligação da venda com o caixa só pelo reembolso;
   - duas decisões de modelagem novas e duas atualizadas.
 
-  A imagem exportada (`docs/img/modelo_logico_bd.png`) **não foi regerada**: o Mermaid CLI não rodou neste ambiente. Ela continua até a SPEC-027, e a nota do documento diz isso. Vale o bloco, que o GitHub desenha na própria página.
+  A imagem exportada (`docs/img/modelo_logico_bd.png`) foi regerada em 09/12/2026, até a SPEC-029. O Mermaid CLI só rodou depois da autorização da equipe. O PNG direto do Mermaid CLI saiu em branco da metade para baixo, porque nesse tamanho o Chromium headless não pinta a imagem inteira de uma vez. A imagem de 29/11/2026 (DT-03) também estava cortada: faltavam o fim da `CONTA_PAGAR_RECEBER` e a `LANCAMENTO_FINANCEIRO`. A nova foi feita a partir do SVG do Mermaid CLI, capturado em faixas, e mostra o diagrama inteiro. O procedimento ficou no rodapé do documento, e a DT-03 registra o que aconteceu.
 - **Modelo de domínio** (`MODELO_DOMINIO_E_JORNADAS.md`):
   - a forma Transferência, o "Recebido agora" e o vencimento de cada forma;
   - a classe `MudancaVencimento`, com as relações e as regras;
@@ -585,4 +585,4 @@ No Diagrama 4 (cancelamento e troca), o pagamento do restante "gerava lançament
 - o Diagrama 2 passou a mostrar a data da venda e o diálogo do mês encerrado, as validações da SPEC-029, a conta a receber de toda forma, o "Recebido agora" e o cartão já vencido recebido no registro, com a taxa;
 - o Diagrama 4 ganhou a prévia com o aviso do valor não recebido. O "Recebido" passou a somar os recebimentos das contas, e o pagamento do restante da troca gera as contas a receber.
 
-A equipe também conferiu no PR que os blocos Mermaid dos documentos alterados desenham sem erro.
+A equipe também conferiu no PR que os blocos Mermaid dos documentos alterados desenham sem erro. Em 09/12/2026, os 10 blocos dos quatro documentos foram desenhados com o Mermaid CLI 11.4.2, também sem erro.
