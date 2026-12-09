@@ -516,7 +516,7 @@ A equipe perguntou por que a troca não tem "Editar preço" nem "Editar materiai
   - O modelo lógico ganhou a forma Transferência e a tabela `MUDANCA_VENCIMENTO`, e as decisões de modelagem passam a dizer que toda forma gera parcela e conta. A imagem exportada não foi regerada nesta etapa: o Mermaid CLI não rodou neste ambiente.
   - O modelo de domínio ganhou a `MudancaVencimento`, a forma Transferência e o "Recebido agora", com as regras e as jornadas.
   - O diagrama de casos de uso ganhou as contas a receber da venda, o "Recebido agora" e o "Mudar vencimento", com as permissões.
-- **Divergência registrada.** O diagrama de sequência do registro da venda (`DIAGRAMAS_COMPORTAMENTAIS.md`) ainda mostra o fluxo anterior às SPEC-028 e SPEC-029, e a seção 8 não o lista. As propostas estão nas evidências: (1) atualizá-lo num PR `docs/` (recomendada) ou (2) mantê-lo com uma nota. A decisão é da equipe.
+- **Divergência resolvida.** O diagrama de sequência do registro da venda (`DIAGRAMAS_COMPORTAMENTAIS.md`) ainda mostrava o fluxo anterior às SPEC-028 e SPEC-029, e a seção 8 não o lista. As duas propostas estão nas evidências. Em 09/12/2026, a equipe escolheu a 1: os diagramas da venda e do cancelamento foram atualizados no mesmo PR.
 - **Homologação final (T11).** O roteiro para a equipe está em [`evidencias/SPEC-029/homologacao.md`](evidencias/SPEC-029/homologacao.md). Ele traz vendas do negócio de teste: o Pix a confirmar, o Dinheiro recebido agora, o débito com a taxa, um pagamento com data combinada e uma venda esquecida do mês anterior. É o último item da Definition of Done.
 
 ---
@@ -632,7 +632,7 @@ A SPEC-029 estará concluída quando:
 - [ ] os testes derivados (T01 a T11) estiverem aprovados, com o CI verde em cada PR: T01 a T10 aprovados; falta a T11 (homologação final);
 - [x] os RNFs aplicáveis (RNF01, RNF02, RNF05, RNF06) tiverem sido verificados como descrito na seção 10;
 - [x] não existir divergência conhecida entre a implementação e esta Spec;
-- [x] toda divergência em relação à baseline tiver sido explicitamente analisada e registrada nos documentos: a do diagrama de sequência da venda está nas notas da etapa 4, com as propostas, para a decisão da equipe.
+- [x] toda divergência em relação à baseline tiver sido explicitamente analisada e registrada nos documentos: a do diagrama de sequência da venda está nas notas da etapa 4, decidida pela equipe em 09/12/2026.
 
 **Implementação por etapas** (referência: até cerca de 400 linhas por revisão). Divisão prevista, que pode ser ajustada na implementação, como nas SPEC-027 e SPEC-028:
 1. o banco (a forma Transferência) e a gravação da venda com as contas de toda forma, junto da tela da venda (data de recebimento e "Recebido agora"), para a regra nova não chegar à homologação sem a tela. Entraram também o recebimento automático só nos cartões (com o débito), a taxa só neles, a origem "Venda" e a Transferência no gráfico (nota da etapa 1). **Feita em 01/12/2026 e homologada em 02/12/2026**;

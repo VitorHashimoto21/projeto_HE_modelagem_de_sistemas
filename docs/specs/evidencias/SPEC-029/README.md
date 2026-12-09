@@ -572,13 +572,17 @@ Ficaram nos testes de integração das etapas anteriores:
 - **Casos de uso** (`DIAGRAMA_CASO_DE_USO.md`): "Gerar Contas a Receber da Venda" no lugar de "Gerar Lançamento Financeiro", "Marcar Recebido Agora" e "Mudar Vencimento da Conta de Venda", com as permissões de cada papel, do suporte e do negócio suspenso.
 - **Homologação final (T11):** o roteiro para a equipe está em [`homologacao.md`](homologacao.md). Ele traz vendas do negócio de teste: o Pix a confirmar, o Dinheiro recebido agora, o débito com a taxa, um pagamento com data combinada e uma venda esquecida do mês anterior.
 
-**Divergência encontrada: o diagrama de sequência do registro da venda.** O Diagrama 2 de `DIAGRAMAS_COMPORTAMENTAIS.md` ainda mostra o fluxo anterior às SPEC-028 e SPEC-029:
+**Divergência encontrada e resolvida: o diagrama de sequência do registro da venda.** O Diagrama 2 de `DIAGRAMAS_COMPORTAMENTAIS.md` ainda mostrava o fluxo anterior às SPEC-028 e SPEC-029:
 - o lançamento imediato no caixa para Dinheiro, PIX e Débito;
 - conta a receber só no Crédito;
 - a taxa do cartão "não descontada no MVP".
 
-No Diagrama 4 (cancelamento e troca), o pagamento do restante "gera lançamento ou contas". A seção 8 da SPEC-029 não lista esse documento, e por isso ele não mudou nesta etapa. Os requisitos (RN09, RN10, RN11 e RN45) e o código já seguem a regra nova. Propostas:
+No Diagrama 4 (cancelamento e troca), o pagamento do restante "gerava lançamento ou contas". A seção 8 da SPEC-029 não lista esse documento, mas os requisitos (RN09, RN10, RN11 e RN45) e o código já seguiam a regra nova. Propostas:
 1. atualizar os dois diagramas para o fluxo das SPEC-028 e SPEC-029, num PR `docs/` (recomendada);
 2. manter os diagramas como estão, com uma nota dizendo que descrevem o fluxo anterior à SPEC-028.
 
-A decisão é da equipe.
+**Decisão da equipe (09/12/2026): proposta 1**, feita no mesmo PR da etapa 4:
+- o Diagrama 2 passou a mostrar a data da venda e o diálogo do mês encerrado, as validações da SPEC-029, a conta a receber de toda forma, o "Recebido agora" e o cartão já vencido recebido no registro, com a taxa;
+- o Diagrama 4 ganhou a prévia com o aviso do valor não recebido. O "Recebido" passou a somar os recebimentos das contas, e o pagamento do restante da troca gera as contas a receber.
+
+A equipe também conferiu no PR que os blocos Mermaid dos documentos alterados desenham sem erro.
