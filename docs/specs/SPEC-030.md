@@ -1,6 +1,6 @@
 # SPEC-030 — Relatório de compras e exportação do Catálogo
 
-> **Status:** ✅ **Aprovada em 14/12/2026**, em implementação: a etapa 1 (relatório "Compras") foi feita em 14/12/2026 ([evidências](evidencias/SPEC-030/README.md)); faltam a exportação do Catálogo (etapa 2) e a homologação (etapa 3). As questões em aberto foram decididas pela equipe em entrevista (seção 13), todas pela opção recomendada, menos a OPEN-010:
+> **Status:** ✅ **Aprovada em 14/12/2026**, em implementação: a etapa 1 (relatório "Compras") e a etapa 2 (exportação do Catálogo) foram feitas em 14/12/2026 ([evidências](evidencias/SPEC-030/README.md)); falta a homologação (etapa 3). As questões em aberto foram decididas pela equipe em entrevista (seção 13), todas pela opção recomendada, menos a OPEN-010:
 > - **uma Spec só**, com o relatório de compras e a exportação do Catálogo (OPEN-001);
 > - relatório com **uma linha por compra**, os produtos numa coluna (OPEN-002);
 > - nos **Relatórios do plano pago**, para quem vê o Estoque e o Financeiro (OPEN-003);
@@ -464,5 +464,12 @@ A SPEC-030 estará concluída quando:
 - a cancelada sai como "Cancelada em DD/MM/AAAA: motivo", com o pago e o a pagar zerados (as contas dela são canceladas e os pagamentos, estornados);
 - no PDF, a coluna Fornecedor corta os nomes longos com reticências, como no relatório de Contas; o CSV traz o nome inteiro;
 - a oferta do plano pago na tela dos Relatórios passou a citar as compras.
+
+**Etapa 2 (14/12/2026)** — exportação do Catálogo, em CSV e PDF ([evidências](evidencias/SPEC-030/README.md#etapa-2--exportação-do-catálogo-14122026)): CA-06 a CA-10 (parte do Catálogo) e CA-11 (parte do Catálogo), INV-003 a INV-007 (na exportação), T04 e T05; T06 em parte (a guarda do suporte é conferida no código da rota e da tela, e o negócio suspenso não tem guarda nova, porque a exportação é leitura). Sem divergência com a Spec ou a baseline. Notas de implementação, dentro do que a Spec deixa em aberto:
+- o "Exportar" é uma linha acima da lista, com o texto "Exportar a lista com os filtros aplicados" e os botões CSV e PDF, como a exportação dos Relatórios: no celular, os botões ficam embaixo do texto (padrão da etapa 1); a Spec fala em botão com as opções; a equipe decidiu manter os dois botões, CSV e PDF, como nos Relatórios (14/12/2026);
+- a lista do Catálogo não tem paginação, mas mostra no máximo 1.000 itens; o arquivo não tem esse limite e usa a mesma consulta e a mesma ordem da tela (INV-004);
+- o mínimo é o mesmo da tela do Estoque: o manual, ou o sugerido pelo consumo;
+- o cabeçalho do PDF mostra o filtro como "Itens ativos · Categoria: Acessórios › Brincos", e a busca, quando há, cortada em 30 letras;
+- o formato inválido na rota volta para a lista, com os mesmos filtros.
 
 **Regra fundamental:** a implementação obedece a esta Spec aprovada. Se surgir conflito entre código, Spec e documentos de modelagem, o comportamento não é alterado em silêncio. A divergência é registrada com duas propostas, (1) corrigir a implementação ou (2) alterar a baseline, e a decisão é da equipe.
