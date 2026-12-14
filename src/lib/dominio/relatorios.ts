@@ -135,6 +135,7 @@ export const RELATORIOS = {
   fluxo: { rotulo: "Fluxo de caixa", permissao: "financeiro" },
   contas: { rotulo: "Contas a pagar e a receber", permissao: "financeiro" },
   rentabilidade: { rotulo: "Rentabilidade por item", permissao: "vendas+financeiro" },
+  compras: { rotulo: "Compras", permissao: "estoque+financeiro" }, // SPEC-030 (OPEN-003)
 } as const;
 export type Relatorio = keyof typeof RELATORIOS;
 

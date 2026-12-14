@@ -4,7 +4,7 @@ import { podeNoPlano, type Plano } from "@/lib/dominio/planos";
 import { custoDaMaquininha } from "@/lib/dominio/precificacao";
 import { calcularRentabilidade, diaBrasileiro, lerPeriodo, nomeDoArquivo, somarFormas, type OrdemDaRentabilidade, type Relatorio, type Rentabilidade } from "@/lib/dominio/relatorios";
 import { csvDaTabela, pdfDaTabela } from "./arquivos";
-import { tabelaDeContas, tabelaDeRentabilidade, tabelaDeVendas, tabelaDoFluxo, type Tabela } from "./tabelas";
+import { tabelaDeCompras, tabelaDeContas, tabelaDeRentabilidade, tabelaDeVendas, tabelaDoFluxo, type Tabela } from "./tabelas";
 
 /**
  * Relatórios do plano pago (SPEC-013, 5.3–5.5). A guarda é sempre no servidor (INV-002):
@@ -13,14 +13,26 @@ import { tabelaDeContas, tabelaDeRentabilidade, tabelaDeVendas, tabelaDoFluxo, t
 
 export type DependenciasDosRelatorios = { relatorios: ConsultasDeRelatorios; negocio: string; hoje: string; agora: Date };
 
-/** OPEN-003: rentabilidade = Vendas e Financeiro — ver; vendas = Vendas — ver; fluxo e contas = Financeiro — ver. */
+/**
+ * OPEN-003: rentabilidade = Vendas e Financeiro — ver; vendas = Vendas — ver; fluxo e contas = Financeiro — ver.
+ * SPEC-030 (OPEN-003): compras = Estoque e Financeiro — ver, as mesmas da lista de Compras.
+ */
 export function podeVerRelatorio(m: Matriz, r: Relatorio): boolean {
   const vendas = pode(m, "vendas", "ver");
   const financeiro = pode(m, "financeiro", "ver");
-  return r === "vendas" ? vendas : r === "rentabilidade" ? vendas && financeiro : financeiro;
+  switch (r) {
+    case "vendas":
+      return vendas;
+    case "rentabilidade":
+      return vendas && financeiro;
+    case "compras":
+      return financeiro && pode(m, "estoque", "ver");
+    default:
+      return financeiro;
+  }
 }
 
-export const relatoriosPermitidos = (m: Matriz): Relatorio[] => (["rentabilidade", "vendas", "fluxo", "contas"] as const).filter((r) => podeVerRelatorio(m, r));
+export const relatoriosPermitidos = (m: Matriz): Relatorio[] => (["rentabilidade", "vendas", "fluxo", "contas", "compras"] as const).filter((r) => podeVerRelatorio(m, r));
 
 export type Recusa = { motivo: "plano" | "permissao" | "periodo"; mensagem: string };
 
@@ -61,12 +73,14 @@ async function tabela(r: Relatorio, de: string, ate: string, deps: DependenciasD
       return tabelaDeContas(await deps.relatorios.contas(de, ate));
     case "rentabilidade":
       return tabelaDeRentabilidade(await carregarRentabilidade(de, ate, "margem", deps));
+    case "compras":
+      return tabelaDeCompras(await deps.relatorios.compras(de, ate));
   }
 }
 
 export type Arquivo = { nome: string; tipo: string; corpo: string | Uint8Array };
 
-const RELATORIOS_VALIDOS = new Set(["vendas", "fluxo", "contas", "rentabilidade"]);
+const RELATORIOS_VALIDOS = new Set(["vendas", "fluxo", "contas", "rentabilidade", "compras"]);
 
 /** Exportação (RF71): lê relatório, formato e período da URL e devolve o arquivo ou a recusa. */
 export async function exportar(

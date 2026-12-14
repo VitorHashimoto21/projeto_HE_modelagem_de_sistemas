@@ -126,7 +126,7 @@ export async function pdfDaTabela(t: Tabela, c: CabecalhoDoPdf): Promise<Uint8Ar
 
   novaPagina();
   if (t.linhas.length === 0) {
-    escrever(c.vazio ?? "Nenhum registro no período.", MARGEM, y, fonte, TAMANHO, COR_SUAVE);
+    escrever(c.vazio ?? t.vazio ?? "Nenhum registro no período.", MARGEM, y, fonte, TAMANHO, COR_SUAVE);
     y -= LINHA;
   }
   for (const l of t.linhas) {

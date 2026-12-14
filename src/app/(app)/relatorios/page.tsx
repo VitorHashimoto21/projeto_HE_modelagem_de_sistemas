@@ -54,7 +54,7 @@ export default async function Relatorios({ searchParams }: PageProps<"/relatorio
           descricao={
             <>
               <p>Veja quanto cada produto e serviço realmente deixa de margem — faturamento menos o custo gravado em cada venda.</p>
-              <p>Exporte vendas, fluxo de caixa e contas de qualquer período para planilha (CSV) ou PDF, e veja o histórico completo, além dos últimos 12 meses.</p>
+              <p>Exporte vendas, fluxo de caixa, contas e compras de qualquer período para planilha (CSV) ou PDF, e veja o histórico completo, além dos últimos 12 meses.</p>
             </>
           }
         />
