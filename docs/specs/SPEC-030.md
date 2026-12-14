@@ -472,4 +472,6 @@ A SPEC-030 estará concluída quando:
 - o cabeçalho do PDF mostra o filtro como "Itens ativos · Categoria: Acessórios › Brincos", e a busca, quando há, cortada em 30 letras;
 - o formato inválido na rota volta para a lista, com os mesmos filtros.
 
+**Etapa 3 (em andamento)** — homologação. O roteiro para a equipe (T09) está em [`evidencias/SPEC-030/homologacao.md`](evidencias/SPEC-030/homologacao.md): o relatório "Compras" de novembro e de dezembro, com uma compra cancelada, e a exportação do Catálogo do negócio de teste, com e sem filtros, também no celular. A medição do RNF06 é feita no build local e registrada junto com a homologação.
+
 **Regra fundamental:** a implementação obedece a esta Spec aprovada. Se surgir conflito entre código, Spec e documentos de modelagem, o comportamento não é alterado em silêncio. A divergência é registrada com duas propostas, (1) corrigir a implementação ou (2) alterar a baseline, e a decisão é da equipe.
