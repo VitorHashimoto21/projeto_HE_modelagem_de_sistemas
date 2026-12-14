@@ -1,8 +1,15 @@
 # SPEC-030 — Relatório de compras e exportação do Catálogo
 
-> **Status:** 📝 **Proposta, aguardando a entrevista da equipe** (documentada em 14/12/2026). A OPEN-001 já foi decidida (14/12/2026): relatório e exportação ficam numa Spec só. As demais questões (OPEN-002 a OPEN-010, seção 13) trazem as opções e uma opção recomendada, que serve só de ponto de partida para a entrevista: nada além da OPEN-001 está decidido, e nada desta Spec é implementado antes da aprovação.
+> **Status:** ✅ **Aprovada em 14/12/2026**, a implementar. As questões em aberto foram decididas pela equipe em entrevista (seção 13), todas pela opção recomendada, menos a OPEN-010:
+> - **uma Spec só**, com o relatório de compras e a exportação do Catálogo (OPEN-001);
+> - relatório com **uma linha por compra**, os produtos numa coluna (OPEN-002);
+> - nos **Relatórios do plano pago**, para quem vê o Estoque e o Financeiro (OPEN-003);
+> - **canceladas** com a situação e o motivo, **fora dos totais** (OPEN-004);
+> - **"Pago" e "A pagar"** de cada compra (OPEN-005);
+> - **"Exportar" na lista do Catálogo, nos dois planos** (OPEN-006), com **todas as colunas** (OPEN-007), em **CSV e PDF**, o PDF sem os materiais (OPEN-008), com os **itens da lista e os filtros aplicados** (OPEN-009);
+> - exportação do Catálogo para quem vê o **Catálogo e o Estoque**, como o inventário (OPEN-010, escolha da equipe).
 >
-> Na aprovação, a baseline será ajustada conforme as decisões. A proposta é criar o RF92 e alterar o RF71 e o RF47 (seção 2, "Texto proposto para a baseline"). Gerada conforme `docs/Prompt_SDD_Specs.pdf` (prompt complementar), a pedido da equipe. Origem: pendência 12 do Mapa. O relatório de compras ficou fora da SPEC-027 (OPEN-010, opção a), e a usuária com CNPJ disse que ele seria bem útil (21/11/2026). A exportação do Catálogo foi pedida pela mesma usuária em 29/11/2026.
+> A baseline foi ajustada: RF92 novo; RF71 e RF47 alterados. Gerada conforme `docs/Prompt_SDD_Specs.pdf` (prompt complementar), a pedido da equipe. Origem: pendência 12 do Mapa. O relatório de compras ficou fora da SPEC-027 (OPEN-010, opção a), e a usuária com CNPJ disse que ele seria bem útil (21/11/2026). A exportação do Catálogo foi pedida pela mesma usuária em 29/11/2026.
 >
 > **Mapa:** [`MAPA_DE_SPECS.md`](../MAPA_DE_SPECS.md)
 > - **Altera:**
@@ -57,12 +64,12 @@ A mesma dona quer revisar os preços com a contabilidade.
 
 | Tipo | Itens | Como esta Spec atende / altera |
 |---|---|---|
-| **RF** | **RF92** (novo, proposto) | Exportar o Catálogo em CSV e PDF, com os itens da lista e os filtros aplicados (OPEN-006 a OPEN-010). |
-| | RF71 | **Alterado (proposto):** os relatórios exportáveis do plano pago passam a incluir o de **compras** (OPEN-002 a OPEN-005). |
-| | RF47 | **Alterado (proposto):** a exportação do Catálogo vale nos dois planos, como o inventário (OPEN-006). Os relatórios avançados, inclusive o de compras, continuam só no pago. |
+| **RF** | **RF92** (novo) | Exportar o Catálogo em CSV e PDF, com os itens da lista e os filtros aplicados (OPEN-006 a OPEN-010). |
+| | RF71 | **Alterado:** os relatórios exportáveis do plano pago passam a incluir o de **compras** (OPEN-002 a OPEN-005). |
+| | RF47 | **Alterado:** a exportação do Catálogo vale nos dois planos, como o inventário (OPEN-006). Os relatórios avançados, inclusive o de compras, continuam só no pago. |
 | | RF91 | Usado: as compras, os produtos de cada compra e as contas a pagar delas são a fonte do relatório. |
 | | RF07–RF14, RF79, RF80, RF87 | Usados: os itens do Catálogo, a subcategoria, o NCM e o código interno são as colunas e os filtros da exportação. |
-| | RF15–RF17, RF20 | Usados: o estoque atual e o mínimo (manual ou sugerido) do produto são colunas da exportação (OPEN-010). |
+| | RF15–RF17, RF20 | Usados: o estoque atual e o mínimo (manual ou sugerido) do produto são colunas da exportação (OPEN-007). |
 | | RF89 | Usado: o fornecedor da compra; o anonimizado sai como nas telas. |
 | **RN** | RN18 | Usada: a limitação do plano é por funcionalidade. O relatório de compras é uma funcionalidade do pago; a exportação do Catálogo, não (OPEN-006). |
 | | RN23 | Usada: o item sem preço oficial sai como "Sem preço" na exportação do Catálogo. |
@@ -81,11 +88,9 @@ A mesma dona quer revisar os preços com a contabilidade.
 | **Entidades** | `Compra`, `ItemCompra`, `ContaPagarReceber`, `Fornecedor`, `Item`, `Subcategoria`, `MaterialServico` | Só leitura. Ver seção 7. |
 | **ADRs** | ADR-002 (multi-tenant), ADR-003 (autorização no servidor) | Ver seção 8. |
 
-### Texto proposto para a baseline
+### Texto da baseline (aprovado em 14/12/2026)
 
-Só entra na baseline na aprovação, com o texto ajustado às decisões.
-
-- **RF92 (novo):** O sistema deve permitir **exportar o Catálogo** em CSV e PDF, com os itens da lista e os filtros aplicados (busca, tipo, categoria, subcategoria, sem NCM, sem código ou arquivados): código, nome, tipo, categoria, subcategoria, unidade, NCM, custo, preço atual, comissão, situação e, para quem vê o Estoque, o estoque atual e o mínimo dos produtos. Nos dois planos, para quem vê o Catálogo; fora do modo suporte (SPEC-030).
+- **RF92 (novo):** O sistema deve permitir **exportar o Catálogo** em CSV e PDF, com os itens da lista e os filtros aplicados (busca, tipo, categoria, subcategoria, sem NCM, sem código ou arquivados): código, nome, tipo, categoria, subcategoria, unidade, NCM, custo, preço atual, comissão, estoque atual e mínimo dos produtos, materiais dos serviços (só no CSV) e situação. Nos dois planos, para quem vê o Catálogo e o Estoque; fora do modo suporte (SPEC-030).
 - **RF71 (alterado):** No plano pago, o sistema deve permitir **exportar relatórios** de vendas, fluxo de caixa, contas e **compras** por período, em CSV e PDF. [...] O relatório de compras traz, por compra, o número, a data, a situação, o fornecedor, o nº do documento (ou "Sem nota fiscal"), os produtos com quantidade e custo unitário, os valores (produtos, frete, outras despesas, desconto e total), a forma de pagar e quanto das contas já foi pago e quanto falta (SPEC-030).
 - **RF47 (alterado):** acrescenta "A exportação do Catálogo (RF92) vale nos dois planos."
 - O `requisitos_ears.md` recebe o RF92 e as alterações no mesmo formato.
@@ -106,7 +111,8 @@ Só entra na baseline na aprovação, com o texto ajustado às decisões.
 2. **Exportação do Catálogo** (OPEN-006 a OPEN-010):
    - botão "Exportar" na lista do Catálogo, com CSV e PDF (OPEN-008);
    - os itens da lista, com a busca e os filtros aplicados, inclusive a lista de arquivados (OPEN-009);
-   - as colunas da seção 5.3 (OPEN-007), com as de estoque só para quem vê o Estoque (OPEN-010);
+   - as colunas da seção 5.3 (OPEN-007);
+   - para quem vê o Catálogo e o Estoque (OPEN-010);
    - nos dois planos (OPEN-006).
 3. **Permissões** conferidas no servidor, nas telas e nas rotas dos arquivos.
 4. **Modo suporte:** nenhum dos dois arquivos é baixado, como os outros relatórios.
@@ -181,7 +187,7 @@ Só entra na baseline na aprovação, com o texto ajustado às decisões.
 
 ### 5.3 Exportação do Catálogo (OPEN-006 a OPEN-010)
 
-1. A lista do Catálogo ganha o botão **"Exportar"**, com as opções **CSV (planilha)** e **PDF** (OPEN-008), para quem tem *Catálogo: ver*, nos dois planos (OPEN-006).
+1. A lista do Catálogo ganha o botão **"Exportar"**, com as opções **CSV (planilha)** e **PDF** (OPEN-008), para quem tem *Catálogo: ver* **e** *Estoque: ver* (OPEN-010), nos dois planos (OPEN-006).
 2. **Itens** (OPEN-009): os da lista que está na tela, com a busca e os filtros aplicados (tipo, categoria, subcategoria, sem NCM, sem código). Na lista de **itens arquivados**, a exportação traz os arquivados. A paginação não limita: o arquivo traz todos os itens que atendem aos filtros.
 3. **Colunas** (OPEN-007):
 
@@ -196,7 +202,7 @@ Só entra na baseline na aprovação, com o texto ajustado às decisões.
 | **Custo** | Custo do produto; no serviço, o custo total com os materiais, como na lista | |
 | **Preço** | Preço oficial atual | "Sem preço" quando o item ainda não tem preço (RN23) |
 | **Comissão %** | Comissão do item (RF52) | Vazio quando não há |
-| **Estoque** e **Mínimo** | Saldo atual e o mínimo (manual ou sugerido) do produto | Só para quem tem *Estoque: ver* (OPEN-010); vazio no serviço |
+| **Estoque** e **Mínimo** | Saldo atual e o mínimo (manual ou sugerido) do produto | Vazio no serviço |
 | **Materiais** | Nos serviços, os materiais e as quantidades, como "1 × Embalagem P; 2 × Fita" | Só no CSV (OPEN-008) |
 | **Situação** | "Ativo" ou "Arquivado" | |
 
@@ -208,7 +214,7 @@ Só entra na baseline na aprovação, com o texto ajustado às decisões.
 ### 5.4 Permissões, planos e suporte
 
 1. **Relatório "Compras":** plano pago (RF71) e *Estoque: ver* **e** *Financeiro: ver* (OPEN-003), conferidos no servidor também na rota do arquivo. No plano gratuito, a tela dos Relatórios continua com a oferta do plano pago.
-2. **Exportação do Catálogo:** *Catálogo: ver*, nos dois planos (OPEN-006). As colunas de estoque só para quem também tem *Estoque: ver* (OPEN-010). Conferido no servidor também na rota do arquivo.
+2. **Exportação do Catálogo:** *Catálogo: ver* **e** *Estoque: ver*, nos dois planos (OPEN-006 e OPEN-010), como o inventário. Quem não tem as duas não vê o botão, e a rota recusa no servidor.
 3. **Modo suporte (SPEC-018, RN37):** o botão do Catálogo não aparece, e as duas rotas recusam o contexto de suporte.
 4. **Negócio suspenso (RN39):** os dois arquivos continuam disponíveis, porque são leitura.
 
@@ -218,7 +224,7 @@ Só entra na baseline na aprovação, com o texto ajustado às decisões.
 |---|---|
 | Relatório no plano gratuito (pela rota) | "Os relatórios fazem parte do plano pago." (a mesma de hoje) |
 | Período inválido | As mesmas dos outros relatórios |
-| Exportar o Catálogo sem permissão (pela rota) | Leva à página "sem acesso", como os relatórios |
+| Exportar o Catálogo sem *Catálogo: ver* e *Estoque: ver* (pela rota) | Leva à página "sem acesso", como os relatórios |
 | Exportar no modo suporte (pela rota) | A recusa do modo suporte de hoje |
 
 ---
@@ -231,7 +237,7 @@ Só entra na baseline na aprovação, com o texto ajustado às decisões.
 | **INV-002** | O "Pago" mais o "A pagar" de uma compra registrada é igual ao total dela, descontando os descontos e somando os acréscimos dos pagamentos. | Teste unitário da tabela; teste de integração com pagamento em parte, com desconto e estornado. |
 | **INV-003** | O CSV e o PDF de um mesmo pedido têm as mesmas linhas e os mesmos totais. | Teste unitário da tabela, como nos outros relatórios. |
 | **INV-004** | A exportação do Catálogo traz exatamente os itens que a lista mostra com os mesmos filtros, sem o limite da página. | Teste de integração comparando a lista e o arquivo, com mais de uma página. |
-| **INV-005** | Quem não tem *Estoque: ver* nunca recebe o estoque no arquivo do Catálogo; quem não tem a permissão de cada arquivo é recusado no servidor. | Teste de integração com permissões customizadas. |
+| **INV-005** | Quem não tem a permissão de cada arquivo é recusado no servidor: o relatório de compras exige *Estoque: ver* e *Financeiro: ver*; a exportação do Catálogo, *Catálogo: ver* e *Estoque: ver*. | Teste de integração com permissões customizadas. |
 | **INV-006** | Os arquivos só trazem dados do próprio negócio. | Teste de integração com dois negócios. |
 | **INV-007** | Gerar os arquivos não altera nenhum dado. | Teste de integração comparando os dados antes e depois. |
 
@@ -303,7 +309,7 @@ Só entra na baseline na aprovação, com o texto ajustado às decisões.
 
 **CA-07 — Filtros.** Dada a lista filtrada pela categoria Acessórios, com 60 itens em mais de uma página, quando alguém exporta, então o arquivo traz os 60 itens, e nenhum de outra categoria. Na lista de arquivados, o arquivo traz só os arquivados.
 
-**CA-08 — Estoque só para quem vê o Estoque.** Dado um membro com *Catálogo: ver* sem *Estoque: ver*, quando ele exporta, então o arquivo não tem as colunas de estoque e de mínimo.
+**CA-08 — Permissões da exportação.** Dado um membro com *Catálogo: ver* sem *Estoque: ver*, então o botão "Exportar" não aparece no Catálogo, e a rota do arquivo leva à página "sem acesso".
 
 **CA-09 — Planos.** Dado um negócio do plano gratuito, então a exportação do Catálogo funciona, e o relatório de compras não.
 
@@ -320,7 +326,7 @@ Só entra na baseline na aprovação, com o texto ajustado às decisões.
 | T01 | Tabela de compras: colunas, produtos, situação, pago e a pagar com desconto e acréscimo, totais sem as canceladas; CSV e PDF iguais | Unitário | CA-01, CA-02, CA-03, INV-002, INV-003 |
 | T02 | Compras do período no banco: data na borda do período, canceladas, fornecedor anonimizado, pagamento em parte e estornado; outro negócio fora | Integração | CA-01, CA-03, CA-04, INV-001, INV-006 |
 | T03 | Permissões e plano do relatório de compras, inclusive pela rota | Integração | CA-05, CA-09 |
-| T04 | Tabela do Catálogo: colunas, custo do serviço com materiais, "Sem preço", com e sem as colunas de estoque, PDF sem materiais | Unitário | CA-06, CA-08, INV-003 |
+| T04 | Tabela do Catálogo: colunas, custo do serviço com materiais, "Sem preço", estoque vazio no serviço, PDF sem materiais | Unitário | CA-06, INV-003 |
 | T05 | Exportação do Catálogo no banco com os filtros da lista, mais de uma página, arquivados e permissões customizadas; outro negócio fora; nada alterado | Integração | CA-07, CA-08, INV-004, INV-005, INV-006, INV-007 |
 | T06 | Suporte e negócio suspenso nas duas rotas | Integração | CA-10 |
 | T07 | Roteiro no navegador: baixar os dois arquivos em CSV e PDF, abrir o CSV numa planilha e o PDF, conferir com as telas de Compras e do Catálogo | Manual com captura | CA-01 a CA-10 |
@@ -350,6 +356,8 @@ A equipe decide cada questão na entrevista. A opção recomendada é só um pon
 
 **Recomendada: (a).** Segue o padrão do relatório de Vendas, e o total da coluna é o total das compras. Se a contabilidade pedir as compras por produto, ele pode entrar depois como outro relatório.
 
+**Decisão (14/12/2026): (a).**
+
 ### OPEN-003 — Plano, lugar e permissão do relatório de compras
 
 - **(a) Nos Relatórios do plano pago,** com *Estoque: ver* **e** *Financeiro: ver*, as mesmas da lista de Compras (SPEC-027, OPEN-007).
@@ -358,12 +366,16 @@ A equipe decide cada questão na entrevista. A opção recomendada é só um pon
 
 **Recomendada: (a).** Segue o padrão dos Relatórios (RF71) e a proposta da pendência 12, sem regra nova de plano.
 
+**Decisão (14/12/2026): (a).**
+
 ### OPEN-004 — Compras canceladas no relatório
 
 - **(a) Entram,** com a situação "Cancelada" e o motivo, fora dos totais, como as vendas canceladas no relatório de Vendas.
 - **(b) Não entram.**
 
 **Recomendada: (a).** A contabilidade vê que a nota foi registrada e desfeita, e o total continua certo.
+
+**Decisão (14/12/2026): (a).**
 
 ### OPEN-005 — Contas da compra no relatório
 
@@ -373,6 +385,8 @@ A equipe decide cada questão na entrevista. A opção recomendada é só um pon
 
 **Recomendada: (a).** Responde "quanto ainda devo desta compra" sem repetir o relatório de Contas, que já traz cada conta com os pagamentos.
 
+**Decisão (14/12/2026): (a).**
+
 ### OPEN-006 — Onde fica e em qual plano a exportação do Catálogo
 
 - **(a) Botão "Exportar" na lista do Catálogo, nos dois planos,** como o inventário (SPEC-025). Altera o RF47.
@@ -380,12 +394,16 @@ A equipe decide cada questão na entrevista. A opção recomendada é só um pon
 
 **Recomendada: (a).** É o cadastro do próprio negócio, não um relatório de período, e a usuária que pediu precisa dele para conferir e revisar o cadastro. Exportar os próprios dados não deveria depender do plano, como o inventário.
 
+**Decisão (14/12/2026): (a).**
+
 ### OPEN-007 — Colunas da exportação do Catálogo
 
 - **(a) Completas:** código, nome, tipo, categoria, subcategoria, unidade, NCM, custo, preço, comissão, estoque e mínimo, materiais dos serviços e situação (seção 5.3).
 - **(b) Enxutas:** código, nome, tipo, categoria, unidade, NCM, custo, preço e estoque.
 
 **Recomendada: (a).** São os campos que a pendência 12 citou, mais os que o cadastro já tem. Numa planilha, sobrar coluna é melhor que faltar.
+
+**Decisão (14/12/2026): (a).**
 
 ### OPEN-008 — Formato da exportação do Catálogo
 
@@ -395,6 +413,8 @@ A equipe decide cada questão na entrevista. A opção recomendada é só um pon
 
 **Recomendada: (a).** O CSV serve para a planilha e para levar a outro sistema; o PDF, para imprimir e conferir. Os materiais, que podem ser muitos, ficam no CSV.
 
+**Decisão (14/12/2026): (a).**
+
 ### OPEN-009 — Quais itens entram na exportação do Catálogo
 
 - **(a) Os da lista, com a busca e os filtros aplicados,** inclusive a lista de arquivados.
@@ -403,6 +423,8 @@ A equipe decide cada questão na entrevista. A opção recomendada é só um pon
 
 **Recomendada: (a).** Quem filtrou a categoria Acessórios espera receber os Acessórios. Sem filtros, sai o Catálogo inteiro dos ativos, que é a (b).
 
+**Decisão (14/12/2026): (a).**
+
 ### OPEN-010 — Quem exporta o Catálogo e as colunas de estoque
 
 - **(a) Quem tem *Catálogo: ver*;** as colunas de estoque e de mínimo só para quem também tem *Estoque: ver*.
@@ -410,6 +432,8 @@ A equipe decide cada questão na entrevista. A opção recomendada é só um pon
 - **(c) Só quem tem *Catálogo: editar*.**
 
 **Recomendada: (a).** Quem vê o Catálogo já vê o custo e o preço na tela, e o arquivo não mostra nada além disso. O estoque fica de fora para quem não pode vê-lo.
+
+**Decisão (14/12/2026): (b).** Escolha da equipe: a exportação do Catálogo exige *Catálogo: ver* e *Estoque: ver*, como o inventário, e o arquivo traz sempre as colunas de estoque.
 
 **Decisões derivadas da baseline (sem questão nova):**
 - **CSV** no padrão brasileiro dos Relatórios e **PDF** com o gerador deles (SPEC-013, OPEN-002 e OPEN-006);
@@ -425,7 +449,7 @@ A equipe decide cada questão na entrevista. A opção recomendada é só um pon
 
 A SPEC-030 estará concluída quando:
 
-- [ ] as questões OPEN-001 a OPEN-010 tiverem sido decididas e registradas, com a baseline ajustada (proposta: RF92 novo; RF71 e RF47 alterados);
+- [x] as questões OPEN-001 a OPEN-010 tiverem sido decididas e registradas (14/12/2026), com a baseline ajustada (RF92 incluído; RF71 e RF47 alterados);
 - [ ] todos os critérios de aceitação (CA-01 a CA-11) estiverem implementados;
 - [ ] todos os invariantes (INV-001 a INV-007) estiverem preservados;
 - [ ] os testes derivados (T01 a T09) estiverem aprovados, com o CI verde em cada PR;
