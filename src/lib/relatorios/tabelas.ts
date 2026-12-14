@@ -1,4 +1,4 @@
-import type { ContaExportada, LancamentoExportado, VendaExportada } from "@/lib/db/relatorios";
+import type { CompraExportada, ContaExportada, LancamentoExportado, VendaExportada } from "@/lib/db/relatorios";
 import { diaLocal } from "@/lib/dominio/datas";
 import { CATEGORIAS, restanteDaConta } from "@/lib/dominio/financeiro";
 import { ROTULO_MOTIVO_DO_ACRESCIMO, ROTULO_MOTIVO_DO_DESCONTO, rotuloDaForma } from "@/lib/dominio/contas";
@@ -14,7 +14,8 @@ import { FORMAS_DE_PAGAMENTO } from "@/lib/dominio/venda";
 /** `quebrar`: no PDF, o texto que não cabe continua nas linhas de baixo, em vez de ser cortado (SPEC-028). */
 export type Coluna = { titulo: string; largura: number; numero?: boolean; quebrar?: boolean };
 /** `tamanho`: corpo da fonte no PDF, quando a tabela precisa de menos que o padrão para caber (SPEC-028). */
-export type Tabela = { titulo: string; colunas: Coluna[]; linhas: string[][]; totais: string[]; tamanho?: number };
+/** `vazio`: texto do PDF quando não há linhas (SPEC-030, 5.1). */
+export type Tabela = { titulo: string; colunas: Coluna[]; linhas: string[][]; totais: string[]; tamanho?: number; vazio?: string };
 
 const dia = (d: Date) => diaBrasileiro(diaLocal(d));
 const FORMA: Record<string, string> = { ...FORMAS_DE_PAGAMENTO, CREDITO_TROCA: "Crédito de troca" };
@@ -195,5 +196,84 @@ export function tabelaDoInventario(inv: Inventario): Tabela {
       observacaoDaLinha(l),
     ]),
     totais: ["Total", "", "", "", "", "", valor(inv.totalCentavos), ""],
+  };
+}
+
+/** Forma de pagar da compra (SPEC-030, 5.2): "À vista", "A prazo 3x" ou "Entrada + 2x". */
+export function formaDePagarDaCompra(c: Pick<CompraExportada, "condicao" | "entrada" | "parcelas">): string {
+  if (c.condicao === "A_VISTA") return "À vista";
+  return c.entrada ? `Entrada + ${c.parcelas}x` : `A prazo ${c.parcelas}x`;
+}
+
+/** Um produto da compra (SPEC-030, 5.2): "100 × EMB-P · Embalagem P a 1,20", com o nome e o código atuais. */
+const textoDoProduto = (p: CompraExportada["produtos"][number]) =>
+  `${qtd(p.quantidade)} × ${p.codigo ? `${p.codigo} · ` : ""}${p.nome}${p.arquivado ? " (arquivado)" : ""} a ${valor(p.custoUnitarioCentavos)}`;
+
+const plural = (n: number, um: string, varios: string) => `${n} ${n === 1 ? um : varios}`;
+
+/**
+ * Relatório "Compras" (SPEC-030, 5.1 e 5.2; RF71): uma linha por compra, com os produtos numa coluna
+ * (OPEN-002); a cancelada com o motivo e fora dos totais (OPEN-004); o pago e o a pagar das contas (OPEN-005).
+ */
+export function tabelaDeCompras(compras: CompraExportada[]): Tabela {
+  const registradas = compras.filter((c) => c.situacao === "REGISTRADA");
+  const canceladas = compras.length - registradas.length;
+  const soma = (campo: (c: CompraExportada) => number) => valor(registradas.reduce((s, c) => s + campo(c), 0));
+  return {
+    titulo: "Compras",
+    vazio: "Nenhuma compra no período.",
+    // Com 14 colunas, o PDF usa a fonte de 7 pt, como o relatório de Contas. A situação (com o motivo do
+    // cancelamento) e os produtos continuam nas linhas de baixo; o CSV traz tudo inteiro. Larguras medidas
+    // nessa fonte: títulos, "Sem nota fiscal", "Entrada + 12x" e valores até 99999,99 cabem (teste T01).
+    tamanho: 7,
+    colunas: [
+      { titulo: "Nº", largura: 0.04, numero: true },
+      { titulo: "Data", largura: 0.055 },
+      { titulo: "Situação", largura: 0.08, quebrar: true },
+      { titulo: "Fornecedor", largura: 0.09 },
+      { titulo: "Documento", largura: 0.075 },
+      { titulo: "Produtos", largura: 0.184, quebrar: true },
+      // Títulos longos em duas linhas no PDF, para sobrar espaço para os produtos.
+      { titulo: "Produtos (R$)", largura: 0.06, numero: true, quebrar: true },
+      { titulo: "Frete", largura: 0.057, numero: true },
+      { titulo: "Outras despesas", largura: 0.06, numero: true, quebrar: true },
+      { titulo: "Desconto", largura: 0.06, numero: true },
+      { titulo: "Total", largura: 0.057, numero: true },
+      { titulo: "Forma de pagar", largura: 0.068, quebrar: true },
+      { titulo: "Pago", largura: 0.057, numero: true },
+      { titulo: "A pagar", largura: 0.057, numero: true },
+    ],
+    linhas: compras.map((c) => [
+      String(c.numero),
+      diaBrasileiro(c.data),
+      c.situacao === "REGISTRADA" ? "Registrada" : c.cancelamento ? `Cancelada em ${dia(c.cancelamento.em)}: ${c.cancelamento.motivo}` : "Cancelada",
+      c.fornecedor,
+      c.semNotaFiscal ? "Sem nota fiscal" : (c.numeroDocumento ?? ""),
+      c.produtos.map(textoDoProduto).join("; "),
+      valor(c.valorProdutosCentavos),
+      valor(c.freteCentavos),
+      valor(c.outrasDespesasCentavos),
+      valor(c.descontoCentavos),
+      valor(c.totalCentavos),
+      formaDePagarDaCompra(c),
+      valor(c.pagoCentavos),
+      valor(c.aPagarCentavos),
+    ]),
+    totais: [
+      "Total",
+      "",
+      plural(registradas.length, "registrada", "registradas"),
+      canceladas ? plural(canceladas, "cancelada", "canceladas") : "",
+      "",
+      "",
+      soma((c) => c.valorProdutosCentavos),
+      soma((c) => c.freteCentavos),
+      soma((c) => c.outrasDespesasCentavos),
+      soma((c) => c.descontoCentavos),
+      soma((c) => c.totalCentavos),
+      "",
+      soma((c) => c.pagoCentavos),
+      soma((c) => c.aPagarCentavos),
+    ],
   };
 }

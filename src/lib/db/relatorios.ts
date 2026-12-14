@@ -1,6 +1,18 @@
-import type { CategoriaLancamento, FormaPagamento, MotivoAcrescimo, MotivoDesconto, OrigemLancamento, StatusConta, StatusVenda, TipoConta, TipoLancamento } from "@/generated/prisma/enums";
+import type {
+  CategoriaLancamento,
+  CondicaoCompra,
+  FormaPagamento,
+  MotivoAcrescimo,
+  MotivoDesconto,
+  OrigemLancamento,
+  SituacaoCompra,
+  StatusConta,
+  StatusVenda,
+  TipoConta,
+  TipoLancamento,
+} from "@/generated/prisma/enums";
 import { intervaloDoDia } from "@/lib/dominio/datas";
-import { centavosDe } from "@/lib/dominio/financeiro";
+import { centavosDe, restanteDaConta } from "@/lib/dominio/financeiro";
 import type { LinhaVendida } from "@/lib/dominio/relatorios";
 import { nomeDeExibicao } from "@/lib/dominio/cliente";
 import type { FormaDoPagamento } from "@/lib/dominio/contas";
@@ -58,6 +70,32 @@ export type ContaExportada = {
     motivoAcrescimo?: MotivoAcrescimo | null;
     estornadoEm?: Date | null;
   }[];
+};
+
+/** SPEC-030 (5.2): uma compra do período, com os produtos e o pago e o a pagar das contas. */
+export type CompraExportada = {
+  numero: number;
+  /** Data da compra (AAAA-MM-DD). */
+  data: string;
+  situacao: SituacaoCompra;
+  cancelamento: { em: Date; motivo: string } | null;
+  fornecedor: string;
+  numeroDocumento: string | null;
+  semNotaFiscal: boolean;
+  /** Nome e código atuais do produto (como na rentabilidade e no inventário). */
+  produtos: { nome: string; codigo: string | null; arquivado: boolean; quantidade: number; custoUnitarioCentavos: number }[];
+  valorProdutosCentavos: number;
+  freteCentavos: number;
+  outrasDespesasCentavos: number;
+  descontoCentavos: number;
+  totalCentavos: number;
+  condicao: CondicaoCompra;
+  /** Na compra a prazo: se há conta de entrada e quantas parcelas. */
+  entrada: boolean;
+  parcelas: number;
+  /** OPEN-005: das contas não canceladas, o que já saiu do caixa e o que falta (SPEC-028: com descontos e acréscimos). */
+  pagoCentavos: number;
+  aPagarCentavos: number;
 };
 
 const PESSOA = { select: { tipo: true, nome: true, nomeFantasia: true } } as const;
@@ -213,6 +251,74 @@ export function criarConsultasDeRelatorios(cliente: ClienteDoNegocio, negocioId:
             // Quando o estorno foi feito (SPEC-028, etapa 4); nos anteriores, a própria data do estorno.
             estornadoEm: l.estornadoPor ? (l.estornadoPor.registradoEm ?? l.estornadoPor.data) : null,
           })),
+        };
+      });
+    },
+
+    /** SPEC-030 (5.1): compras com a data da compra no período, canceladas inclusive, numa ida ao banco. */
+    async compras(de: string, ate: string): Promise<CompraExportada[]> {
+      const lista = await cliente.compra.findMany({
+        // A data da compra é um dia (@db.Date), sem fuso.
+        where: { data: { gte: new Date(`${de}T00:00:00Z`), lte: new Date(`${ate}T00:00:00Z`) } },
+        orderBy: [{ data: "asc" }, { numero: "asc" }],
+        select: {
+          numero: true,
+          data: true,
+          situacao: true,
+          canceladaEm: true,
+          motivoCancelamento: true,
+          numeroDocumento: true,
+          semNotaFiscal: true,
+          valorProdutos: true,
+          frete: true,
+          outrasDespesas: true,
+          desconto: true,
+          total: true,
+          condicao: true,
+          valorEntrada: true,
+          fornecedor: PESSOA,
+          itens: {
+            orderBy: { item: { nome: "asc" } },
+            select: { quantidade: true, custoUnitario: true, item: { select: { nome: true, codigo: true, arquivadoEm: true } } },
+          },
+          contas: { select: { status: true, valorTotal: true, valorPago: true, valorDesconto: true, valorAcrescimo: true } },
+        },
+      });
+      return lista.map((c) => {
+        const abertas = c.contas.filter((k) => k.status !== "CANCELADA");
+        const valores = abertas.map((k) => ({
+          totalCentavos: centavosDe(k.valorTotal),
+          pagoCentavos: centavosDe(k.valorPago),
+          descontoCentavos: centavosDe(k.valorDesconto),
+          acrescimoCentavos: centavosDe(k.valorAcrescimo),
+        }));
+        const entrada = c.condicao === "A_PRAZO" && c.valorEntrada !== null && centavosDe(c.valorEntrada) > 0;
+        return {
+          numero: c.numero,
+          data: c.data.toISOString().slice(0, 10),
+          situacao: c.situacao,
+          cancelamento: c.situacao === "CANCELADA" && c.canceladaEm ? { em: c.canceladaEm, motivo: c.motivoCancelamento ?? "" } : null,
+          fornecedor: nomeDeExibicao(c.fornecedor),
+          numeroDocumento: c.numeroDocumento,
+          semNotaFiscal: c.semNotaFiscal,
+          produtos: c.itens.map((i) => ({
+            nome: i.item.nome,
+            codigo: i.item.codigo,
+            arquivado: i.item.arquivadoEm !== null,
+            quantidade: num(i.quantidade),
+            custoUnitarioCentavos: centavosDe(i.custoUnitario),
+          })),
+          valorProdutosCentavos: centavosDe(c.valorProdutos),
+          freteCentavos: centavosDe(c.frete),
+          outrasDespesasCentavos: centavosDe(c.outrasDespesas),
+          descontoCentavos: centavosDe(c.desconto),
+          totalCentavos: centavosDe(c.total),
+          condicao: c.condicao,
+          entrada,
+          // As contas da compra a prazo são a entrada (se houver) e as parcelas, inclusive as canceladas.
+          parcelas: c.condicao === "A_PRAZO" ? c.contas.length - (entrada ? 1 : 0) : 0,
+          pagoCentavos: valores.reduce((s, k) => s + k.pagoCentavos, 0),
+          aPagarCentavos: valores.reduce((s, k) => s + restanteDaConta(k), 0),
         };
       });
     },
