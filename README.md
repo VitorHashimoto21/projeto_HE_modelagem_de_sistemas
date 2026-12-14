@@ -95,6 +95,8 @@ npx prisma migrate deploy
 | `npm run db:deploy` | Aplica as migrações pendentes |
 | `npm run build` / `npm run start` | Build e servidor de produção |
 
+Para verificar uma etapa como nas Specs (build de produção com um login falso e roteiro no navegador, com as capturas), veja [`docs/qualidade/VERIFICACAO_LOCAL.md`](./docs/qualidade/VERIFICACAO_LOCAL.md).
+
 A rota `GET /api/saude` responde `{ "aplicacao": "ok", "banco": "ok" }` — ou `"indisponivel"` com status 503 quando o banco não responde. Sem `DATABASE_URL`, a aplicação não sobe e informa a variável ausente.
 
 ### Regras do código (SPEC-001)
