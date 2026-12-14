@@ -586,3 +586,31 @@ No Diagrama 4 (cancelamento e troca), o pagamento do restante "gerava lançament
 - o Diagrama 4 ganhou a prévia com o aviso do valor não recebido. O "Recebido" passou a somar os recebimentos das contas, e o pagamento do restante da troca gera as contas a receber.
 
 A equipe também conferiu no PR que os blocos Mermaid dos documentos alterados desenham sem erro. Em 09/12/2026, os 10 blocos dos quatro documentos foram desenhados com o Mermaid CLI 11.4.2, também sem erro.
+
+## Homologação final (T11) (14/12/2026)
+
+Feita pela equipe no ambiente de homologação, no negócio de teste, com a taxa média da maquininha de 3%. As vendas foram feitas em 13/12/2026, e os débitos foram recebidos sozinhos em 14/12/2026. O roteiro, com o resultado de cada passo, está em [`homologacao.md`](homologacao.md).
+
+**Antes:** saldo de R$ 1.437,19; "Hoje" com + R$ 0,00 e − R$ 0,00; RBT12 de R$ 6.415,80; faturamento médio mensal de R$ 534,65.
+
+| Passo | O que a homologação mostrou | Resultado | Capturas |
+|---|---|---|---|
+| 1. Pix a confirmar (CA-01, CA-11) | Venda nº 27, de R$ 119,90 no PIX, sem "Recebido agora": "A receber: R$ 119,90", e o saldo continuou em R$ 1.437,19. "Registrar recebimento" abriu a conta com a forma Pix. Recebida, o saldo foi a R$ 1.557,09, e o "Hoje", a + R$ 119,90 | ✅ | [`1-1`](homologacao/t11_1-1_venda_no_pix.png), [`1-1`](homologacao/t11_1-1_venda_registrada_saldo_igual.png), [`1-2`](homologacao/t11_1-2_detalhe_da_venda.png), [`1-3`](homologacao/t11_1-3_recebimento_forma_pix.png), [`1-4`](homologacao/t11_1-4_recebida_saldo_atualizado.png) |
+| 2. Dinheiro recebido agora (CA-02) | Venda nº 28, de R$ 80,00 em Dinheiro, com "Recebido agora" já marcado: a conta nasceu recebida, em 13/12/2026, na forma Dinheiro, pelo Dono. O saldo foi a R$ 1.637,09 | ✅ | [`2-1`](homologacao/t11_2-1_venda_dinheiro_recebido_agora.png), [`2-2`](homologacao/t11_2-2_venda_registrada_saldo_atualizado.png), [`2-3`](homologacao/t11_2-3_conta_recebida.png) |
+| 3. Débito com a taxa (CA-05) | Venda nº 29, de R$ 89,80 no Débito: o texto do cartão com a taxa (3%) e "A receber em 14/12/2026", sem mudar o caixa. Em 14/12, a conta foi recebida sozinha: R$ 87,11 no caixa, desconto de R$ 2,69 com "Taxa da maquininha", cartão de débito e "Recebido automaticamente". O débito da venda nº 33 (passo 6) também: R$ 48,50, com R$ 1,50 de taxa | ✅ | [`3-1`](homologacao/t11_3-1_venda_no_debito.png), [`3-1`](homologacao/t11_3-1_debito_a_receber_amanha.png), [`3-2`](homologacao/t11_3-2_debito_recebido_com_taxa.png), [`3-2`](homologacao/t11_3-2_debito_da_venda_33_recebido.png) |
+| 4. Data combinada e "Mudar vencimento" (CA-04, CA-07, CA-08) | Venda nº 30, de R$ 119,80: R$ 79,80 no PIX com "Recebido agora" e R$ 40,00 na Transferência para 16/12/2026. "A receber: R$ 40,00", e o saldo foi a R$ 1.716,89. No Painel, "Caixa nos próximos meses" traz a entrada em dezembro. O vencimento mudou de 16/12 para 18/12/2026, com o histórico, e o recebimento veio com a forma Transferência | ✅ | [`4-1`](homologacao/t11_4-1_venda_pix_e_transferencia.png), [`4-1`](homologacao/t11_4-1_venda_registrada.png), [`4-2`](homologacao/t11_4-2_painel_caixa_nos_proximos_meses.png), [`4-3`](homologacao/t11_4-3_vencimento_mudado.png) |
+| 5. Venda esquecida do mês anterior (CA-09, CA-10) | Crédito em 3x de R$ 115,00 com a data de 03/11/2026: o diálogo "Registrar venda em novembro de 2026?". Com "Voltar", a venda continuou na tela, sem gravar. Com "Registrar mesmo assim", a venda nº 32 ficou com a data de 03/11/2026. A parcela 1/3 (R$ 38,34), vencida em 03/12, saiu recebida no registro, na data de 03/12/2026: R$ 37,19, com R$ 1,15 de taxa. As outras vencem em 03/01 e 03/02/2027. O saldo foi a R$ 1.754,08, e o "Hoje" não mudou. A venda aparece em novembro, e o RBT12 subiu (abaixo) | ✅ | [`5-1`](homologacao/t11_5-1_dialogo_mes_encerrado.png), [`5-2`](homologacao/t11_5-2_depois_de_voltar.png), [`5-3`](homologacao/t11_5-3_venda_32_registrada.png), [`5-3`](homologacao/t11_5-3_parcela_1_recebida_com_taxa.png), [`5-4`](homologacao/t11_5-4_vendas_de_novembro.png), [`5-5`](homologacao/t11_5-5_calculadora_rbt12.png), [`5-6`](homologacao/t11_5-6_vendas_de_hoje.png) |
+| 6. No celular (CA-16) | Num iPhone 16: a Nova venda com duas formas, a venda nº 33 (R$ 100,00 no PIX com "Recebido agora" e R$ 50,00 no Débito) e o "Mudar vencimento" da parcela 2/3 da venda nº 32, com a taxa sugerida no recebimento. Nada corta nem rola para o lado | ✅ | [`6-1`](homologacao/t11_6-1_nova_venda_no_celular.png), [`6-1`](homologacao/t11_6-1_venda_33_no_celular.png), [`6-1`](homologacao/t11_6-1_mudar_vencimento_no_celular.png) |
+
+**O saldo confere:** R$ 1.437,19 + 119,90 + 80,00 + 79,80 + 37,19 + 100,00 = R$ 1.854,08 em 13/12. Com os débitos recebidos em 14/12 (R$ 87,11 + R$ 48,50), o saldo foi a R$ 1.989,69.
+
+**RBT12.** Subiu de R$ 6.415,80 para R$ 7.105,80, e o faturamento médio mensal, de R$ 534,65 para R$ 592,15. O negócio de teste tem vendas em só 2 meses, e por isso o RBT12 é a média desses meses × 12 (RN21): os R$ 115,00 da venda nº 32 entram em novembro e contam 6 vezes (115,00 × 12 ÷ 2 = 690,00). A Calculadora mostra "média dos meses com histórico × 12 (2 meses)". As vendas de dezembro entram no RBT12 a partir de janeiro.
+
+**Observações:**
+- **Venda nº 31.** Foi registrada primeiro com a data de hoje, por engano, e a equipe a cancelou; a nº 32 é a certa. Como ficou em dezembro, no crédito e com a 1ª parcela em janeiro, nada tinha entrado no caixa, e ela não conta no faturamento. A lista de 13/12 mostra as 4 vendas (R$ 409,50) e 1 cancelada.
+- **Datas.** Os campos de data aparecem como mês/dia/ano porque o navegador da homologação estava em inglês.
+- **Capturas do celular.** São da página inteira, e por isso a barra do topo e a de navegação aparecem no meio. No aparelho, elas ficam fixas.
+
+Nas capturas, foram cobertos o nome do Dono (no menu, no cabeçalho das vendas, nos recebimentos, no histórico do vencimento, na saudação do Painel e nas iniciais do celular), o "Registrada por" das listas e os nomes dos clientes. O nome do negócio e os dos produtos ficaram visíveis. Os nomes dos arquivos não repetem nenhum nome coberto.
+
+Sem divergência com a Spec. **T11 aprovada; SPEC-029 concluída.**
