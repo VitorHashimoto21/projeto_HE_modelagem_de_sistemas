@@ -1,3 +1,5 @@
+import { ROTULO_CATEGORIA } from "@/lib/catalogo/validacao";
+import type { ItemExportado } from "@/lib/db/catalogo";
 import type { CompraExportada, ContaExportada, LancamentoExportado, VendaExportada } from "@/lib/db/relatorios";
 import { diaLocal } from "@/lib/dominio/datas";
 import { CATEGORIAS, restanteDaConta } from "@/lib/dominio/financeiro";
@@ -275,5 +277,67 @@ export function tabelaDeCompras(compras: CompraExportada[]): Tabela {
       soma((c) => c.pagoCentavos),
       soma((c) => c.aPagarCentavos),
     ],
+  };
+}
+
+/** Item do Catálogo no arquivo, com o mínimo em vigor (manual ou sugerido) do produto (SPEC-030, 5.3). */
+export type ItemDoArquivo = ItemExportado & { minimo: number | null };
+
+const reaisParaPlanilha = (reais: number) => valor(Math.round(reais * 100));
+
+/**
+ * Exportação do Catálogo (SPEC-030, 5.3; RF92): as colunas completas (OPEN-007), com o estoque sempre
+ * (OPEN-010). O PDF fica sem os materiais, para caber na página deitada (OPEN-008); o resto é igual.
+ */
+export function tabelaDoCatalogo(itens: ItemDoArquivo[], formato: "csv" | "pdf"): Tabela {
+  const comMateriais = formato === "csv";
+  const servicos = itens.filter((i) => i.tipo === "SERVICO").length;
+  // `csv`: a coluna só entra no CSV (OPEN-008).
+  const colunas: (Coluna & { csv?: true })[] = [
+    { titulo: "Código", largura: 0.075 },
+    { titulo: "Nome", largura: 0.19 },
+    { titulo: "Tipo", largura: 0.055 },
+    { titulo: "Categoria", largura: 0.08 },
+    { titulo: "Subcategoria", largura: 0.095 },
+    { titulo: "Unidade", largura: 0.05 },
+    { titulo: "NCM", largura: 0.065 },
+    { titulo: "Custo", largura: 0.065, numero: true },
+    { titulo: "Preço", largura: 0.065, numero: true },
+    { titulo: "Comissão %", largura: 0.075, numero: true },
+    { titulo: "Estoque", largura: 0.06, numero: true },
+    { titulo: "Mínimo", largura: 0.06, numero: true },
+    { titulo: "Materiais", largura: 0, csv: true },
+    { titulo: "Situação", largura: 0.065 },
+  ];
+  const linha = (i: ItemDoArquivo) => {
+    const produto = i.tipo === "PRODUTO_FISICO";
+    return [
+      i.codigo ?? "",
+      i.nome,
+      produto ? "Produto" : "Serviço",
+      ROTULO_CATEGORIA[i.categoria],
+      i.subcategoria ?? "",
+      siglaDaUnidade(i.unidadeMedida),
+      (produto && i.ncm) || "",
+      reaisParaPlanilha(i.custoTotal),
+      i.precoAtual === null ? "Sem preço" : reaisParaPlanilha(i.precoAtual),
+      i.comissaoPercentual === null ? "" : qtd(i.comissaoPercentual),
+      produto ? qtd(i.saldo) : "",
+      produto && i.minimo !== null ? qtd(i.minimo) : "",
+      produto ? "" : i.materiais.map((m) => `${qtd(m.quantidade)} × ${m.nome}`).join("; "),
+      i.arquivado ? "Arquivado" : "Ativo",
+    ];
+  };
+  // Total (5.3, item 5): quantos produtos e quantos serviços; sem soma de valores (o valor fica com o inventário).
+  const totais = ["Total", `${plural(itens.length - servicos, "produto", "produtos")}, ${plural(servicos, "serviço", "serviços")}`, ...colunas.slice(2).map(() => "")];
+  const manter = colunas.map((c) => comMateriais || !c.csv);
+  const filtrar = <T>(l: T[]) => l.filter((_, k) => manter[k]);
+  return {
+    titulo: "Catálogo",
+    vazio: "Nenhum item na lista.",
+    tamanho: 7,
+    colunas: filtrar(colunas).map((c) => ({ titulo: c.titulo, largura: c.largura, numero: c.numero })),
+    linhas: itens.map((i) => filtrar(linha(i))),
+    totais: filtrar(totais),
   };
 }

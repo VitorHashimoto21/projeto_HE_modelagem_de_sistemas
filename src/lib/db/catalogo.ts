@@ -177,6 +177,25 @@ export type ItemResumido = {
   arquivado: boolean;
 };
 
+/** Item na exportação do Catálogo (SPEC-030, 5.3); valores em reais, como na lista. */
+export type ItemExportado = {
+  id: string;
+  tipo: TipoItem;
+  nome: string;
+  codigo: string | null;
+  categoria: CategoriaItem;
+  subcategoria: string | null;
+  unidadeMedida: string;
+  ncm: string | null;
+  custoTotal: number;
+  precoAtual: number | null;
+  comissaoPercentual: number | null;
+  saldo: number;
+  minimoManual: number | null;
+  materiais: { nome: string; quantidade: number }[];
+  arquivado: boolean;
+};
+
 export type RegistroDePreco = {
   id: string;
   preco: number;
@@ -310,21 +329,26 @@ export function criarConsultasDoCatalogo(cliente: ClienteDoNegocio, negocioId: s
     await tx.item.update({ where: { id: itemId }, data: { precoAtual: preco } });
   }
 
+  /** Condição da lista do Catálogo: a mesma na tela e na exportação (SPEC-030, INV-004). */
+  async function condicaoDaLista(filtro: FiltroDoCatalogo) {
+    const foraDaTabela = filtro.ncm === "revisar" ? await codigosForaDaTabela() : [];
+    return {
+      arquivadoEm: filtro.arquivados ? { not: null } : null,
+      ...(filtro.tipo ? { tipo: filtro.tipo } : {}),
+      // SPEC-021 (5.5): só produtos físicos sem NCM, ou com NCM fora da tabela vigente.
+      ...(filtro.ncm === "sem" ? { tipo: "PRODUTO_FISICO" as const, ncm: null } : {}),
+      ...(filtro.ncm === "revisar" ? { tipo: "PRODUTO_FISICO" as const, ncm: { in: foraDaTabela } } : {}),
+      ...(filtro.categoria ? { categoria: filtro.categoria, ...condicaoDaSubcategoria(filtro.subcategoria) } : {}),
+      // SPEC-024 (5.5): itens sem código interno.
+      ...(filtro.codigo === "sem" ? { codigo: null } : {}),
+      ...condicaoDaBusca(filtro.busca),
+    };
+  }
+
   return {
     async listar(filtro: FiltroDoCatalogo = {}): Promise<ItemResumido[]> {
-      const foraDaTabela = filtro.ncm === "revisar" ? await codigosForaDaTabela() : [];
       const itens = await cliente.item.findMany({
-        where: {
-          arquivadoEm: filtro.arquivados ? { not: null } : null,
-          ...(filtro.tipo ? { tipo: filtro.tipo } : {}),
-          // SPEC-021 (5.5): só produtos físicos sem NCM, ou com NCM fora da tabela vigente.
-          ...(filtro.ncm === "sem" ? { tipo: "PRODUTO_FISICO" as const, ncm: null } : {}),
-          ...(filtro.ncm === "revisar" ? { tipo: "PRODUTO_FISICO" as const, ncm: { in: foraDaTabela } } : {}),
-          ...(filtro.categoria ? { categoria: filtro.categoria, ...condicaoDaSubcategoria(filtro.subcategoria) } : {}),
-          // SPEC-024 (5.5): itens sem código interno.
-          ...(filtro.codigo === "sem" ? { codigo: null } : {}),
-          ...condicaoDaBusca(filtro.busca),
-        },
+        where: await condicaoDaLista(filtro),
         select: {
           id: true,
           tipo: true,
@@ -360,6 +384,58 @@ export function criarConsultasDoCatalogo(cliente: ClienteDoNegocio, negocioId: s
       }));
       // SPEC-024 (5.4): o item com o código exato da busca vem primeiro.
       return codigoExatoPrimeiro(resumidos, filtro.busca);
+    },
+
+    /**
+     * Itens da exportação do Catálogo (SPEC-030, 5.3): os mesmos filtros e a mesma ordem da lista, sem o
+     * limite da tela (INV-004), com as colunas do arquivo. O mínimo sugerido vem do Estoque, no serviço.
+     */
+    async exportar(filtro: FiltroDoCatalogo = {}): Promise<ItemExportado[]> {
+      const itens = await cliente.item.findMany({
+        where: await condicaoDaLista(filtro),
+        select: {
+          id: true,
+          tipo: true,
+          nome: true,
+          codigo: true,
+          categoria: true,
+          subcategoria: subcategoriaDoItem,
+          unidadeMedida: true,
+          ncm: true,
+          custoBase: true,
+          precoAtual: true,
+          comissaoPercentual: true,
+          quantidadeEstoque: true,
+          estoqueMinimo: true,
+          arquivadoEm: true,
+          materiais: {
+            select: { quantidade: true, material: { select: { nome: true, custoBase: true } } },
+            orderBy: { material: { nome: "asc" } },
+          },
+        },
+        orderBy: { nome: "asc" },
+      });
+      const exportados = itens.map((i) => ({
+        id: i.id,
+        tipo: i.tipo,
+        nome: i.nome,
+        codigo: i.codigo,
+        categoria: i.categoria,
+        subcategoria: i.subcategoria?.nome ?? null,
+        unidadeMedida: i.unidadeMedida,
+        ncm: i.ncm,
+        custoTotal: custoTotal(
+          num(i.custoBase)!,
+          i.materiais.map((m) => ({ custo: num(m.material.custoBase)!, quantidade: num(m.quantidade)! })),
+        ),
+        precoAtual: num(i.precoAtual),
+        comissaoPercentual: num(i.comissaoPercentual),
+        saldo: num(i.quantidadeEstoque)!,
+        minimoManual: num(i.estoqueMinimo),
+        materiais: i.materiais.map((m) => ({ nome: m.material.nome, quantidade: num(m.quantidade)! })),
+        arquivado: i.arquivadoEm !== null,
+      }));
+      return codigoExatoPrimeiro(exportados, filtro.busca);
     },
 
     async detalhar(id: string): Promise<DetalheDoItem> {

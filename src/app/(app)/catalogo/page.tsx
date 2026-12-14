@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Archive, ChevronRight, Package, Plus, Search, Sparkles, Tag, Tags } from "lucide-react";
+import { Archive, ChevronRight, Download, Package, Plus, Search, Sparkles, Tag, Tags } from "lucide-react";
 import { FiltroDeCategoria } from "@/components/catalogo/filtro-de-categoria";
 import { reais, ROTULO_CATEGORIA, ROTULO_TIPO, rotuloUnidade } from "@/components/catalogo/rotulos";
 import { AvisoDaPagina } from "@/components/ui/aviso";
@@ -13,16 +13,13 @@ import { Selo } from "@/components/ui/selo";
 import { Superficie } from "@/components/ui/superficie";
 import type { CategoriaItem, TipoItem } from "@/generated/prisma/enums";
 import { exigirPermissao } from "@/lib/auth/servidor";
-import { CATEGORIAS } from "@/lib/catalogo/validacao";
+import { filtroDaLista, podeExportarCatalogo } from "@/lib/catalogo/exportacao";
 import { catalogo } from "@/lib/db";
-import { FILTROS_DE_NCM } from "@/lib/db/catalogo";
 import { pode } from "@/lib/dominio/permissoes";
 import { comRetorno } from "@/lib/estrutura/retorno";
 import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Catálogo" };
-
-const texto = (v: string | string[] | undefined) => (typeof v === "string" ? v : "");
 
 /** "Produto físico, acessórios › brincos, unidade" (SPEC-020, 5.4). */
 const categoriaDoItem = (i: { categoria: CategoriaItem; subcategoria: { nome: string } | null }) =>
@@ -35,14 +32,8 @@ const produtos = (n: number) => `${n} ${n === 1 ? "produto" : "produtos"}`;
 // Código interno (SPEC-024, 5.3 a 5.5): na linha do item, na busca e no link "Itens sem código".
 export default async function Catalogo({ searchParams }: PageProps<"/catalogo">) {
   const membro = await exigirPermissao("catalogo", "ver");
-  const p = await searchParams;
-  const busca = texto(p.busca);
-  const tipo = (["PRODUTO_FISICO", "SERVICO"] as TipoItem[]).find((t) => t === p.tipo);
-  const categoria = CATEGORIAS.find((c) => c === p.categoria) as CategoriaItem | undefined;
-  const subcategoria = categoria ? texto(p.subcategoria) || undefined : undefined;
-  const arquivados = p.arquivados === "1";
-  const ncm = arquivados ? undefined : FILTROS_DE_NCM.find((f) => f === p.ncm);
-  const codigo = !arquivados && p.codigo === "sem" ? ("sem" as const) : undefined;
+  // Os mesmos filtros da exportação (SPEC-030, INV-004).
+  const { busca, tipo, categoria, subcategoria, arquivados, ncm, codigo } = filtroDaLista(await searchParams);
   const c = catalogo(membro);
   const [itens, subcategorias, contagens, contagensDoCodigo, emiteNota] = await Promise.all([
     c.listar({ busca, tipo, categoria, subcategoria, arquivados, ncm, codigo }),
@@ -71,6 +62,13 @@ export default async function Catalogo({ searchParams }: PageProps<"/catalogo">)
   // O detalhe e o cadastro voltam para esta lista, com os filtros (SPEC-020, correção da homologação T12).
   const aqui = link({});
   const retorno = aqui === "/catalogo" ? null : aqui;
+  // SPEC-030 (5.3 e 5.4): exportar a lista com os filtros, para quem vê o Catálogo e o Estoque; nunca no modo suporte.
+  const exportar = !membro.modoSuporte && podeExportarCatalogo(membro.permissoes);
+  const arquivo = (formato: "csv" | "pdf") => {
+    const q = new URLSearchParams(aqui.split("?")[1]);
+    q.set("formato", formato);
+    return `/catalogo/exportar?${q}`;
+  };
 
   return (
     <div className="space-y-6">
@@ -148,6 +146,33 @@ export default async function Catalogo({ searchParams }: PageProps<"/catalogo">)
           </button>
         </form>
       </div>
+
+      {exportar && (
+        // Como na exportação dos Relatórios: no celular, o texto em cima e os botões embaixo (RNF01).
+        <div className="flex flex-col items-start gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
+          <p className="text-sm">
+            <span className="font-medium text-foreground">Exportar a lista</span>
+            <span className="text-muted-foreground"> com os filtros aplicados</span>
+          </p>
+          <span className="flex gap-2">
+            {(["csv", "pdf"] as const).map((f) =>
+              itens.length === 0 ? (
+                <span key={f} aria-disabled="true" className={cn(classeDoBotao("secundario", "sm"), "pointer-events-none opacity-50")}>
+                  <Download aria-hidden="true" />
+                  {f.toUpperCase()}
+                  <span className="sr-only"> do Catálogo (lista vazia)</span>
+                </span>
+              ) : (
+                <a key={f} href={arquivo(f)} download className={classeDoBotao("secundario", "sm")}>
+                  <Download aria-hidden="true" />
+                  {f.toUpperCase()}
+                  <span className="sr-only"> do Catálogo</span>
+                </a>
+              ),
+            )}
+          </span>
+        </div>
+      )}
 
       {itens.length === 0 ? (
         <Superficie>

@@ -51,3 +51,53 @@ Feito em build de produção, com as duas pessoas da semente. Foram **25 verific
 | [`s30a_04_pdf_compras.png`](s30a_04_pdf_compras.png) | A página do PDF de Compras |
 
 O RNF06 (1.000 compras em até 3 s) e as capturas da homologação ficam para a etapa 3, com a exportação do Catálogo.
+
+## Etapa 2 — exportação do Catálogo (14/12/2026)
+
+Verificação em build de produção local, com a mesma receita da etapa 1. Os dados são fictícios: o **Studio Exemplo** da semente, no plano gratuito, com o Dono Exemplo e a Colaboradora Exemplo, e mais estes itens:
+- "Brinco argola dourado" (código BR-01, Acessórios › Brincos, PAR, NCM 71171900, custo 18,50, preço 45,00, comissão 5%, 12 em estoque, mínimo 4);
+- "Colar de prata" (Acessórios, sem preço) e "Embalagem P" (código EMB-P, Produtos, sem preço, 100 em estoque);
+- o serviço "Embrulho para presente" (custo próprio 2,00 e 2 × Embalagem P de material, preço 8,00);
+- o "Anel antigo", arquivado.
+
+### Testes automatizados
+
+As suítes completas passam: **803 testes de unidade e 557 de integração**, além do lint, dos tipos e do build.
+
+| # | Teste | Onde | Cobre |
+|---|---|---|---|
+| T04 | Tabela do Catálogo: as colunas da seção 5.3, o serviço com o custo dos materiais, os materiais e o estoque vazio, o "Sem preço", o "Arquivado", o total de produtos e serviços, a lista vazia; o PDF sem os materiais, com as mesmas linhas e o mesmo total, larguras na fonte de 7 pt e várias páginas | `test/unit/exportacao-do-catalogo.test.ts` | CA-06, INV-003 |
+| T04 | Filtros lidos do endereço iguais na tela e no arquivo; o filtro no cabeçalho do PDF | `test/unit/exportacao-do-catalogo.test.ts` | CA-07, INV-004 |
+| T04 | Permissão: *Catálogo: ver* e *Estoque: ver*; a rota recusa o modo suporte e confere a permissão, e a tela esconde os botões no suporte | `test/unit/exportacao-do-catalogo.test.ts` | CA-08, CA-10 |
+| T05 | Exportação no banco: os itens e as colunas; o mínimo sugerido igual ao da tela do Estoque; os mesmos itens da lista com cada filtro (busca, tipo, categoria, sem código e arquivados); outro negócio fora; nada alterado; formato inválido recusado | `test/integracao/exportacao-do-catalogo.test.ts` | CA-06, CA-07, INV-004, INV-006, INV-007 |
+
+### Roteiro no navegador
+
+Foram **34 verificações**, todas aprovadas:
+
+1. **Dono, no plano gratuito:** a linha "Exportar a lista com os filtros aplicados" aparece acima da lista, com CSV e PDF (CA-09).
+2. **CSV sem filtros** (`he-catalogo-2026-12-14.csv`): os títulos da seção 5.3, os 6 itens ativos e o total "4 produtos, 2 serviços" (CA-06):
+   - "BR-01;Brinco argola dourado;Produto;Acessórios;Brincos;PAR;71171900;18,50;45,00;5;12;4;;Ativo";
+   - o serviço com custo 4,40 (2,00 + 2 × 1,20), estoque e mínimo vazios e "2 × Embalagem P" nos materiais;
+   - o "Colar de prata" com "Sem preço".
+3. **Filtros** (CA-07): a categoria Acessórios traz só o brinco e o colar; a busca "emb", só a Embalagem P e o Embrulho; a lista de arquivados, só o "Anel antigo", como "Arquivado".
+4. **PDF** com a subcategoria Brincos: o filtro no cabeçalho ("Itens ativos · Categoria: Acessórios › Brincos"), só o brinco e sem a coluna de materiais (OPEN-008).
+5. **Lista vazia:** os botões CSV e PDF ficam desabilitados.
+6. **Plano pago:** a exportação continua igual.
+7. **Colaboradora:** com o Catálogo e o Estoque (o padrão do papel), exporta. Sem *Estoque: ver*, a linha de exportação some e a rota leva à página "sem acesso" (CA-08).
+8. **Celular:** o texto em cima e os botões CSV e PDF embaixo, como na exportação dos Relatórios.
+9. **Telas:** o Catálogo filtrado em 390, 768 e 1440 px, claro e escuro, sem rolagem horizontal. O axe não encontrou violações em nenhuma delas (CA-11, parte do Catálogo).
+
+| Captura | O que mostra |
+|---|---|
+| [`s30b_01_catalogo_1440_claro.png`](s30b_01_catalogo_1440_claro.png) | O Catálogo filtrado em Acessórios, com a exportação acima da lista |
+| [`s30b_01_catalogo_390_claro.png`](s30b_01_catalogo_390_claro.png) | O mesmo, no celular |
+| [`s30b_01_catalogo_390_escuro.png`](s30b_01_catalogo_390_escuro.png) | No celular, no tema escuro |
+| [`s30b_01_catalogo_768_claro.png`](s30b_01_catalogo_768_claro.png) | Em 768 px |
+| [`s30b_01_catalogo_768_escuro.png`](s30b_01_catalogo_768_escuro.png) | Em 768 px, no tema escuro |
+| [`s30b_01_catalogo_1440_escuro.png`](s30b_01_catalogo_1440_escuro.png) | Em 1440 px, no tema escuro |
+| [`s30b_02_pdf_catalogo.png`](s30b_02_pdf_catalogo.png) | A página do PDF, com o filtro de Acessórios › Brincos |
+| [`s30b_03_colaboradora_sem_estoque_1440_claro.png`](s30b_03_colaboradora_sem_estoque_1440_claro.png) | A Colaboradora sem *Estoque: ver*: o Catálogo sem a exportação |
+| [`s30b_04_colaboradora_rota_1440_claro.png`](s30b_04_colaboradora_rota_1440_claro.png) | A mesma Colaboradora na rota do arquivo: a página "sem acesso" |
+
+O modo suporte não foi percorrido no navegador; a guarda é a mesma das outras exportações e está conferida no teste T04. O RNF06 (1.000 itens em até 3 s) e as capturas da homologação ficam para a etapa 3.

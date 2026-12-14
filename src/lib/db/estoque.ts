@@ -253,6 +253,12 @@ export function criarConsultasDoEstoque(cliente: ClienteDoNegocio, negocioId: st
   } as const;
 
   return {
+    /** Mínimo sugerido de cada produto com movimentação (SPEC-030, 5.3): uma consulta para todos (RNF06). */
+    async sugestoesDeMinimo(hoje: string): Promise<Map<string, number | null>> {
+      const [mapa, dias] = await Promise.all([resumos(hoje), diasCobertura()]);
+      return new Map([...mapa].map(([id, r]) => [id, sugestaoDeMinimo(r, dias, hoje)]));
+    },
+
     /** Filtro do Estoque (SPEC-020, 5.4): só as subcategorias com algum produto físico ativo. */
     async subcategoriasDosProdutos(): Promise<{ id: string; categoria: CategoriaItem; nome: string }[]> {
       return cliente.subcategoria.findMany({
