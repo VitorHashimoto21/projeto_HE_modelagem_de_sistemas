@@ -604,13 +604,13 @@ Nova ordem: **SPEC-028**, depois a entrevista da **SPEC-027** (compras) e, por �
 - **Justificativa da ordem:** a última das recomendações de 14/11/2026; usa o desconto e a taxa da SPEC-028 e vem depois da SPEC-027 (decisão da equipe, 14/11/2026). Mexe no centro da venda e do caixa e será feita por etapas.
 
 #### SPEC-030 — Relatório de compras e exportação do Catálogo
-- **Spec:** [`specs/SPEC-030.md`](./specs/SPEC-030.md) (📝 proposta, documentada em 14/12/2026, aguardando a entrevista da equipe; OPEN-001 a OPEN-010 com as opções e a recomendada)
+- **Spec:** [`specs/SPEC-030.md`](./specs/SPEC-030.md) (📝 proposta, documentada em 14/12/2026, aguardando a entrevista da equipe; OPEN-001 decidida em 14/12/2026 (uma Spec só); OPEN-002 a OPEN-010 com as opções e a recomendada)
 - **Objetivo:** levar para fora do HE, em arquivo, as compras de um período e o Catálogo:
   - relatório **"Compras"** nos Relatórios do plano pago, em CSV e PDF, com os produtos de cada compra, o fornecedor, o nº do documento, os valores e quanto das contas já foi pago e quanto falta;
   - **"Exportar"** na lista do Catálogo, em CSV e PDF, com os itens da lista e os filtros aplicados (código, NCM, unidade, categoria, custo, preço, estoque e o resto do cadastro).
 - **Valor entregue:** a contabilidade recebe as compras do mês sem cópia à mão, e o negócio confere e revisa o Catálogo numa planilha.
 - **Origem:** pendência 12 do Mapa: o relatório que ficou fora da SPEC-027 (OPEN-010) e o pedido da usuária com CNPJ de 29/11/2026.
-- **Proposta (a decidir na entrevista):** uma Spec só (OPEN-001); uma linha por compra (OPEN-002); relatório no plano pago, com Estoque e Financeiro — ver (OPEN-003); canceladas fora dos totais (OPEN-004); pago e a pagar de cada compra (OPEN-005); Catálogo nos dois planos, pelo botão na lista (OPEN-006), com todas as colunas (OPEN-007), em CSV e PDF (OPEN-008), com os filtros da lista (OPEN-009), para quem vê o Catálogo e o estoque só para quem vê o Estoque (OPEN-010).
+- **Decidido (14/12/2026):** uma Spec só (OPEN-001). **Proposta (a decidir na entrevista):** uma linha por compra (OPEN-002); relatório no plano pago, com Estoque e Financeiro — ver (OPEN-003); canceladas fora dos totais (OPEN-004); pago e a pagar de cada compra (OPEN-005); Catálogo nos dois planos, pelo botão na lista (OPEN-006), com todas as colunas (OPEN-007), em CSV e PDF (OPEN-008), com os filtros da lista (OPEN-009), para quem vê o Catálogo e o estoque só para quem vê o Estoque (OPEN-010).
 - **RF:** RF92 (novo, proposto), RF71 e RF47 (alterados, propostos), RF07–RF14, RF15–RF17, RF20, RF79, RF80, RF87, RF89, RF91 · **RN:** RN18, RN23, RN37, RN39, RN43 · **RNF:** RNF01, RNF02, RNF04, RNF06
 - **Entidades:** nenhuma nova e sem mudança no schema (só leitura de `Compra`, `ItemCompra`, `ContaPagarReceber`, `Fornecedor`, `Item`, `Subcategoria` e `MaterialServico`)
 - **Dependências:** SPEC-001, SPEC-005, SPEC-006, SPEC-007, SPEC-013, SPEC-016, SPEC-018, SPEC-019, SPEC-020, SPEC-021, SPEC-024, SPEC-025, SPEC-026, SPEC-027, SPEC-028

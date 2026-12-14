@@ -1,6 +1,6 @@
 # SPEC-030 — Relatório de compras e exportação do Catálogo
 
-> **Status:** 📝 **Proposta, aguardando a entrevista da equipe** (documentada em 14/12/2026). As questões em aberto (OPEN-001 a OPEN-010, seção 13) trazem as opções e uma opção recomendada, que serve só de ponto de partida para a entrevista: nada aqui está decidido, e nada desta Spec é implementado antes da aprovação.
+> **Status:** 📝 **Proposta, aguardando a entrevista da equipe** (documentada em 14/12/2026). A OPEN-001 já foi decidida (14/12/2026): relatório e exportação ficam numa Spec só. As demais questões (OPEN-002 a OPEN-010, seção 13) trazem as opções e uma opção recomendada, que serve só de ponto de partida para a entrevista: nada além da OPEN-001 está decidido, e nada desta Spec é implementado antes da aprovação.
 >
 > Na aprovação, a baseline será ajustada conforme as decisões. A proposta é criar o RF92 e alterar o RF71 e o RF47 (seção 2, "Texto proposto para a baseline"). Gerada conforme `docs/Prompt_SDD_Specs.pdf` (prompt complementar), a pedido da equipe. Origem: pendência 12 do Mapa. O relatório de compras ficou fora da SPEC-027 (OPEN-010, opção a), e a usuária com CNPJ disse que ele seria bem útil (21/11/2026). A exportação do Catálogo foi pedida pela mesma usuária em 29/11/2026.
 >
@@ -340,6 +340,8 @@ A equipe decide cada questão na entrevista. A opção recomendada é só um pon
 
 **Recomendada: (a).** As duas são exportações em CSV e PDF com os mesmos geradores, sem mudança no banco, e juntas cabem em duas etapas pequenas (seção 14).
 
+**Decisão (14/12/2026): (a).** Uma Spec só, com o relatório de compras e a exportação do Catálogo (escolha da equipe).
+
 ### OPEN-002 — Linhas do relatório de compras
 
 - **(a) Uma linha por compra,** com os produtos numa coluna, como o relatório de Vendas.
@@ -431,6 +433,6 @@ A SPEC-030 estará concluída quando:
 - [ ] não existir divergência conhecida entre a implementação e esta Spec;
 - [ ] toda divergência em relação à baseline tiver sido explicitamente analisada e registrada nos documentos.
 
-**Implementação por etapas (prevista):** (1) relatório "Compras" nos Relatórios; (2) exportação do Catálogo; (3) roteiro, evidências e homologação. Cada etapa num PR de até cerca de 400 linhas. Se a OPEN-001 for (b), a etapa 2 sai desta Spec.
+**Implementação por etapas (prevista):** (1) relatório "Compras" nos Relatórios; (2) exportação do Catálogo; (3) roteiro, evidências e homologação. Cada etapa num PR de até cerca de 400 linhas.
 
 **Regra fundamental:** a implementação obedece a esta Spec aprovada. Se surgir conflito entre código, Spec e documentos de modelagem, o comportamento não é alterado em silêncio. A divergência é registrada com duas propostas, (1) corrigir a implementação ou (2) alterar a baseline, e a decisão é da equipe.
