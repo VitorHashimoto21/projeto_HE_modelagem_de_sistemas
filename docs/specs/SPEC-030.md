@@ -466,7 +466,7 @@ A SPEC-030 estará concluída quando:
 - a oferta do plano pago na tela dos Relatórios passou a citar as compras.
 
 **Etapa 2 (14/12/2026)** — exportação do Catálogo, em CSV e PDF ([evidências](evidencias/SPEC-030/README.md#etapa-2--exportação-do-catálogo-14122026)): CA-06 a CA-10 (parte do Catálogo) e CA-11 (parte do Catálogo), INV-003 a INV-007 (na exportação), T04 e T05; T06 em parte (a guarda do suporte é conferida no código da rota e da tela, e o negócio suspenso não tem guarda nova, porque a exportação é leitura). Sem divergência com a Spec ou a baseline. Notas de implementação, dentro do que a Spec deixa em aberto:
-- o "Exportar" é uma linha acima da lista, com o texto "Exportar a lista com os filtros aplicados" e os botões CSV e PDF, como a exportação dos Relatórios: no celular, os botões ficam embaixo do texto (padrão da etapa 1); a Spec fala em botão com as opções, e um menu pode substituir os dois botões se a equipe preferir;
+- o "Exportar" é uma linha acima da lista, com o texto "Exportar a lista com os filtros aplicados" e os botões CSV e PDF, como a exportação dos Relatórios: no celular, os botões ficam embaixo do texto (padrão da etapa 1); a Spec fala em botão com as opções; a equipe decidiu manter os dois botões, CSV e PDF, como nos Relatórios (14/12/2026);
 - a lista do Catálogo não tem paginação, mas mostra no máximo 1.000 itens; o arquivo não tem esse limite e usa a mesma consulta e a mesma ordem da tela (INV-004);
 - o mínimo é o mesmo da tela do Estoque: o manual, ou o sugerido pelo consumo;
 - o cabeçalho do PDF mostra o filtro como "Itens ativos · Categoria: Acessórios › Brincos", e a busca, quando há, cortada em 30 letras;
