@@ -278,8 +278,9 @@ export default async function Relatorios({ searchParams }: PageProps<"/relatorio
       <Superficie aria-labelledby="titulo-exportar">
         <TituloDaSuperficie id="titulo-exportar" titulo="Exportar" descricao="Do período acima. O CSV abre no Excel ou no LibreOffice; o PDF, em qualquer leitor." />
         <ul className="divide-y">
+          {/* No celular, o nome em cima e os botões embaixo em todos os relatórios, por igual (RNF01). */}
           {permitidos.map((r) => (
-            <li key={r} className="flex flex-wrap items-center justify-between gap-3 py-3">
+            <li key={r} className="flex flex-col items-start gap-2 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
               <span className="text-sm font-medium text-foreground">{RELATORIOS[r].rotulo}</span>
               <span className="flex gap-2">
                 {(["csv", "pdf"] as const).map((f) => (

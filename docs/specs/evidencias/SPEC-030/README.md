@@ -36,7 +36,8 @@ Feito em build de produção, com as duas pessoas da semente. Foram **25 verific
    - total: "2 registradas", "1 cancelada", produtos 360,00, frete 10,00, total 370,00, pago 268,00 e a pagar 100,00.
 3. **PDF baixado:** as mesmas linhas e o mesmo total, com a situação e os produtos continuando nas linhas de baixo.
 4. **Colaboradora:** não vê "Compras", e a rota do arquivo leva à página "sem acesso".
-5. **Telas:** os Relatórios em 390, 768 e 1440 px, claro e escuro, sem rolagem horizontal. O axe não encontrou violações em nenhuma delas.
+5. **Celular:** na exportação, o nome de cada relatório fica em cima e os botões CSV e PDF embaixo, em todos por igual (ajuste pedido na revisão, 14/12/2026). A partir de 640 px, o nome e os botões voltam a ficar na mesma linha.
+6. **Telas:** os Relatórios em 390, 768 e 1440 px, claro e escuro, sem rolagem horizontal. O axe não encontrou violações em nenhuma delas.
 
 | Captura | O que mostra |
 |---|---|
