@@ -118,7 +118,8 @@ export default async function Relatorios({ searchParams }: PageProps<"/relatorio
       </section>
 
       {(ranking.length > 0 || formas) && (
-        <div className="grid gap-6 lg:grid-cols-2">
+        // grid-cols-1 (minmax(0, 1fr)): sem ele, a coluna cresce até o nome mais longo do ranking, e a página rola para o lado no celular (RNF01).
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
           {ranking.length > 0 && (
             <Superficie aria-labelledby="titulo-ranking">
               <TituloDaSuperficie id="titulo-ranking" titulo="O que mais deixa lucro" descricao="Margem no período: faturamento menos o custo gravado em cada venda." />
@@ -203,7 +204,8 @@ export default async function Relatorios({ searchParams }: PageProps<"/relatorio
                 </dl>
               </li>
             </ul>
-            <div className="-mx-6 hidden overflow-x-auto px-6 sm:block">
+            {/* Entre 640 e cerca de 800 px a tabela rola para o lado: a região recebe o foco para rolar pelo teclado (axe: scrollable-region-focusable). */}
+            <div role="region" aria-label="Tabela da rentabilidade por item" tabIndex={0} className="-mx-6 hidden overflow-x-auto px-6 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:block">
               <table className="w-full min-w-[720px] text-left text-sm">
                 <caption className="sr-only">Rentabilidade por item no período</caption>
                 <thead>
