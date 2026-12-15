@@ -1,0 +1,9 @@
+﻿Nº;Data;Situação;Fornecedor;Documento;Produtos;Produtos (R$);Frete;Outras despesas;Desconto;Total;Forma de pagar;Pago;A pagar
+1;27/11/2026;Registrada;Fornecedor A;1234;"1 × CONPHIL · Condicionador Phytoervas Iluminador 500mL a 45,00; 2 × Máscara de Hidratação 250 g a 20,00";85,00;0,00;0,00;0,00;85,00;A prazo 1x;0,00;85,00
+2;27/11/2026;Cancelada em 28/11/2026: cancelamento de teste.;Fornecedor anonimizado;Sem nota fiscal;3 × CONPHIL · Condicionador Phytoervas Iluminador 500mL a 45,00;135,00;0,00;0,00;0,00;135,00;À vista;0,00;0,00
+3;28/11/2026;Registrada;Fornecedor anonimizado;2345;"2 × CONPHIL · Condicionador Phytoervas Iluminador 500mL a 45,00; 2 × Óleo Reparador 60 mL a 15,00";120,00;5,00;0,00;0,00;125,00;À vista;0,00;125,00
+4;28/11/2026;Cancelada em 29/11/2026: Teste da homologação;Fornecedor anonimizado;TESTE-1;1 × SHAPHIL · Shampoo Phytoervas Iluminador 500mL a 15,00;15,00;0,00;0,00;0,00;15,00;À vista;0,00;0,00
+5;29/11/2026;Registrada;Fornecedor anonimizado;TESTE-1;2 × SH-300 · Shampoo Hidratante 300 mL a 18,00;36,00;0,00;0,00;0,00;36,00;À vista;0,00;36,00
+6;29/11/2026;Registrada;Fornecedor B;T14-001;"6 × CONPHIL · Condicionador Phytoervas Iluminador 500mL a 22,00; 4 × SHAPHIL · Shampoo Phytoervas Iluminador 500mL a 17,00";200,00;10,00;0,00;0,00;210,00;Entrada + 2x;20,00;190,00
+7;29/11/2026;Registrada;Fornecedor B;T14-002;3 × SHAPHIL · Shampoo Phytoervas Iluminador 500mL a 17,85;53,55;0,00;0,00;0,00;53,55;À vista;53,55;0,00
+Total;;5 registradas;2 canceladas;;;494,55;15,00;0,00;0,00;509,55;;73,55;436,00
