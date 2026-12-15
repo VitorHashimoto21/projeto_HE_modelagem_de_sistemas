@@ -2,6 +2,13 @@
  * Regras puras do catálogo (SPEC-006; ADR-005: sem framework nem banco).
  */
 
+/**
+ * Nome do item para a tela: o número e a unidade curta logo depois dele (até 3 letras, como "300 mL", "250 g" ou
+ * "1 kg") ficam juntos na quebra de linha, com um espaço que não quebra (U+00A0). O nome gravado, os CSVs e os PDFs
+ * não mudam (pedido da equipe na homologação da SPEC-030, 15/12/2026).
+ */
+export const nomeParaExibir = (nome: string) => nome.replace(/(\d)[ \t]+(?=\p{L}{1,3}(?![\p{L}\p{N}]))/gu, "$1\u00A0");
+
 /** Unidades de medida (OPEN-002). O valor gravado é a chave; a lista cresce sem migração. */
 export const UNIDADES = {
   un: "Unidade",
