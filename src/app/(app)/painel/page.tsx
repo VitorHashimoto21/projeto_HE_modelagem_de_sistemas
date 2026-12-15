@@ -43,6 +43,7 @@ import { conferirFinanceiro } from "@/lib/financeiro/conferencia";
 import { planoDoMembro } from "@/lib/planos/servidor";
 import { carregarRentabilidade } from "@/lib/relatorios/servicos";
 import { dependenciasDosRelatorios } from "@/lib/relatorios/servidor";
+import { nomeParaExibir } from "@/lib/dominio/catalogo";
 
 export const metadata: Metadata = { title: "Painel" };
 
@@ -387,7 +388,7 @@ export default async function Painel({ searchParams }: PageProps<"/painel">) {
                     <BarrasHorizontais
                       itens={rentabilidade.dados.itens.slice(0, 5).map((i) => ({
                         chave: i.itemId,
-                        nome: i.nome,
+                        nome: nomeParaExibir(i.nome),
                         valorCentavos: i.margemCentavos,
                         detalhe: i.margemPercentual === null ? undefined : `${i.margemPercentual.toLocaleString("pt-BR")}%`,
                       }))}

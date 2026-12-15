@@ -21,6 +21,7 @@ import { planoDoMembro } from "@/lib/planos/servidor";
 import { carregarFormasDoPeriodo, carregarRentabilidade, relatoriosPermitidos } from "@/lib/relatorios/servicos";
 import { dependenciasDosRelatorios } from "@/lib/relatorios/servidor";
 import { cn } from "@/lib/utils";
+import { nomeParaExibir } from "@/lib/dominio/catalogo";
 
 export const metadata: Metadata = { title: "Relatórios" };
 
@@ -123,7 +124,7 @@ export default async function Relatorios({ searchParams }: PageProps<"/relatorio
           {ranking.length > 0 && (
             <Superficie aria-labelledby="titulo-ranking">
               <TituloDaSuperficie id="titulo-ranking" titulo="O que mais deixa lucro" descricao="Margem no período: faturamento menos o custo gravado em cada venda." />
-              <BarrasHorizontais itens={ranking.map((i) => ({ chave: i.itemId, nome: i.nome, valorCentavos: i.margemCentavos, detalhe: pct(i.margemPercentual) }))} />
+              <BarrasHorizontais itens={ranking.map((i) => ({ chave: i.itemId, nome: nomeParaExibir(i.nome), valorCentavos: i.margemCentavos, detalhe: pct(i.margemPercentual) }))} />
             </Superficie>
           )}
           {formas && (
@@ -162,7 +163,7 @@ export default async function Relatorios({ searchParams }: PageProps<"/relatorio
               {rent.itens.map((i) => (
                 <li key={i.itemId} className="py-3 text-sm">
                   <p className="font-medium break-words text-foreground">
-                    {i.nome}
+                    {nomeParaExibir(i.nome)}
                     {i.arquivado && (
                       <Selo tom="neutro" semIcone className="ml-2">
                         arquivado
