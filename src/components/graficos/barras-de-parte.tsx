@@ -49,9 +49,10 @@ export function BarrasHorizontais({
         const largura = `${Math.round((Math.abs(i.valorCentavos) / maior) * 100)}%`;
         return (
           <li key={i.chave}>
-            <div className="flex justify-between gap-3 text-sm">
-              <span className={cn("min-w-0 truncate", forte ? "font-bold" : "font-medium")}>{i.nome}</span>
-              <span className="whitespace-nowrap tabular-nums">
+            {/* O nome longo quebra em mais linhas, inteiro, e o valor fica na primeira linha (pedido da equipe, 15/12/2026). */}
+            <div className="flex items-start justify-between gap-3 text-sm">
+              <span className={cn("min-w-0 break-words", forte ? "font-bold" : "font-medium")}>{i.nome}</span>
+              <span className="shrink-0 whitespace-nowrap tabular-nums">
                 <strong className={i.valorCentavos < 0 ? "text-status-danger" : undefined}>{reais(i.valorCentavos)}</strong>
                 {i.detalhe && <span className="text-muted-foreground"> ({i.detalhe})</span>}
               </span>

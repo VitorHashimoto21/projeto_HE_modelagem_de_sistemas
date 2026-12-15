@@ -111,7 +111,8 @@ Na homologação (passo 5.1 do [roteiro](homologacao.md)), a tela dos Relatório
 **Reproduzido antes**, no build de produção local, com uma venda fictícia do "Condicionador Phytoervas Iluminador 500mL" no Studio Exemplo: a página ficou com 478 px numa tela de 393, e os dois cartões, com 462 px. O mesmo acontece em 390 e 360 px.
 
 **Correção.**
-- A grade passa a ter uma coluna de largura `minmax(0, 1fr)` no celular (`grid-cols-1`). O nome longo é cortado com reticências, como já acontecia no Painel.
+- A grade passa a ter uma coluna de largura `minmax(0, 1fr)` no celular (`grid-cols-1`).
+- O nome longo do item aparece inteiro, quebrando em mais linhas, e o valor fica na primeira linha (pedido da equipe na revisão, 15/12/2026). Antes, o nome era cortado com reticências. O gráfico é o mesmo do "O que mais deixa lucro" do Painel, que passa a quebrar o nome do mesmo jeito.
 - O axe apontou outra violação, em 768 px: a tabela da rentabilidade rola para o lado entre 640 e cerca de 800 px, e a região não recebia o foco (`scrollable-region-focusable`). A região passa a receber o foco e a ter um nome, como as tabelas dos textos legais.
 
 **Depois:** os Relatórios e o Painel em 360, 390, 393, 768, 1024 e 1440 px, claro e escuro, sem rolagem horizontal. O axe não encontrou violações em nenhuma delas. Lint, tipos e os 803 testes de unidade passam.
