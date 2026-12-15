@@ -1,6 +1,6 @@
 # SPEC-030 — Relatório de compras e exportação do Catálogo
 
-> **Status:** ✅ **Aprovada em 14/12/2026**, em implementação: a etapa 1 (relatório "Compras") e a etapa 2 (exportação do Catálogo) foram feitas em 14/12/2026 ([evidências](evidencias/SPEC-030/README.md)); falta a homologação (etapa 3). As questões em aberto foram decididas pela equipe em entrevista (seção 13), todas pela opção recomendada, menos a OPEN-010:
+> **Status:** ✅ **Concluída em 15/12/2026.** Aprovada em 14/12/2026. A etapa 1 (relatório "Compras") e a etapa 2 (exportação do Catálogo) foram feitas em 14/12/2026, e a homologação (etapa 3, T09), em 14 e 15/12/2026 ([evidências](evidencias/SPEC-030/README.md)). Ela achou uma rolagem para o lado nos Relatórios no celular, anterior a esta Spec, corrigida no PR #198. As questões em aberto foram decididas pela equipe em entrevista (seção 13), todas pela opção recomendada, menos a OPEN-010:
 > - **uma Spec só**, com o relatório de compras e a exportação do Catálogo (OPEN-001);
 > - relatório com **uma linha por compra**, os produtos numa coluna (OPEN-002);
 > - nos **Relatórios do plano pago**, para quem vê o Estoque e o Financeiro (OPEN-003);
@@ -450,12 +450,12 @@ A equipe decide cada questão na entrevista. A opção recomendada é só um pon
 A SPEC-030 estará concluída quando:
 
 - [x] as questões OPEN-001 a OPEN-010 tiverem sido decididas e registradas (14/12/2026), com a baseline ajustada (RF92 incluído; RF71 e RF47 alterados);
-- [ ] todos os critérios de aceitação (CA-01 a CA-11) estiverem implementados;
-- [ ] todos os invariantes (INV-001 a INV-007) estiverem preservados;
-- [ ] os testes derivados (T01 a T09) estiverem aprovados, com o CI verde em cada PR;
-- [ ] os RNFs aplicáveis (RNF01, RNF02, RNF04, RNF06) tiverem sido verificados como descrito na seção 10;
-- [ ] não existir divergência conhecida entre a implementação e esta Spec;
-- [ ] toda divergência em relação à baseline tiver sido explicitamente analisada e registrada nos documentos.
+- [x] todos os critérios de aceitação (CA-01 a CA-11) estiverem implementados;
+- [x] todos os invariantes (INV-001 a INV-007) estiverem preservados;
+- [x] os testes derivados (T01 a T09) estiverem aprovados, com o CI verde em cada PR (a T09, homologação, em 15/12/2026);
+- [x] os RNFs aplicáveis (RNF01, RNF02, RNF04, RNF06) tiverem sido verificados como descrito na seção 10 (o RNF06 em 15/12/2026);
+- [x] não existir divergência conhecida entre a implementação e esta Spec;
+- [x] toda divergência em relação à baseline tiver sido explicitamente analisada e registrada nos documentos.
 
 **Implementação por etapas (prevista):** (1) relatório "Compras" nos Relatórios; (2) exportação do Catálogo; (3) roteiro, evidências e homologação. Cada etapa num PR de até cerca de 400 linhas.
 
@@ -472,6 +472,11 @@ A SPEC-030 estará concluída quando:
 - o cabeçalho do PDF mostra o filtro como "Itens ativos · Categoria: Acessórios › Brincos", e a busca, quando há, cortada em 30 letras;
 - o formato inválido na rota volta para a lista, com os mesmos filtros.
 
-**Etapa 3 (em andamento)** — homologação. O roteiro para a equipe (T09) está em [`evidencias/SPEC-030/homologacao.md`](evidencias/SPEC-030/homologacao.md): o relatório "Compras" de novembro e de dezembro, com uma compra cancelada, e a exportação do Catálogo do negócio de teste, com e sem filtros, também no celular. A medição do RNF06 é feita no build local e registrada junto com a homologação.
+**Etapa 3 (15/12/2026)** — homologação e desempenho ([evidências](evidencias/SPEC-030/README.md#homologação-t09-15122026)):
+- **Desempenho (RNF06).** No build local, o relatório de compras de 12 meses com 1.000 compras saiu em até 0,14 s no CSV e 0,71 s no PDF, e o Catálogo com 1.000 itens, em até 0,05 s no CSV e 0,36 s no PDF (meta: 3 s cada).
+- **Homologação (T09).** O roteiro está em [`evidencias/SPEC-030/homologacao.md`](evidencias/SPEC-030/homologacao.md). A equipe conferiu, no negócio de teste, o relatório "Compras" de novembro (7 compras, 2 canceladas, total de R$ 509,55, com R$ 73,55 pagos e R$ 436,00 a pagar, iguais às contas), o de dezembro vazio e com uma compra cancelada, o período de um dia e a exportação do Catálogo sem filtros e com categoria, busca e tipo, com os números da tela. O passo dos arquivados foi pulado, porque o negócio de teste não tem itens arquivados.
+- **Correção no celular.** A homologação achou uma rolagem para o lado nos Relatórios no celular (CA-11), anterior a esta Spec: a grade dos cartões do ranking crescia até caber o nome mais longo. A equipe decidiu corrigir num PR `fix/` (15/12/2026, PR #198). Na revisão, pediu também que o nome longo aparecesse inteiro, quebrando em linhas, o que vale para o Painel. O passo foi refeito e aprovado.
+
+**T09 aprovada; SPEC-030 concluída.**
 
 **Regra fundamental:** a implementação obedece a esta Spec aprovada. Se surgir conflito entre código, Spec e documentos de modelagem, o comportamento não é alterado em silêncio. A divergência é registrada com duas propostas, (1) corrigir a implementação ou (2) alterar a baseline, e a decisão é da equipe.
