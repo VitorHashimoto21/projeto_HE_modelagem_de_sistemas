@@ -1,0 +1,11 @@
+﻿Código;Nome;Tipo;Categoria;Subcategoria;Unidade;NCM;Custo;Preço;Comissão %;Estoque;Mínimo;Materiais;Situação
+CONPHIL;Condicionador Phytoervas Iluminador 500mL;Produto;Beleza;;UN;;22,07;35,00;;3;1;;Ativo
+;Corte feminino;Serviço;Beleza;;ATEND;;5,00;70,00;10;;;;Ativo
+;Escova;Serviço;Beleza;;ATEND;;3,00;45,00;;;;;Ativo
+;Hidratação capilar;Serviço;Beleza;;ATEND;;9,50;80,00;;;;50 × Máscara Profissional (balde 1 kg);Ativo
+;Máscara de Hidratação 250 g;Produto;Beleza;;UN;;20,00;49,90;;9;1;;Ativo
+;Máscara Profissional (balde 1 kg);Produto;Beleza;;G;;0,09;Sem preço;;600;50;;Ativo
+;Óleo Reparador 60 mL;Produto;Beleza;;UN;;15,00;34,90;;3;5;;Ativo
+SH-300;Shampoo Hidratante 300 mL;Produto;Beleza;;UN;;18,00;39,90;;20;2;;Ativo
+SHAPHIL;Shampoo Phytoervas Iluminador 500mL;Produto;Beleza;;UN;;17,85;25,00;;0;4;;Ativo
+Total;6 produtos, 3 serviços;;;;;;;;;;;;
