@@ -101,3 +101,28 @@ Foram **34 verificações**, todas aprovadas:
 | [`s30b_04_colaboradora_rota_1440_claro.png`](s30b_04_colaboradora_rota_1440_claro.png) | A mesma Colaboradora na rota do arquivo: a página "sem acesso" |
 
 O modo suporte não foi percorrido no navegador; a guarda é a mesma das outras exportações e está conferida no teste T04. O RNF06 (1.000 itens em até 3 s) e as capturas da homologação ficam para a etapa 3.
+
+## Correção dos Relatórios no celular (15/12/2026)
+
+Na homologação (passo 5.1 do [roteiro](homologacao.md)), a tela dos Relatórios rolou para o lado num iPhone 16 (393 px). A barra de baixo também ficou cortada. A equipe decidiu corrigir num PR `fix/` antes de fechar a Spec (15/12/2026).
+
+**Causa.** Os cartões "O que mais deixa lucro" e "Como os clientes pagam" ficam numa grade sem a largura das colunas definida no celular. Ela cresce até caber o nome mais longo do ranking numa linha só, como "Condicionador Phytoervas Iluminador 500mL". O código é anterior a esta Spec (SPEC-013 e SPEC-016) e só apareceu agora, porque o negócio de teste passou a vender um item com um nome tão longo. O Painel usa o mesmo gráfico, mas não tem o defeito.
+
+**Reproduzido antes**, no build de produção local, com uma venda fictícia do "Condicionador Phytoervas Iluminador 500mL" no Studio Exemplo: a página ficou com 478 px numa tela de 393, e os dois cartões, com 462 px. O mesmo acontece em 390 e 360 px.
+
+**Correção.**
+- A grade passa a ter uma coluna de largura `minmax(0, 1fr)` no celular (`grid-cols-1`).
+- O nome longo do item aparece inteiro, quebrando em mais linhas, e o valor fica na primeira linha (pedido da equipe na revisão, 15/12/2026). Antes, o nome era cortado com reticências. O gráfico é o mesmo do "O que mais deixa lucro" do Painel, que passa a quebrar o nome do mesmo jeito.
+- O axe apontou outra violação, em 768 px: a tabela da rentabilidade rola para o lado entre 640 e cerca de 800 px, e a região não recebia o foco (`scrollable-region-focusable`). A região passa a receber o foco e a ter um nome, como as tabelas dos textos legais.
+
+**Depois:** os Relatórios e o Painel em 360, 390, 393, 768, 1024 e 1440 px, claro e escuro, sem rolagem horizontal. O axe não encontrou violações em nenhuma delas. Lint, tipos e os 803 testes de unidade passam.
+
+| Captura | O que mostra |
+|---|---|
+| [`s30c_01_relatorios_sem_a_correcao_393_claro.png`](s30c_01_relatorios_sem_a_correcao_393_claro.png) | Sem a correção: os cartões passam da tela, e a barra de baixo fica cortada |
+| [`s30c_02_relatorios_com_a_correcao_390_claro.png`](s30c_02_relatorios_com_a_correcao_390_claro.png) | Com a correção, no celular |
+| [`s30c_02_relatorios_com_a_correcao_390_escuro.png`](s30c_02_relatorios_com_a_correcao_390_escuro.png) | No celular, no tema escuro |
+| [`s30c_02_relatorios_com_a_correcao_768_escuro.png`](s30c_02_relatorios_com_a_correcao_768_escuro.png) | Em 768 px, no tema escuro |
+| [`s30c_02_relatorios_com_a_correcao_1440_claro.png`](s30c_02_relatorios_com_a_correcao_1440_claro.png) | Em 1440 px |
+
+A equipe confere o passo 5.1 do roteiro de novo depois do merge.
